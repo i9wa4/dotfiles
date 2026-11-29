@@ -211,7 +211,7 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
             capture_output=True,
         )
         self.addCleanup(
-            lambda: subprocess.run(tmux + ["kill-server"], capture_output=True)
+            lambda: subprocess.run(tmux + ["kill-server"], check=False, capture_output=True)
         )
         for name in ("42", "manual-role"):
             with self.subTest(name=name):
