@@ -5,27 +5,6 @@ if command -v zoxide &>/dev/null; then
   eval "$(zoxide init zsh --no-cmd)"
 fi
 
-__z_tmux_rename_for_dir() {
-  local dir="$1"
-  [[ -n $TMUX && -n $dir ]] || return 0
-
-  local session
-  if [[ $dir == *"/.worktrees/"* ]]; then
-    local repository_root=${dir%%/.worktrees/*}
-    local repository=${repository_root:t}
-    local repository_session=${repository//./-}
-    local worktree_path=${dir#*/.worktrees/}
-    local worktree_dir=${worktree_path%%/*}
-    local worktree_session=${worktree_dir//./-}
-    session="${repository_session}-${worktree_session}"
-  else
-    local repository=${dir:t}
-    session=${repository//./-}
-  fi
-
-  tmux rename-session "${session}"
-}
-
 __z_query_paths() {
   local ghq_path
   {
@@ -70,7 +49,6 @@ __z_unique_ghq_path() {
 
 __z_cd() {
   cd "$@" || return $?
-  __z_tmux_rename_for_dir "$PWD"
   return 0
 }
 
@@ -105,7 +83,6 @@ __zoxide_zi_widget() {
   BUFFER="cd ${(q)selected_path}"
   zle reset-prompt
   zle accept-line
-  __z_tmux_rename_for_dir "$selected_path"
 }
 
 zle -N zoxide-zi-widget __zoxide_zi_widget

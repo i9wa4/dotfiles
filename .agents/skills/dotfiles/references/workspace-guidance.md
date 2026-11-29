@@ -126,24 +126,14 @@ boot time instead of trusting any snapshot here. Zsh snippets:
 
 ## 4. Session Naming
 
-`__z_tmux_rename_for_dir` is defined in `config/zsh/zoxide.zsh`.
+`z`, `zi`, and Ctrl-G do not rename tmux sessions. Navigation preserves names
+set by tmux or by a person, including numeric names and worktree labels.
+The zoxide wrapper no longer stores an automatic-name marker or calls tmux.
 
-Trigger paths:
-
-- `z <dir>` calls `__z_cd()` which calls `__z_tmux_rename_for_dir()`
-- `^g` (`__zoxide_zi_widget`) calls `__z_tmux_rename_for_dir()` directly,
-  bypassing `__z_cd()`
-
-Rename rules:
-
-- Normal repo: session renamed to repo basename (e.g., `dotfiles`)
-- Worktree path (`/.worktrees/` detected): renamed to `<repo>-<worktree>` (e.g.,
-  `dotfiles-feature-foo`)
-- Dots replaced with dashes: `i9wa4.github.io` becomes `i9wa4-github-io`
-- Only fires when `$TMUX` is set
-
-Note for agent callers: use the dash form (not dot form) when referencing a
-session by name in tmux commands.
+A new numbered session therefore stays numbered after moving to a repository
+or worktree. If a repository or worktree label is useful, choose it explicitly
+with `tmux rename-session`, checking for an occupied name. Use the actual
+session name when targeting tmux commands.
 
 ## 5. Worktree Lifecycle
 
