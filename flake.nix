@@ -141,6 +141,7 @@
             default = pkgs.mkShell {
               shellHook = ''
                 ${config.pre-commit.installationScript}
+                ${pkgs.bash}/bin/bash ${./scripts/nix/repair-git-hooks.sh}
               '';
             };
             # CI environment (no pre-commit hooks needed; gitleaks for history
