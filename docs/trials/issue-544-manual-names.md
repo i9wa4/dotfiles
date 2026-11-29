@@ -1,6 +1,6 @@
 # Issue #544: preserve tmux names during navigation
 
-## Trial choice
+## 1. Trial choice
 
 This branch starts from main `ba52bf9c` and removes automatic tmux session
 renaming from `config/zsh/zoxide.zsh`. Navigation through `z`, `zi`, and Ctrl-G
@@ -17,12 +17,12 @@ sessions and followed names recorded in `@z_nav_auto_name`. Its ownership read
 and rename were separate operations, so it could overwrite a concurrent manual
 rename. This branch adds no marker, service, or background process.
 
-| Path | Before (main) | This trial |
-| --- | --- | --- |
-| `z /path`, `z query`, `z -`, `zi` inside tmux | Navigate and rename the tmux session to the target basename | Navigate without changing the session name |
-| Ctrl-G | Insert and accept a quoted `cd`, then rename the session | Insert and accept the same `cd`; leave the name alone |
-| Manual numeric or named session | A successful navigation can replace its name | Name is preserved |
-| Target name already used by another session | Rename can fail after navigation | No rename is attempted; navigation is unaffected |
+| Path                                          | Before (main)                                               | This trial                                            |
+| --------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| `z /path`, `z query`, `z -`, `zi` inside tmux | Navigate and rename the tmux session to the target basename | Navigate without changing the session name            |
+| Ctrl-G                                        | Insert and accept a quoted `cd`, then rename the session    | Insert and accept the same `cd`; leave the name alone |
+| Manual numeric or named session               | A successful navigation can replace its name                | Name is preserved                                     |
+| Target name already used by another session   | Rename can fail after navigation                            | No rename is attempted; navigation is unaffected      |
 
 The merged #578 navigation simplification remains in place: no periodic ghq
 seeding, stamp, lock, or background startup. This trial removes the tmux command
@@ -30,7 +30,7 @@ dependency from navigation, along with the rename function and its
 ownership/collision behavior. It does not remove zoxide, ghq, fzf, or tmux from
 the machine.
 
-## Isolated verification
+## 2. Isolated verification
 
 Run `python3 scripts/test-zoxide-navigation.py` from this worktree. The
 2026-11-29 local run passed 9 tests in 3.374 seconds on macOS with tmux 3.8. The
@@ -58,7 +58,7 @@ to a temporary path was 19.44 ms on main and 14.26 ms on this trial. The private
 server ended with name `42`. These short local samples are not live workload
 latency guarantees. Real fzf UI and daily use remain untested.
 
-## Human trial and rollback
+## 3. Human trial and rollback
 
 After a separate authorized fresh-shell rollout, try an explicit path, a unique
 ghq repository, a zoxide query, `z -`, `zi`, Ctrl-G, a worktree, and picker
