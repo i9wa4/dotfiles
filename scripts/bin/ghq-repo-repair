@@ -11,11 +11,11 @@ Usage:
 Repair common transient Git state across ghq-managed repositories.
 
 By default this command removes only aged Git lock files with a dead
-core.lockfilePid sidecar. Unknown-owner locks and worktree administrative
-entries require separate explicit flags.
+core.lockfilePid sidecar. Locks without a valid PID sidecar and worktree
+administrative entries require separate explicit flags.
 
-Locks with a live PID and intentional `git worktree lock` markers are
-respected, not removed.
+Locks with a live or unverifiable valid PID and intentional `git worktree lock`
+markers are respected, not removed.
 
 Options:
   --dry-run              Inspect locks and worktree prune candidates without changing them.
