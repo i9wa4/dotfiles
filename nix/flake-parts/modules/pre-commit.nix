@@ -202,7 +202,12 @@
           git-hooks-repair = {
             enable = true;
             entry = "${pkgs.writeShellScript "git-hooks-repair-test" ''
-              export PATH=${pkgs.lib.makeBinPath [ pkgs.bash pkgs.git ]}:$PATH
+              export PATH=${
+                pkgs.lib.makeBinPath [
+                  pkgs.bash
+                  pkgs.git
+                ]
+              }:$PATH
               exec ${pkgs.bash}/bin/bash scripts/nix/test-repair-git-hooks.sh
             ''}";
             files = "^scripts/nix/(repair-git-hooks|test-repair-git-hooks)\\.sh$";
