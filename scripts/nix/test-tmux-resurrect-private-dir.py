@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Filesystem-only checks for the tmux-resurrect save directory guard."""
 
 import importlib.util

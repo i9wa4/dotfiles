@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Prepare tmux-resurrect's save directory before TPM can load it."""
 
 import os
