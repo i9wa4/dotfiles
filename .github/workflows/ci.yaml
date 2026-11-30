@@ -57,6 +57,9 @@ jobs:
       - name: Run nix flake check
         run: nix flake check --print-build-logs
 
+      - name: Test composed Git hooks shell hook
+        run: bash scripts/nix/test-composed-git-hooks.sh
+
       - name: Validate Agent Skills spec conformance
         env:
           GH_TOKEN: ${{ github.token }}
