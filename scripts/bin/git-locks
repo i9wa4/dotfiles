@@ -233,13 +233,13 @@ while IFS=$'\t' read -r label scan_dir; do
     state="unknown:no-pid-file"
     action="kept"
     stale="false"
-    unknown="false"
+    cleanable_unknown="false"
 
     if pid_value=$(read_lock_pid "$pid_file"); then
       pid="$pid_value"
       if [[ $pid_value == 0 ]]; then
         state="unknown:bad-pid-file"
-        unknown="true"
+        cleanable_unknown="true"
       elif kill_error=$(LC_ALL=C kill -0 "$pid_value" 2>&1); then
         command=$(process_command "$pid_value")
         if [[ -n $command ]]; then
@@ -252,17 +252,16 @@ while IFS=$'\t' read -r label scan_dir; do
         stale="true"
       else
         state="unknown:pid-unverified"
-        unknown="true"
       fi
     else
       case $? in
         1)
           state="unknown:no-pid-file"
-          unknown="true"
+          cleanable_unknown="true"
           ;;
         2)
           state="unknown:bad-pid-file"
-          unknown="true"
+          cleanable_unknown="true"
           ;;
       esac
     fi
@@ -274,7 +273,7 @@ while IFS=$'\t' read -r label scan_dir; do
       else
         action="kept:younger-than-${min_age}s"
       fi
-    elif [[ $clean_unknown == "true" && $unknown == "true" ]]; then
+    elif [[ $clean_unknown == "true" && $cleanable_unknown == "true" ]]; then
       if (( age_seconds >= min_age )); then
         rm -f -- "$lock_file" "$pid_file"
         action="cleaned:unknown"
@@ -283,7 +282,7 @@ while IFS=$'\t' read -r label scan_dir; do
       fi
     elif [[ $stale == "true" ]]; then
       action="candidate:--clean-stale"
-    elif [[ $unknown == "true" ]]; then
+    elif [[ $cleanable_unknown == "true" ]]; then
       action="candidate:--clean-unknown"
     fi
 

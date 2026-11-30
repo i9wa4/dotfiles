@@ -175,9 +175,9 @@ that the lock's owner is no longer active. In particular, an old lock without
 a valid PID sidecar has unknown ownership; age alone is not proof that it is
 safe to delete. `ghq-repo-repair` remains available for deliberate ghq-wide
 repair. Its default cleanup is limited to aged locks with a PID confirmed
-absent. Permission errors leave ownership unknown and keep the lock. Use
-`--clean-unknown-locks` or `--prune-worktrees` only after a separate review of
-the affected locks or worktree metadata.
+absent. Permission errors leave ownership unknown and keep the lock, including
+when `--clean-unknown-locks` is passed. Use `--clean-unknown-locks` or
+`--prune-worktrees` only after reviewing the affected locks or metadata.
 
 `git-locks` inspects the current repository with `GIT_OPTIONAL_LOCKS=0`, so the
 diagnostic read should not create optional index locks. By default it scans the
@@ -206,10 +206,10 @@ git-locks --all-worktrees --clean-stale
 
 Cleanup removes only locks with a valid PID sidecar whose process is not
 running. `--clean-unknown` also removes PID-less or invalid-PID locks after the
-configured age floor; this is intended for old, clearly abandoned locks such as
-failed ghq-wide updates, not for active repositories. The default cleanup age
-floor is 5 seconds; override it only for tests or when you have just verified
-the race is impossible:
+configured age floor. A valid PID that cannot be checked remains protected even
+with `--clean-unknown`. Use this option only for old, confirmed abandoned locks,
+not for active repositories. The default cleanup age floor is 5 seconds;
+override it only for tests or when you have just verified the race is impossible:
 
 ```bash
 git-locks --clean-stale --min-age 0
