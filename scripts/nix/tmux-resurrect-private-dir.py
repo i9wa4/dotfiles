@@ -19,23 +19,31 @@ def open_owned_child(parent_fd: int, name: str, owner_uid: int, mode: int) -> in
     fd = os.open(name, DIR_FLAGS, dir_fd=parent_fd)
     if os.fstat(fd).st_uid != owner_uid:
         os.close(fd)
-        raise RuntimeError(f"tmux-resurrect path component has a different owner: {name}")
+        raise RuntimeError(
+            f"tmux-resurrect path component has a different owner: {name}"
+        )
     return fd
 
 
-def tighten_snapshot(directory_fd: int, directory: Path, name: str, owner_uid: int) -> None:
+def tighten_snapshot(
+    directory_fd: int, directory: Path, name: str, owner_uid: int
+) -> None:
     fd = os.open(name, FILE_FLAGS, dir_fd=directory_fd)
     try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_uid != owner_uid:
-            raise RuntimeError(f"tmux-resurrect snapshot is not an owned regular file: {name}")
+            raise RuntimeError(
+                f"tmux-resurrect snapshot is not an owned regular file: {name}"
+            )
         os.fchmod(fd, 0o600)
         if sys.platform == "darwin":
             subprocess.run(("/bin/chmod", "-N", str(directory / name)), check=True)
             os.fchmod(fd, 0o600)
         linked = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
         if (info.st_dev, info.st_ino) != (linked.st_dev, linked.st_ino):
-            raise RuntimeError(f"tmux-resurrect snapshot changed while securing it: {name}")
+            raise RuntimeError(
+                f"tmux-resurrect snapshot changed while securing it: {name}"
+            )
         if stat.S_IMODE(os.fstat(fd).st_mode) != 0o600:
             raise RuntimeError(f"tmux-resurrect snapshot is not private: {name}")
     finally:
@@ -50,7 +58,9 @@ def secure_dir(home: Path, owner_uid: int | None = None) -> Path:
         if os.fstat(fd).st_uid != owner_uid:
             raise RuntimeError("tmux-resurrect home has a different owner")
         for name in PARTS:
-            next_fd = open_owned_child(fd, name, owner_uid, 0o700 if name == "resurrect" else 0o755)
+            next_fd = open_owned_child(
+                fd, name, owner_uid, 0o700 if name == "resurrect" else 0o755
+            )
             os.close(fd)
             fd = next_fd
         target = home.joinpath(*PARTS)
@@ -80,5 +90,7 @@ if __name__ == "__main__":
     try:
         secure_dir(Path(sys.argv[1]))
     except (IndexError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
-        print(f"tmux-resurrect private directory setup failed: {error}", file=sys.stderr)
+        print(
+            f"tmux-resurrect private directory setup failed: {error}", file=sys.stderr
+        )
         sys.exit(1)

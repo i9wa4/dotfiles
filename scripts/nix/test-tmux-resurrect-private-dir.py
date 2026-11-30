@@ -148,8 +148,16 @@ class PrivateDirTests(unittest.TestCase):
             subprocess.run(
                 direct
                 + [
-                    "-f", "/dev/null", "new-session", "-d", "-s", "fixture",
-                    "-c", str(self.home), "/bin/sleep", "120",
+                    "-f",
+                    "/dev/null",
+                    "new-session",
+                    "-d",
+                    "-s",
+                    "fixture",
+                    "-c",
+                    str(self.home),
+                    "/bin/sleep",
+                    "120",
                 ],
                 env=env,
                 check=True,
@@ -166,8 +174,11 @@ class PrivateDirTests(unittest.TestCase):
             )
             subprocess.run(
                 [
-                    "/bin/bash", "-c", 'umask 022; exec "$1" quiet',
-                    "save", str(plugin / "scripts/save.sh"),
+                    "/bin/bash",
+                    "-c",
+                    'umask 022; exec "$1" quiet',
+                    "save",
+                    str(plugin / "scripts/save.sh"),
                 ],
                 env=env,
                 check=True,
@@ -197,7 +208,9 @@ class PrivateDirTests(unittest.TestCase):
         directory_fd = os.open(self.target, module.DIR_FLAGS)
         self.addCleanup(os.close, directory_fd)
         with self.assertRaisesRegex(RuntimeError, "not an owned regular file"):
-            module.tighten_snapshot(directory_fd, self.target, snapshot.name, os.geteuid() + 1)
+            module.tighten_snapshot(
+                directory_fd, self.target, snapshot.name, os.geteuid() + 1
+            )
         self.assertEqual(stat.S_IMODE(snapshot.stat().st_mode), 0o644)
 
     def test_wrong_owner_is_rejected_before_chmod(self):
