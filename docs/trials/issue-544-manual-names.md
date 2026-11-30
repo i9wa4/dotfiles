@@ -69,6 +69,10 @@ lost automatic repository/worktree label. Record **keep**, **revise**, or
 
 The PR is a code trial only. It does not source changes into the current shell,
 activate Home Manager, rename a live session, or decide the human trial. To roll
-back after a merge, revert this trial commit and start a fresh shell under an
-authorized rollout. Git revert does not restore names changed by earlier code or
-alter the zoxide database. No user-owned tmux or zoxide data should be deleted.
+back after a merge, revert the whole PR according to how it was merged: its
+merge or squash commit, or all six PR commits if they were merged individually.
+Then start a fresh shell under an authorized rollout. Reverting only the
+navigation commit `4a3454e` restores the old rename function but leaves the
+trial guidance inconsistent; the Ctrl-G binding itself did not change. Git
+revert does not restore names changed by earlier code or alter the zoxide
+database. No user-owned tmux or zoxide data should be deleted.

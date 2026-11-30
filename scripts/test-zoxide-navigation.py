@@ -16,6 +16,8 @@ class NavigationTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="zoxide-navigation-")
         self.addCleanup(self.temporary.cleanup)
         self.root = pathlib.Path(self.temporary.name).resolve()
+        self.home = self.root / "home"
+        self.home.mkdir()
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.known = self.root / "known repo"
@@ -76,6 +78,7 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
             executable.chmod(0o755)
         self.environment = os.environ.copy()
         self.environment.update(
+            HOME=str(self.home),
             SOURCE=str(SOURCE),
             GHQ_FIXTURE=str(self.ghq),
             ZOXIDE_FIXTURE=str(self.zoxide),
