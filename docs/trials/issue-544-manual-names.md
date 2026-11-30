@@ -35,9 +35,10 @@ the machine.
 Run `python3 scripts/test-zoxide-navigation.py` from this worktree. The
 2026-11-29 local run passed 9 tests in 3.374 seconds on macOS with tmux 3.8. The
 private-tmux test is skipped if tmux is unavailable. The fixture uses disposable
-HOME/XDG paths and fake zoxide, ghq, fzf, and tmux commands. It covers fresh and
-concurrent shells, unseen/deleted paths, zoxide precedence, quoting, worktrees,
-explicit paths, `z -`, missing tools, fzf cancellation, Ctrl-G, and manual
+HOME/XDG paths and fake zoxide, ghq, fzf, and tmux commands. It covers fresh
+shell startup and repeated navigation, unseen/deleted paths, zoxide precedence,
+quoting, worktrees, explicit paths, `z -`, missing tools, fzf cancellation,
+Ctrl-G, and manual
 numeric/named session preservation. An initial failure came from a missing
 fixture name file; after initializing it, all tests passed. That was a fixture
 error, not a runtime observation.

@@ -55,9 +55,10 @@ After resolving the snippet, boot the session:
    PANE_ID=$(tmux new-session -d -P -F '#{pane_id}' -s <session-name>)
    ```
 
-2. Wait 5s minimum for zsh init, zoxide.zsh, and snippet widgets to fully
-   initialize in the new pane. (Empirically confirmed: 2s is insufficient; see
-   `workspace-boot-failure-modes.md`)
+2. Allow zsh init, zoxide.zsh, and snippet widgets to finish in the new
+   pane. Start with a 5s delay, then inspect prompt or `type z` readiness before
+   navigation. A fixed delay alone is not proof; see
+   `workspace-boot-failure-modes.md`.
 
 3. Navigate to the target directory:
 

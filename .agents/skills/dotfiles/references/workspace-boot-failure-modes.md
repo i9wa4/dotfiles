@@ -1,36 +1,40 @@
 # Boot Failure Modes
 
 Failure modes, root causes, and mitigations for agent-driven workspace boot.
-Source context: empirical 2026-05-08 observation.
+Source context: empirical 2026-05-08 observation. The historical session
+rename observations below are superseded: current `z` navigation does not
+rename tmux sessions.
 
-## 1. Timing Race: zsh Not Ready When `z` Injected
+## 1. Shell Not Ready When Commands Are Injected
 
-**Root cause:** `__z_tmux_rename_for_dir` is defined in `config/zsh/zoxide.zsh`,
-sourced via `nix/home-manager/modules/zsh.nix`, near the end of interactive zsh
-initialization. A fresh tmux pane needs more time than a 2s wait for zsh init
-and zoxide.zsh sourcing.
+**Root cause:** `config/zsh/zoxide.zsh` and the snippet widgets are sourced late
+in interactive zsh initialization. A fresh tmux pane may still be starting when
+another process sends it commands.
 
-**Symptom:** Session retains its numeric default name (e.g., `4`). `z` command
-executes but `__z_tmux_rename_for_dir` is not yet defined, so the session rename
-does not fire. Interactive snippet widgets can fail for the same reason if they
-have not been sourced yet.
+**Symptom:** `z` or an interactive widget is unavailable when the command is
+processed, or a pane capture shows only earlier output. A retained numeric tmux
+session name is expected and does not indicate failed initialization.
 
-**Empirical evidence:** A 2s wait before injecting `z i9wa4.github.io` failed to
-trigger `__z_tmux_rename_for_dir`; session remained numbered. After full zsh
-init completed, `type __z_tmux_rename_for_dir` confirmed the function was
-available from `dotfiles/config/zsh/zoxide.zsh`.
+**Historical evidence:** In 2026-05, a 2s delay preceded a failed rename
+check. After zsh initialization completed, the old
+`__z_tmux_rename_for_dir` function was available. That function has since been
+removed. The old rename result cannot establish whether current navigation has
+completed.
 
-**Mitigation:** Use a minimum 5s sleep after `tmux new-session` before sending
-`z <dir>`. Verify session rename with
-`tmux display-message -t <pane> -p '#{session_name}'` before proceeding. If
-rename has not fired, wait an additional 3-5s and recheck.
+**Mitigation:** Allow zsh initialization to finish and inspect the prompt or
+`type z` before depending on `z`. After navigation, verify the target with
+`pwd` in that pane. Resolve snippets from current config and send their expanded
+commands directly for automation.
 
-**Example diagnostic command:**
+**Example diagnostic commands:**
 
 ```bash
-tmux send-keys -t "$PANE_ID" "type __z_tmux_rename_for_dir" Enter
-sleep 2 && tmux capture-pane -t "$PANE_ID" -p | tail -5
+tmux send-keys -t "$PANE_ID" 'type z; pwd' Enter
+sleep 2 && tmux capture-pane -t "$PANE_ID" -p | tail -8
 ```
+
+Read the output for the loaded `z` function and current directory; do not infer
+readiness from the session name or from elapsed time alone.
 
 ## 2. Interactive Snippet Injection Failure
 
@@ -53,18 +57,19 @@ tmux send-keys -t "$PANE_ID" 'vde-layout preset-p' Enter
 
 This produces identical end state to the interactive snippet path.
 
-## 3. Delayed Session Rename
+## 3. Navigation Completion Is Separate from Session Naming
 
-**Root cause:** `__z_tmux_rename_for_dir` fires asynchronously as part of the
-chpwd hook chain. In a freshly-initialized pane, even after a `z <dir>` that
-succeeds in cd-ing to the directory, the rename may arrive a few seconds later
-as the hook completes.
+**Root cause:** `tmux send-keys` queues input; it does not wait for the target
+shell to complete `z <dir>`. The current navigation wrapper does not rename the
+session.
 
-**Symptom:** `tmux display-message -p '#{session_name}'` immediately after
-`z <dir>` still shows the old name; checking again 4-5s later shows the correct
-renamed session.
+**Symptom:** A pane capture taken immediately after injection can show the old
+prompt or directory. A numeric or manually chosen session name can remain after
+successful navigation.
 
-**Mitigation:** Wait 3-4s after sending `z <dir>` before checking session name.
+**Mitigation:** Wait for the shell command to complete, then verify `pwd` in the
+target pane. Check the tmux session name only when confirming preservation of a
+chosen name. Do not use it as a navigation-completion signal.
 
 ## 4. WAL Bloat from Codex Multi-Pane Sessions
 
