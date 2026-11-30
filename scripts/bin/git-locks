@@ -237,16 +237,22 @@ while IFS=$'\t' read -r label scan_dir; do
 
     if pid_value=$(read_lock_pid "$pid_file"); then
       pid="$pid_value"
-      if kill -0 "$pid_value" >/dev/null 2>&1; then
+      if [[ $pid_value == 0 ]]; then
+        state="unknown:bad-pid-file"
+        unknown="true"
+      elif kill_error=$(LC_ALL=C kill -0 "$pid_value" 2>&1); then
         command=$(process_command "$pid_value")
         if [[ -n $command ]]; then
           state="alive:${command}"
         else
           state="alive"
         fi
-      else
+      elif [[ $kill_error == *"No such process"* ]]; then
         state="stale:pid-not-running"
         stale="true"
+      else
+        state="unknown:pid-unverified"
+        unknown="true"
       fi
     else
       case $? in

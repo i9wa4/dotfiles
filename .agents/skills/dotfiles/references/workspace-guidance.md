@@ -160,16 +160,24 @@ Use `scripts/bin/git-locks` when a Git command reports an existing lock such as
 `.git/index.lock`.
 
 The `gup` zsh snippet runs ordinary ghq updates and then reports repository
-status: `ghq list | ghq get --update --parallel && ghq-repo-status`. It does not
-run lock cleanup or worktree pruning. If an update fails with a Git lock error,
+status:
+
+```zsh
+(setopt pipefail; ghq list | ghq get --update --parallel) && ghq-repo-status
+```
+
+It does not run lock cleanup or worktree pruning. If an update fails with a
+Git lock error,
 inspect that repository with `git-locks` and use `ghq-repo-repair --dry-run` to
 inspect ghq-wide cleanup candidates without changing files. Run cleanup only as
 an explicit follow-up after identifying the affected repository and confirming
 that the lock's owner is no longer active. In particular, an old lock without
 a valid PID sidecar has unknown ownership; age alone is not proof that it is
 safe to delete. `ghq-repo-repair` remains available for deliberate ghq-wide
-repair and can remove old unknown-owner locks and prune stale worktree metadata
-unless `--keep-unknown-locks` or `--no-prune-worktrees` is passed.
+repair. Its default cleanup is limited to aged locks with a PID confirmed
+absent. Permission errors leave ownership unknown and keep the lock. Use
+`--clean-unknown-locks` or `--prune-worktrees` only after a separate review of
+the affected locks or worktree metadata.
 
 `git-locks` inspects the current repository with `GIT_OPTIONAL_LOCKS=0`, so the
 diagnostic read should not create optional index locks. By default it scans the
