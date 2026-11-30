@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).with_name("tmux-resurrect-private-dir.py")
 spec = importlib.util.spec_from_file_location("tmux_resurrect_private_dir", SCRIPT)
@@ -116,6 +117,128 @@ class PrivateDirTests(unittest.TestCase):
             module.secure_dir(self.home)
         self.assertFalse((other / "state").exists())
 
+    @unittest.skipUnless(sys.platform == "darwin", "macOS ACL semantics")
+    def test_fd_acl_directory_resists_ancestor_swap(self):
+        self.target.mkdir(parents=True)
+        decoy = self.target.parent / "decoy"
+        decoy.mkdir()
+        hidden = self.target.parent / "hidden"
+        grant = "group:staff allow list,search"
+        for path in (self.target, decoy):
+            subprocess.run(("/bin/chmod", "+a", grant, str(path)), check=True)
+
+        def swap(action):
+            self.target.rename(hidden)
+            decoy.rename(self.target)
+            try:
+                action()
+            finally:
+                self.target.rename(decoy)
+                hidden.rename(self.target)
+
+        # A pathname ACL clear targets the swapped-in decoy and misses the
+        # opened directory even if the original path is restored afterward.
+        swap(lambda: subprocess.run(("/bin/chmod", "-N", str(self.target)), check=True))
+        self.assertIn(
+            grant,
+            subprocess.check_output(("/bin/ls", "-lde", str(self.target)), text=True),
+        )
+        subprocess.run(("/bin/chmod", "+a", grant, str(decoy)), check=True)
+        original_inode = self.target.stat().st_ino
+        clear = module.clear_acl_fd
+
+        def swapped_clear(fd):
+            if os.fstat(fd).st_ino == original_inode:
+                swap(lambda: clear(fd))
+            else:
+                clear(fd)
+
+        with mock.patch.object(module, "clear_acl_fd", side_effect=swapped_clear):
+            module.secure_dir(self.home)
+        self.assertNotIn(
+            grant,
+            subprocess.check_output(("/bin/ls", "-lde", str(self.target)), text=True),
+        )
+        self.assertIn(
+            grant, subprocess.check_output(("/bin/ls", "-lde", str(decoy)), text=True)
+        )
+        self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS ACL semantics")
+    def test_fd_acl_snapshot_resists_ancestor_swap(self):
+        self.target.mkdir(parents=True)
+        name = "tmux_resurrect_fixture.txt"
+        snapshot = self.target / name
+        snapshot.touch(mode=0o644)
+        decoy = self.target.parent / "decoy"
+        decoy.mkdir()
+        decoy_snapshot = decoy / name
+        decoy_snapshot.touch(mode=0o644)
+        hidden = self.target.parent / "hidden"
+        grant = "group:staff allow read"
+        for path in (snapshot, decoy_snapshot):
+            subprocess.run(("/bin/chmod", "+a", grant, str(path)), check=True)
+
+        def swap(action):
+            self.target.rename(hidden)
+            decoy.rename(self.target)
+            try:
+                action()
+            finally:
+                self.target.rename(decoy)
+                hidden.rename(self.target)
+
+        swap(
+            lambda: subprocess.run(
+                ("/bin/chmod", "-N", str(self.target / name)), check=True
+            )
+        )
+        self.assertIn(
+            grant, subprocess.check_output(("/bin/ls", "-le", str(snapshot)), text=True)
+        )
+        subprocess.run(("/bin/chmod", "+a", grant, str(decoy_snapshot)), check=True)
+        original_inode = snapshot.stat().st_ino
+        clear = module.clear_acl_fd
+
+        def swapped_clear(fd):
+            if os.fstat(fd).st_ino == original_inode:
+                swap(lambda: clear(fd))
+            else:
+                clear(fd)
+
+        with mock.patch.object(module, "clear_acl_fd", side_effect=swapped_clear):
+            module.secure_dir(self.home)
+        self.assertNotIn(
+            grant, subprocess.check_output(("/bin/ls", "-le", str(snapshot)), text=True)
+        )
+        self.assertIn(
+            grant,
+            subprocess.check_output(("/bin/ls", "-le", str(decoy_snapshot)), text=True),
+        )
+        self.assertEqual(stat.S_IMODE(snapshot.stat().st_mode), 0o600)
+
+    def test_failed_post_save_chmod_removes_new_snapshot(self):
+        module.secure_dir(self.home)
+        snapshot = self.target / "tmux_resurrect_fixture.txt"
+        snapshot.write_text("private pane command")
+        snapshot.chmod(0o644)
+        config = Path(__file__).parents[2] / "config/tmux/tmux.conf"
+        hook_line = next(
+            line
+            for line in config.read_text().splitlines()
+            if line.startswith("set -g @resurrect-hook-post-save-layout ")
+        )
+        hook = shlex.split(hook_line)[-1]
+        needle = '/bin/chmod 600 "$1"'
+        self.assertEqual(hook.count(needle), 1)
+        failed_hook = hook.replace(needle, '/usr/bin/false "$1"')
+        result = subprocess.run(
+            ("/bin/bash", "-c", f"{failed_hook} {shlex.quote(str(snapshot))}"),
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(snapshot.exists())
+
     @unittest.skipUnless(
         os.environ.get("TMUX_RESURRECT_PLUGIN_SOURCE"), "upstream checkout not supplied"
     )
@@ -208,9 +331,7 @@ class PrivateDirTests(unittest.TestCase):
         directory_fd = os.open(self.target, module.DIR_FLAGS)
         self.addCleanup(os.close, directory_fd)
         with self.assertRaisesRegex(RuntimeError, "not an owned regular file"):
-            module.tighten_snapshot(
-                directory_fd, self.target, snapshot.name, os.geteuid() + 1
-            )
+            module.tighten_snapshot(directory_fd, snapshot.name, os.geteuid() + 1)
         self.assertEqual(stat.S_IMODE(snapshot.stat().st_mode), 0o644)
 
     def test_wrong_owner_is_rejected_before_chmod(self):

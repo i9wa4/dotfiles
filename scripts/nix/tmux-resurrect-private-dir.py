@@ -1,14 +1,51 @@
 """Prepare tmux-resurrect's save directory before TPM can load it."""
 
+import ctypes
+import errno
 import os
 import stat
-import subprocess
 import sys
 from pathlib import Path
 
 PARTS = (".local", "state", "tmux", "resurrect")
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+ACL_TYPE_EXTENDED = 0x100  # macOS <sys/acl.h>
+
+
+def clear_acl_fd(fd: int) -> None:
+    """Remove and verify the macOS extended ACL on the opened object."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.acl_init.argtypes = [ctypes.c_int]
+    libc.acl_init.restype = ctypes.c_void_p
+    libc.acl_set_fd_np.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
+    libc.acl_set_fd_np.restype = ctypes.c_int
+    libc.acl_get_fd_np.argtypes = [ctypes.c_int, ctypes.c_int]
+    libc.acl_get_fd_np.restype = ctypes.c_void_p
+    libc.acl_free.argtypes = [ctypes.c_void_p]
+    libc.acl_free.restype = ctypes.c_int
+
+    empty = libc.acl_init(0)
+    if not empty:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+    try:
+        if libc.acl_set_fd_np(fd, empty, ACL_TYPE_EXTENDED) != 0:
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error))
+    finally:
+        libc.acl_free(empty)
+
+    ctypes.set_errno(0)
+    remaining = libc.acl_get_fd_np(fd, ACL_TYPE_EXTENDED)
+    if remaining:
+        libc.acl_free(remaining)
+        raise RuntimeError("tmux-resurrect ACL remains after clearing")
+    error = ctypes.get_errno()
+    if error != errno.ENOENT:
+        raise OSError(
+            error, f"tmux-resurrect ACL verification failed: {os.strerror(error)}"
+        )
 
 
 def open_owned_child(parent_fd: int, name: str, owner_uid: int, mode: int) -> int:
@@ -25,9 +62,7 @@ def open_owned_child(parent_fd: int, name: str, owner_uid: int, mode: int) -> in
     return fd
 
 
-def tighten_snapshot(
-    directory_fd: int, directory: Path, name: str, owner_uid: int
-) -> None:
+def tighten_snapshot(directory_fd: int, name: str, owner_uid: int) -> None:
     fd = os.open(name, FILE_FLAGS, dir_fd=directory_fd)
     try:
         info = os.fstat(fd)
@@ -37,7 +72,7 @@ def tighten_snapshot(
             )
         os.fchmod(fd, 0o600)
         if sys.platform == "darwin":
-            subprocess.run(("/bin/chmod", "-N", str(directory / name)), check=True)
+            clear_acl_fd(fd)
             os.fchmod(fd, 0o600)
         linked = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
         if (info.st_dev, info.st_ino) != (linked.st_dev, linked.st_ino):
@@ -68,7 +103,7 @@ def secure_dir(home: Path, owner_uid: int | None = None) -> Path:
         # override POSIX mode bits on macOS.
         os.fchmod(fd, 0o700)
         if sys.platform == "darwin":
-            subprocess.run(("/bin/chmod", "-N", str(target)), check=True)
+            clear_acl_fd(fd)
             os.fchmod(fd, 0o700)
         actual = os.fstat(fd)
         linked = os.stat(target, follow_symlinks=False)
@@ -80,7 +115,7 @@ def secure_dir(home: Path, owner_uid: int | None = None) -> Path:
         # `last` is a symlink and intentionally excluded; never follow links.
         for name in os.listdir(fd):
             if name.startswith("tmux_resurrect_") and name.endswith(".txt"):
-                tighten_snapshot(fd, target, name, owner_uid)
+                tighten_snapshot(fd, name, owner_uid)
         return target
     finally:
         os.close(fd)
@@ -89,7 +124,7 @@ def secure_dir(home: Path, owner_uid: int | None = None) -> Path:
 if __name__ == "__main__":
     try:
         secure_dir(Path(sys.argv[1]))
-    except (IndexError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (IndexError, OSError, RuntimeError) as error:
         print(
             f"tmux-resurrect private directory setup failed: {error}", file=sys.stderr
         )
