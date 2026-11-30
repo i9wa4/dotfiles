@@ -24,15 +24,15 @@ class GitLocksPidTests(unittest.TestCase):
         # Bash reads BASH_ENV before the script. Stub only these synthetic PIDs.
         bash_env = Path(self.temporary.name) / "bash-env"
         bash_env.write_text(
-            'kill() {\n'
-            '  if [[ $1 == -0 && $2 == 123456 ]]; then\n'
+            "kill() {\n"
+            "  if [[ $1 == -0 && $2 == 123456 ]]; then\n"
             '    printf "Operation not permitted\\n" >&2; return 1\n'
-            '  fi\n'
-            '  if [[ $1 == -0 && $2 == 123457 ]]; then\n'
+            "  fi\n"
+            "  if [[ $1 == -0 && $2 == 123457 ]]; then\n"
             '    printf "No such process\\n" >&2; return 1\n'
-            '  fi\n'
+            "  fi\n"
             '  builtin kill "$@"\n'
-            '}\n'
+            "}\n"
         )
         self.env = os.environ.copy()
         self.env["BASH_ENV"] = str(bash_env)
