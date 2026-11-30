@@ -209,7 +209,8 @@ running. `--clean-unknown` also removes PID-less or invalid-PID locks after the
 configured age floor. A valid PID that cannot be checked remains protected even
 with `--clean-unknown`. Use this option only for old, confirmed abandoned locks,
 not for active repositories. The default cleanup age floor is 5 seconds;
-override it only for tests or when you have just verified the race is impossible:
+override it only for tests or when you have just verified the race is
+impossible:
 
 ```bash
 git-locks --clean-stale --min-age 0
