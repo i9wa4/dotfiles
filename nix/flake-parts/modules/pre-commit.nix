@@ -199,6 +199,15 @@
             files = "^(scripts/nix/(macskk-maintenance\\.sh|test-macskk-maintenance\\.py)|nix/flake-parts/modules/(apps|darwin)\\.nix)$";
             pass_filenames = false;
           };
+          git-hooks-repair = {
+            enable = true;
+            entry = "${pkgs.writeShellScript "git-hooks-repair-test" ''
+              export PATH=${pkgs.lib.makeBinPath [ pkgs.bash pkgs.git ]}:$PATH
+              exec ${pkgs.bash}/bin/bash scripts/nix/test-repair-git-hooks.sh
+            ''}";
+            files = "^scripts/nix/(repair-git-hooks|test-repair-git-hooks)\\.sh$";
+            pass_filenames = false;
+          };
           shellcheck.enable = true;
 
           # === Unified formatter ===
