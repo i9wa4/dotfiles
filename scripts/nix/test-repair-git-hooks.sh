@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+trap 'printf "repair-git-hooks regression failed at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repair="$script_dir/repair-git-hooks.sh"
