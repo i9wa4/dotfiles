@@ -19,8 +19,8 @@ fi
 # hooks path belongs to the user even when a generated prek hook also exists.
 configured_hooks_path="$(git config --local --get core.hooksPath || :)"
 case "$configured_hooks_path" in
-  "" | .git/hooks | "$hooks_dir") ;;
-  *) exit 0 ;;
+"" | .git/hooks | "$hooks_dir") ;;
+*) exit 0 ;;
 esac
 
 # A legacy symlink can belong to another tool. Remove only a regular generated
