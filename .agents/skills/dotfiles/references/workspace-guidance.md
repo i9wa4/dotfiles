@@ -167,9 +167,9 @@ status:
 ```
 
 It does not run lock cleanup or worktree pruning. If an update fails with a
-Git lock error,
-inspect that repository with `git-locks` and use `ghq-repo-repair --dry-run` to
-inspect ghq-wide cleanup candidates without changing files. Run cleanup only as
+Git lock error, inspect that repository with `git-locks`. Use
+`ghq-repo-repair --dry-run` to inspect ghq-wide cleanup candidates without
+changing files. Run cleanup only as
 an explicit follow-up after identifying the affected repository and confirming
 that the lock's owner is no longer active. In particular, an old lock without
 a valid PID sidecar has unknown ownership; age alone is not proof that it is
