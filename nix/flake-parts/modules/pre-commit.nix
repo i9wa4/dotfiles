@@ -199,6 +199,12 @@
             files = "^(scripts/nix/(macskk-maintenance\\.sh|test-macskk-maintenance\\.py)|nix/flake-parts/modules/(apps|darwin)\\.nix)$";
             pass_filenames = false;
           };
+          tmux-resurrect-private-dir = {
+            enable = true;
+            entry = "${pkgs.python3}/bin/python3 scripts/nix/test-tmux-resurrect-private-dir.py";
+            files = "^(scripts/nix/(tmux-resurrect-private-dir|test-tmux-resurrect-private-dir)\\.py|nix/home-manager/default\\.nix)$";
+            pass_filenames = false;
+          };
           shellcheck.enable = true;
 
           # === Unified formatter ===
