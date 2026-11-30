@@ -9,6 +9,7 @@ from pathlib import Path
 
 PARTS = (".local", "state", "tmux", "resurrect")
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 
 
 def open_owned_child(parent_fd: int, name: str, owner_uid: int, mode: int) -> int:
@@ -21,6 +22,25 @@ def open_owned_child(parent_fd: int, name: str, owner_uid: int, mode: int) -> in
         os.close(fd)
         raise RuntimeError(f"tmux-resurrect path component has a different owner: {name}")
     return fd
+
+
+def tighten_snapshot(directory_fd: int, directory: Path, name: str, owner_uid: int) -> None:
+    fd = os.open(name, FILE_FLAGS, dir_fd=directory_fd)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != owner_uid:
+            raise RuntimeError(f"tmux-resurrect snapshot is not an owned regular file: {name}")
+        os.fchmod(fd, 0o600)
+        if sys.platform == "darwin":
+            subprocess.run(("/bin/chmod", "-N", str(directory / name)), check=True)
+            os.fchmod(fd, 0o600)
+        linked = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+        if (info.st_dev, info.st_ino) != (linked.st_dev, linked.st_ino):
+            raise RuntimeError(f"tmux-resurrect snapshot changed while securing it: {name}")
+        if stat.S_IMODE(os.fstat(fd).st_mode) != 0o600:
+            raise RuntimeError(f"tmux-resurrect snapshot is not private: {name}")
+    finally:
+        os.close(fd)
 
 
 def secure_dir(home: Path, owner_uid: int | None = None) -> Path:
@@ -47,6 +67,11 @@ def secure_dir(home: Path, owner_uid: int | None = None) -> Path:
             raise RuntimeError("tmux-resurrect directory changed while securing it")
         if stat.S_IMODE(actual.st_mode) != 0o700:
             raise RuntimeError("tmux-resurrect directory is not private")
+        # The final directory is private before touching any older snapshots.
+        # `last` is a symlink and intentionally excluded; never follow links.
+        for name in os.listdir(fd):
+            if name.startswith("tmux_resurrect_") and name.endswith(".txt"):
+                tighten_snapshot(fd, target, name, owner_uid)
         return target
     finally:
         os.close(fd)

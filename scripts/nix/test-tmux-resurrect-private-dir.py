@@ -2,12 +2,12 @@
 """Filesystem-only checks for the tmux-resurrect save directory guard."""
 
 import importlib.util
+import os
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
-import os
-import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,18 +45,59 @@ class PrivateDirTests(unittest.TestCase):
         module.secure_dir(self.home)
         self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
         self.assertEqual(snapshot.stat().st_ino, before)
-        self.assertEqual(stat.S_IMODE(snapshot.stat().st_mode), 0o644)
+        self.assertEqual(stat.S_IMODE(snapshot.stat().st_mode), 0o600)
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS ACL semantics")
     def test_existing_acl_grant_is_removed(self):
         self.target.mkdir(parents=True)
         self.target.chmod(0o755)
-        subprocess.run(("/bin/chmod", "+a", "group:staff allow list,search", str(self.target)), check=True)
+        subprocess.run(
+            ("/bin/chmod", "+a", "group:staff allow list,search", str(self.target)),
+            check=True,
+        )
         before = subprocess.check_output(("/bin/ls", "-lde", str(self.target)))
         self.assertIn(b"group:staff allow list,search", before)
         module.secure_dir(self.home)
         after = subprocess.check_output(("/bin/ls", "-lde", str(self.target)))
         self.assertNotIn(b"group:staff allow list,search", after)
+        self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS ACL semantics")
+    def test_existing_snapshot_acl_grant_is_removed(self):
+        self.target.mkdir(parents=True)
+        snapshot = self.target / "tmux_resurrect_fixture.txt"
+        snapshot.touch(mode=0o644)
+        subprocess.run(
+            ("/bin/chmod", "+a", "group:staff allow read", str(snapshot)),
+            check=True,
+        )
+        self.assertIn(
+            b"group:staff allow read",
+            subprocess.check_output(("/bin/ls", "-le", str(snapshot))),
+        )
+        module.secure_dir(self.home)
+        self.assertNotIn(
+            b"group:staff allow read",
+            subprocess.check_output(("/bin/ls", "-le", str(snapshot))),
+        )
+        self.assertEqual(stat.S_IMODE(snapshot.stat().st_mode), 0o600)
+
+    def test_special_snapshot_file_is_rejected_without_blocking(self):
+        self.target.mkdir(parents=True)
+        os.mkfifo(self.target / "tmux_resurrect_pipe.txt")
+        with self.assertRaisesRegex(RuntimeError, "not an owned regular file"):
+            module.secure_dir(self.home)
+        self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
+
+    def test_snapshot_symlink_is_rejected_without_changing_target(self):
+        self.target.mkdir(parents=True)
+        outside = Path(self.temp.name) / "outside"
+        outside.touch(mode=0o644)
+        outside.chmod(0o644)
+        (self.target / "tmux_resurrect_link.txt").symlink_to(outside)
+        with self.assertRaises(OSError):
+            module.secure_dir(self.home)
+        self.assertEqual(stat.S_IMODE(outside.stat().st_mode), 0o644)
         self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
 
     def test_symlink_final_component_is_rejected(self):
@@ -76,36 +117,89 @@ class PrivateDirTests(unittest.TestCase):
             module.secure_dir(self.home)
         self.assertFalse((other / "state").exists())
 
-    @unittest.skipUnless(os.environ.get("TMUX_RESURRECT_PLUGIN_SOURCE"), "upstream checkout not supplied")
+    @unittest.skipUnless(
+        os.environ.get("TMUX_RESURRECT_PLUGIN_SOURCE"), "upstream checkout not supplied"
+    )
     def test_actual_upstream_save_stays_inside_private_directory(self):
         plugin = Path(os.environ["TMUX_RESURRECT_PLUGIN_SOURCE"])
         tmux = shutil.which("tmux")
         self.assertIsNotNone(tmux)
         self.assertTrue((plugin / "scripts/save.sh").is_file())
         module.secure_dir(self.home)
+        config = Path(__file__).parents[2] / "config/tmux/tmux.conf"
+        hook_line = next(
+            line
+            for line in config.read_text().splitlines()
+            if line.startswith("set -g @resurrect-hook-post-save-layout ")
+        )
+        hook = shlex.split(hook_line)[-1]
         socket = f"resurrect-private-test-{os.getpid()}"
         wrapper_dir = Path(self.temp.name) / "bin"
         wrapper_dir.mkdir()
         wrapper = wrapper_dir / "tmux"
-        wrapper.write_text(f"#!/bin/sh\nexec {shlex.quote(tmux)} -L {shlex.quote(socket)} \"$@\"\n")
+        wrapper.write_text(
+            f'#!/bin/sh\nexec {shlex.quote(tmux)} -L {shlex.quote(socket)} "$@"\n'
+        )
         wrapper.chmod(0o755)
         env = os.environ.copy()
         env.pop("TMUX", None)
         env.update(HOME=str(self.home), PATH=f"{wrapper_dir}:{env['PATH']}")
         direct = [tmux, "-L", socket]
         try:
-            subprocess.run(direct + ["-f", "/dev/null", "new-session", "-d", "-s", "fixture", "-c", str(self.home), "/bin/sleep", "120"], env=env, check=True)
-            subprocess.run(direct + ["set", "-g", "@resurrect-dir", str(self.target)], env=env, check=True)
-            subprocess.run(["/bin/bash", "-c", 'umask 022; exec "$1"', "save", str(plugin / "scripts/save.sh")], env=env, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(
+                direct
+                + [
+                    "-f", "/dev/null", "new-session", "-d", "-s", "fixture",
+                    "-c", str(self.home), "/bin/sleep", "120",
+                ],
+                env=env,
+                check=True,
+            )
+            subprocess.run(
+                direct + ["set", "-g", "@resurrect-dir", str(self.target)],
+                env=env,
+                check=True,
+            )
+            subprocess.run(
+                direct + ["set", "-g", "@resurrect-hook-post-save-layout", hook],
+                env=env,
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "/bin/bash", "-c", 'umask 022; exec "$1" quiet',
+                    "save", str(plugin / "scripts/save.sh"),
+                ],
+                env=env,
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
             snapshots = list(self.target.glob("tmux_resurrect_*.txt"))
             self.assertEqual(len(snapshots), 1)
             self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
-            self.assertEqual(stat.S_IMODE(snapshots[0].stat().st_mode), 0o644)
+            self.assertEqual(stat.S_IMODE(snapshots[0].stat().st_mode), 0o600)
             last = self.target / "last"
             self.assertTrue(last.is_symlink())
             self.assertEqual(os.readlink(last), snapshots[0].name)
         finally:
-            subprocess.run(direct + ["kill-server"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            subprocess.run(
+                direct + ["kill-server"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+
+    def test_wrong_owner_snapshot_is_rejected_without_chmod(self):
+        self.target.mkdir(parents=True)
+        snapshot = self.target / "tmux_resurrect_fixture.txt"
+        snapshot.touch(mode=0o644)
+        snapshot.chmod(0o644)
+        directory_fd = os.open(self.target, module.DIR_FLAGS)
+        self.addCleanup(os.close, directory_fd)
+        with self.assertRaisesRegex(RuntimeError, "not an owned regular file"):
+            module.tighten_snapshot(directory_fd, self.target, snapshot.name, os.geteuid() + 1)
+        self.assertEqual(stat.S_IMODE(snapshot.stat().st_mode), 0o644)
 
     def test_wrong_owner_is_rejected_before_chmod(self):
         self.target.mkdir(parents=True)

@@ -202,7 +202,7 @@
           tmux-resurrect-private-dir = {
             enable = true;
             entry = "${pkgs.python3}/bin/python3 scripts/nix/test-tmux-resurrect-private-dir.py";
-            files = "^(scripts/nix/(tmux-resurrect-private-dir|test-tmux-resurrect-private-dir)\\.py|nix/home-manager/default\\.nix)$";
+            files = "^(scripts/nix/(tmux-resurrect-private-dir|test-tmux-resurrect-private-dir)\\.py|nix/home-manager/default\\.nix|config/tmux/tmux\\.conf)$";
             pass_filenames = false;
           };
           shellcheck.enable = true;
