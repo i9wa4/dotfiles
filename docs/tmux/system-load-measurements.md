@@ -1,6 +1,6 @@
 # tmux system-load measurement
 
-## Method
+## 1. Method
 
 Compared the script at the issue's stated baseline,
 `71864694df2b168256db1998d986cc4704a0c184`, with the current script at
@@ -16,12 +16,12 @@ Host: macOS 27.0.1, arm64; `macmon 0.12.1`; tmux 3.8. The observed tmux
 `status-interval` was 15 seconds, with two connected clients. The script was
 measured directly; no tmux options, sessions, or clients were changed.
 
-## Results
+## 2. Results
 
-| Version | Samples | Median elapsed | Range | Median child CPU |
-| --- | ---: | ---: | ---: | ---: |
-| Baseline, 1000 ms macmon interval | 7 | 1.138 s | 1.130–1.391 s | 0.102 s |
-| Current, 500 ms macmon interval | 7 | 0.646 s | 0.635–1.244 s | 0.113 s |
+| Version                           | Samples | Median elapsed | Range         | Median child CPU |
+| --------------------------------- | ------: | -------------: | ------------: | ---------------: |
+| Baseline, 1000 ms macmon interval | 7       | 1.138 s        | 1.130–1.391 s | 0.102 s          |
+| Current, 500 ms macmon interval   | 7       | 0.646 s        | 0.635–1.244 s | 0.113 s          |
 
 The median elapsed time fell by about 43%. Median child CPU increased by 0.011
 s; with seven samples and varying live load, that difference is too small to
@@ -42,7 +42,7 @@ or establish a constant cadence from the first draw. Together, the probes show
 why per-client multiplicity matters, but do not substitute for a user-facing
 visual trial.
 
-## Decision and limits
+## 3. Decision and limits
 
 Keep the 500 ms sampling interval: this host measured a materially shorter
 end-to-end wait, while child CPU remained close to the baseline. The script
@@ -59,7 +59,7 @@ memory, temperature, and disk sources. The workflow runs this suite on every CI
 invocation in its Nix CI shell, which supplies Python and jq. These fixture
 checks establish parsing behavior, not native macOS/Linux hardware coverage.
 
-## Remaining acceptance
+## 4. Remaining acceptance
 
 - Human tmux trial: readability, freshness, normal/high load, one/two clients,
   and battery/no-battery behavior.
