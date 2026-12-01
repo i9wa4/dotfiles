@@ -48,6 +48,70 @@ def clear_acl_fd(fd: int) -> None:
         )
 
 
+def check_trusted_ancestor(fd: int, path: Path, owner_uid: int) -> None:
+    """Reject an ancestor another principal could use to replace a child."""
+    info = os.fstat(fd)
+    if info.st_uid != owner_uid:
+        raise RuntimeError(f"tmux-resurrect ancestor has a different owner: {path}")
+    if info.st_mode & 0o022:
+        raise RuntimeError(f"tmux-resurrect ancestor is writable by others: {path}")
+    if sys.platform != "darwin":
+        return
+
+    # A deny-only ACL (common on macOS home directories) cannot grant access.
+    # Reject any allow entry rather than trying to model inherited ACL rights.
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.acl_get_fd_np.argtypes = [ctypes.c_int, ctypes.c_int]
+    libc.acl_get_fd_np.restype = ctypes.c_void_p
+    libc.acl_get_entry.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    libc.acl_get_entry.restype = ctypes.c_int
+    libc.acl_get_tag_type.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+    libc.acl_get_tag_type.restype = ctypes.c_int
+    libc.acl_valid.argtypes = [ctypes.c_void_p]
+    libc.acl_valid.restype = ctypes.c_int
+    libc.acl_free.argtypes = [ctypes.c_void_p]
+    libc.acl_free.restype = ctypes.c_int
+
+    ctypes.set_errno(0)
+    acl = libc.acl_get_fd_np(fd, ACL_TYPE_EXTENDED)
+    if not acl:
+        error = ctypes.get_errno()
+        if error == errno.ENOENT:
+            return
+        raise OSError(error, f"tmux-resurrect ancestor ACL check failed: {path}")
+    try:
+        if libc.acl_valid(acl) != 0:
+            error = ctypes.get_errno()
+            raise OSError(error, f"tmux-resurrect invalid ancestor ACL: {path}")
+        entry = ctypes.c_void_p()
+        entry_id = 0  # ACL_FIRST_ENTRY
+        while True:
+            ctypes.set_errno(0)
+            result = libc.acl_get_entry(acl, entry_id, ctypes.byref(entry))
+            if result == -1 and ctypes.get_errno() == errno.EINVAL:
+                break  # No more entries on macOS.
+            if result != 0:
+                error = ctypes.get_errno()
+                raise OSError(error, f"tmux-resurrect ACL entry check failed: {path}")
+            tag = ctypes.c_int()
+            if libc.acl_get_tag_type(entry, ctypes.byref(tag)) != 0:
+                error = ctypes.get_errno()
+                raise OSError(error, f"tmux-resurrect ACL tag check failed: {path}")
+            if tag.value == 1:  # ACL_EXTENDED_ALLOW
+                raise RuntimeError(f"tmux-resurrect ancestor has an ACL grant: {path}")
+            if tag.value != 2:  # ACL_EXTENDED_DENY
+                raise RuntimeError(
+                    f"tmux-resurrect ancestor has an unknown ACL: {path}"
+                )
+            entry_id = -1  # ACL_NEXT_ENTRY
+    finally:
+        libc.acl_free(acl)
+
+
 def open_owned_child(parent_fd: int, name: str, owner_uid: int, mode: int) -> int:
     try:
         os.mkdir(name, mode, dir_fd=parent_fd)
@@ -90,15 +154,16 @@ def secure_dir(home: Path, owner_uid: int | None = None) -> Path:
         owner_uid = os.geteuid()
     fd = os.open(home, DIR_FLAGS)
     try:
-        if os.fstat(fd).st_uid != owner_uid:
-            raise RuntimeError("tmux-resurrect home has a different owner")
+        current = home
         for name in PARTS:
+            check_trusted_ancestor(fd, current, owner_uid)
             next_fd = open_owned_child(
                 fd, name, owner_uid, 0o700 if name == "resurrect" else 0o755
             )
             os.close(fd)
             fd = next_fd
-        target = home.joinpath(*PARTS)
+            current /= name
+        target = current
         # Narrow the access window first, then remove ACL grants that can
         # override POSIX mode bits on macOS.
         os.fchmod(fd, 0o700)

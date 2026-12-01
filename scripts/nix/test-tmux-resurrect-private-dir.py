@@ -35,6 +35,58 @@ class PrivateDirTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
         self.assertEqual(self.target.stat().st_uid, os.geteuid())
 
+    def test_writable_ancestor_is_rejected_before_save_dir_setup(self):
+        for component in ("home", ".local", "state", "tmux"):
+            with self.subTest(component=component):
+                home = Path(self.temp.name) / f"home-{component}"
+                home.mkdir(mode=0o750)
+                ancestor = home
+                if component != "home":
+                    ancestor = home / ".local/state/tmux"
+                    ancestor.mkdir(parents=True)
+                    if component != "tmux":
+                        ancestor = home / (
+                            ".local" if component == ".local" else ".local/state"
+                        )
+                ancestor.chmod(0o775)
+                target = home / ".local/state/tmux/resurrect"
+                with self.assertRaisesRegex(RuntimeError, "writable by others"):
+                    module.secure_dir(home)
+                self.assertFalse(target.exists())
+                self.assertEqual(stat.S_IMODE(ancestor.stat().st_mode), 0o775)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS ACL semantics")
+    def test_ancestor_acl_grant_is_rejected_without_mutation(self):
+        ancestor = self.home / ".local/state/tmux"
+        ancestor.mkdir(parents=True)
+        deny = "group:everyone deny delete"
+        grant = "group:staff allow add_file,delete_child,search"
+        subprocess.run(("/bin/chmod", "+a", deny, str(ancestor)), check=True)
+        self.addCleanup(subprocess.run, ("/bin/chmod", "-N", str(ancestor)), check=True)
+        subprocess.run(("/bin/chmod", "+a", grant, str(ancestor)), check=True)
+        with self.assertRaisesRegex(RuntimeError, "ancestor has an ACL grant"):
+            module.secure_dir(self.home)
+        self.assertFalse(self.target.exists())
+        acl_listing = subprocess.check_output(
+            ("/bin/ls", "-lde", str(ancestor)), text=True
+        )
+        self.assertIn("group:staff allow", acl_listing)
+        self.assertIn("delete_child", acl_listing)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS ACL semantics")
+    def test_deny_only_home_acl_does_not_block_setup(self):
+        deny = "group:everyone deny delete"
+        subprocess.run(("/bin/chmod", "+a", deny, str(self.home)), check=True)
+        self.addCleanup(
+            subprocess.run, ("/bin/chmod", "-N", str(self.home)), check=True
+        )
+        self.assertEqual(module.secure_dir(self.home), self.target)
+        self.assertIn(
+            deny,
+            subprocess.check_output(("/bin/ls", "-lde", str(self.home)), text=True),
+        )
+        self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
+
     def test_existing_directory_is_repaired_and_repeatable(self):
         self.target.mkdir(parents=True)
         self.target.chmod(0o755)
