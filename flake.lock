@@ -399,11 +399,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796142197,
-        "narHash": "sha256-nV+vbYFem5gTRgGrtTb003L4jvMT13wxdP8C9uHxpyY=",
+        "lastModified": 1796264093,
+        "narHash": "sha256-MOKDCDKWyX6/OG6RVlsx7IMO6rpPyCohrY3EGBZH1SE=",
         "owner": "i9wa4",
         "repo": "markdown-formatter",
-        "rev": "0098733d92e4f5487036c1c2b38fca62a02396f3",
+        "rev": "729e276501548fac4bd240ecf8f1f5b84e4795cb",
         "type": "github"
       },
       "original": {
