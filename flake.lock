@@ -116,11 +116,11 @@
     "cloudflare-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1795540212,
-        "narHash": "sha256-50afPPoq1/Xd+es0P6HOoL7U0b9oT9dxUpPgq4n3UUQ=",
+        "lastModified": 1795635241,
+        "narHash": "sha256-ScrtW5IjCYuCksNNc+PwDI9hkaOSUoeHpze7CWHRu1E=",
         "owner": "cloudflare",
         "repo": "skills",
-        "rev": "ff191de7d903788eceaf516a514ae7d3b56b924a",
+        "rev": "140b8daa06273c10a7498b10e26af3b32aed0a20",
         "type": "github"
       },
       "original": {
