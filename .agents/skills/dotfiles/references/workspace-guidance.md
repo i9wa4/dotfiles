@@ -10,6 +10,7 @@ The next Home Manager switch bootstraps TPM under
 `~/.local/share/tmux/plugins/tpm`. Start tmux, then press `prefix + I` once to
 install the configured `tmux-resurrect` plugin through TPM. The plugin checkout
 stays under `~/.local/share/tmux/plugins`; snapshots stay under
+<!-- private-content-scan: allow-next-line; generic configured tmux-resurrect snapshot path -->
 `~/.local/state/tmux/resurrect`. Neither directory is inside the tracked
 `~/.config/tmux` symlink.
 
@@ -55,10 +56,8 @@ After resolving the snippet, boot the session:
    PANE_ID=$(tmux new-session -d -P -F '#{pane_id}' -s <session-name>)
    ```
 
-2. Allow zsh init, zoxide.zsh, and snippet widgets to finish in the new
-   pane. Start with a 5s delay, then inspect prompt or `type z` readiness before
-   navigation. A fixed delay alone is not proof; see
-   `workspace-boot-failure-modes.md`.
+2. Wait for zsh initialization. Start with 5s, then verify `type z` in the
+   target pane; elapsed time alone does not prove readiness.
 
 3. Navigate to the target directory:
 
@@ -66,8 +65,7 @@ After resolving the snippet, boot the session:
    tmux send-keys -t "$PANE_ID" "z <repo-basename-or-dir>" Enter
    ```
 
-4. Wait 3-4s for navigation to finish. The `z` wrapper does not rename the
-   tmux session.
+4. Wait for navigation to finish; `z` does not rename the tmux session.
 
 5. Verify pwd:
 
@@ -76,7 +74,7 @@ After resolving the snippet, boot the session:
    sleep 1 && tmux capture-pane -t "$PANE_ID" -p | tail -5
    ```
 
-6. Verify the session still has its chosen name:
+6. Verify the session retained its chosen name:
 
    ```bash
    tmux display-message -t "$PANE_ID" -p '#{session_name}'
@@ -128,14 +126,9 @@ boot time instead of trusting any snapshot here. Zsh snippets:
 
 ## 4. Session Naming
 
-`z`, `zi`, and Ctrl-G do not rename tmux sessions. Navigation preserves names
-set by tmux or by a person, including numeric names and worktree labels.
-The zoxide wrapper no longer stores an automatic-name marker or calls tmux.
-
-A new numbered session therefore stays numbered after moving to a repository
-or worktree. If a repository or worktree label is useful, choose it explicitly
-with `tmux rename-session`, checking for an occupied name. Use the actual
-session name when targeting tmux commands.
+`z`, `zi`, and Ctrl-G leave the tmux session name unchanged, including numeric
+and manually chosen names. To label a repository or worktree, rename the
+session explicitly after checking for a name collision.
 
 ## 5. Worktree Lifecycle
 
@@ -208,7 +201,7 @@ separate issue or PR worktrees first.
 - `z <keyword>` — zoxide wrapper (`config/zsh/zoxide.zsh`); changes directory
   without renaming the tmux session
 - `^g` / `__zoxide_zi_widget` — fzf picker merging zoxide + ghq sources;
-  inserts and accepts a quoted `cd` without renaming the session
+  accepts a quoted `cd` without renaming the tmux session
 - `zi [keywords...]` — interactive fzf version of `z`
 - `git worktree list --porcelain` — native inventory of registered checkouts;
   combine with `git status`, `git rev-list` and `gh` when needed.
@@ -217,8 +210,8 @@ separate issue or PR worktrees first.
 switch sessions. `zi` merges zoxide order with missing `ghq list -p` paths into
 plain fzf rows. `z` without arguments opens `zi`; `z -` is `cd -`; a directory
 argument jumps directly, otherwise keyword lookup falls back to `zi` when
-needed. Ctrl-G runs the same picker and directory path. Raw zoxide is not
-the outer navigation command.
+needed. Ctrl-G runs the same picker and directory path. Raw zoxide is not the
+outer navigation command.
 
 ## 8. Common tmux Pane Operations
 

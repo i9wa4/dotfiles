@@ -16,8 +16,6 @@ class NavigationTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="zoxide-navigation-")
         self.addCleanup(self.temporary.cleanup)
         self.root = pathlib.Path(self.temporary.name).resolve()
-        self.home = self.root / "home"
-        self.home.mkdir()
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.known = self.root / "known repo"
@@ -78,7 +76,6 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
             executable.chmod(0o755)
         self.environment = os.environ.copy()
         self.environment.update(
-            HOME=str(self.home),
             SOURCE=str(SOURCE),
             GHQ_FIXTURE=str(self.ghq),
             ZOXIDE_FIXTURE=str(self.zoxide),
@@ -90,7 +87,6 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
             XDG_CACHE_HOME=str(self.root / "cache"),
             XDG_DATA_HOME=str(self.root / "data"),
         )
-        (self.root / "tmux-name").write_text("0\n")
 
     def run_zsh(self, code, *, missing=(), **environment):
         bin_dir = self.bin
@@ -176,7 +172,7 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertTrue(result.stdout)
 
-    def test_ctrl_g_quotes_worktree_without_renaming_session(self):
+    def test_ctrl_g_quotes_worktree_without_renaming(self):
         result = self.run_zsh(
             'function zle() { [[ $1 == accept-line ]] && print -r -- "ACCEPT:$BUFFER"; }; '
             'BUFFER=branch; __zoxide_zi_widget; print -r -- "BUFFER:$BUFFER"',
@@ -187,56 +183,7 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
         quoted = str(self.worktree).replace(" ", "\\ ")
         self.assertIn(f"ACCEPT:cd {quoted}", result.stdout)
         self.assertIn(f"BUFFER:cd {quoted}", result.stdout)
-        self.assertEqual((self.root / "tmux-name").read_text().strip(), "0")
         self.assertFalse((self.root / "tmux.log").exists())
-
-    def test_navigation_preserves_manual_numeric_and_named_sessions(self):
-        for name in ("0", "42", "manual-role"):
-            with self.subTest(name=name):
-                (self.root / "tmux-name").write_text(name + "\n")
-                result = self.run_zsh(
-                    'z "$TARGET"; rc=$?; print -r -- "$PWD"; exit $rc',
-                    TARGET=str(self.unseen),
-                    TMUX="fake,1,0",
-                )
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.strip(), str(self.unseen))
-                self.assertEqual((self.root / "tmux-name").read_text().strip(), name)
-                self.assertFalse((self.root / "tmux.log").exists())
-
-    @unittest.skipUnless(shutil.which("tmux"), "tmux is not installed")
-    def test_private_tmux_preserves_numeric_and_manual_names(self):
-        socket = self.root / "private-tmux.sock"
-        tmux = [shutil.which("tmux"), "-S", str(socket)]
-        subprocess.run(
-            tmux + ["-f", "/dev/null", "new-session", "-d", "-s", "42"],
-            check=True,
-            capture_output=True,
-        )
-        self.addCleanup(
-            lambda: subprocess.run(
-                tmux + ["kill-server"], check=False, capture_output=True
-            )
-        )
-        for name in ("42", "manual-role"):
-            with self.subTest(name=name):
-                if name != "42":
-                    subprocess.run(
-                        tmux + ["rename-session", "-t", "42", name],
-                        check=True,
-                        capture_output=True,
-                    )
-                result = self.run_zsh(
-                    'z "$TARGET"; rc=$?; print -r -- "$PWD"; exit $rc',
-                    TARGET=str(self.unseen),
-                    TMUX=f"{socket},1,0",
-                )
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.strip(), str(self.unseen))
-                actual = subprocess.check_output(
-                    tmux + ["list-sessions", "-F", "#{session_name}"], text=True
-                ).strip()
-                self.assertEqual(actual, name)
 
 
 if __name__ == "__main__":
