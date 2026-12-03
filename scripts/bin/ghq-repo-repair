@@ -6,25 +6,23 @@ set -o pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  ghq-repo-repair [--dry-run] [--min-age SECONDS] [--clean-unknown-locks] [--prune-worktrees] [--no-clean-locks]
+  ghq-repo-repair [--dry-run] [--min-age SECONDS] [--keep-unknown-locks] [--no-clean-locks] [--no-prune-worktrees]
 
 Repair common transient Git state across ghq-managed repositories.
 
-By default this command removes only aged Git lock files with a dead
-core.lockfilePid sidecar. Locks without a valid PID sidecar and worktree
-administrative entries require separate explicit flags.
-
-Locks with a live or unverifiable valid PID and intentional `git worktree lock`
-markers are respected, not removed.
+By default this command removes only aged locks with a confirmed absent PID.
+Unknown-owner locks and worktree administrative entries are left unchanged.
+Inspect each unknown-owner lock and its repository separately. Remove an
+exact lock only after establishing that it is abandoned; otherwise keep it.
+Review worktree metadata separately before pruning it.
+Locks with a live or unverifiable valid PID remain protected.
 
 Options:
-  --dry-run              Inspect locks and worktree prune candidates without changing them.
+  --dry-run              Preview locks and worktree prune candidates across all ghq repos; change nothing.
   --min-age SECONDS      Minimum lock age before removal. Default: 300.
-  --clean-unknown-locks  Also remove old locks without a valid PID sidecar.
-  --prune-worktrees      Also prune stale git-worktree administrative entries.
+  --keep-unknown-locks   Legacy no-op; unknown-owner locks are always kept.
   --no-clean-locks       Skip stale Git lock cleanup.
-  --keep-unknown-locks   Legacy alias for the safe default.
-  --no-prune-worktrees   Legacy alias for the safe default.
+  --no-prune-worktrees   Legacy no-op; pruning is never automatic.
   -h, --help             Show this help.
 EOF
 }
@@ -81,7 +79,6 @@ repair_repo() {
   local label
   local locks_output
   local prune_output
-  local -a clean_args
 
   is_git_repository "$repo_path" || return 0
   label=$(repo_label "$repo_path")
@@ -95,11 +92,7 @@ repair_repo() {
         return 1
       }
     else
-      clean_args=(--clean-stale)
-      if [[ $clean_unknown_locks == "true" ]]; then
-        clean_args+=(--clean-unknown)
-      fi
-      git-locks --repo "$repo_path" --all-worktrees "${clean_args[@]}" --min-age "$min_age" >"$locks_output" 2>&1 || {
+      git-locks --repo "$repo_path" --all-worktrees --clean-stale --min-age "$min_age" >"$locks_output" 2>&1 || {
         print_nonempty_output "[${label}] git-locks failed:" "$locks_output"
         rm -f "$locks_output"
         return 1
@@ -112,21 +105,13 @@ repair_repo() {
     rm -f "$locks_output"
   fi
 
-  if [[ $prune_worktrees == "true" || $dry_run == "true" ]]; then
+  if [[ $dry_run == "true" ]]; then
     prune_output=$(mktemp /tmp/ghq-repo-repair-prune.XXXXXX)
-    if [[ $dry_run == "true" ]]; then
-      GIT_OPTIONAL_LOCKS=0 git -C "$repo_path" worktree prune --dry-run --verbose >"$prune_output" 2>&1 || {
-        print_nonempty_output "[${label}] git worktree prune failed:" "$prune_output"
-        rm -f "$prune_output"
-        return 1
-      }
-    else
-      GIT_OPTIONAL_LOCKS=0 git -C "$repo_path" worktree prune --verbose >"$prune_output" 2>&1 || {
-        print_nonempty_output "[${label}] git worktree prune failed:" "$prune_output"
-        rm -f "$prune_output"
-        return 1
-      }
-    fi
+    GIT_OPTIONAL_LOCKS=0 git -C "$repo_path" worktree prune --dry-run --verbose >"$prune_output" 2>&1 || {
+      print_nonempty_output "[${label}] git worktree prune failed:" "$prune_output"
+      rm -f "$prune_output"
+      return 1
+    }
 
     print_nonempty_output "[${label}] worktree prune:" "$prune_output"
     rm -f "$prune_output"
@@ -153,8 +138,6 @@ repair_all_repositories() {
 
 dry_run="false"
 clean_locks="true"
-clean_unknown_locks="false"
-prune_worktrees="false"
 min_age=300
 
 while [[ $# -gt 0 ]]; do
@@ -170,11 +153,6 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --keep-unknown-locks)
-      clean_unknown_locks="false"
-      shift
-      ;;
-    --clean-unknown-locks)
-      clean_unknown_locks="true"
       shift
       ;;
     --no-clean-locks)
@@ -182,11 +160,6 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --no-prune-worktrees)
-      prune_worktrees="false"
-      shift
-      ;;
-    --prune-worktrees)
-      prune_worktrees="true"
       shift
       ;;
     -h | --help)

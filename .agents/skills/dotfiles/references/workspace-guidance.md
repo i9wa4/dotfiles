@@ -10,6 +10,7 @@ The next Home Manager switch bootstraps TPM under
 `~/.local/share/tmux/plugins/tpm`. Start tmux, then press `prefix + I` once to
 install the configured `tmux-resurrect` plugin through TPM. The plugin checkout
 stays under `~/.local/share/tmux/plugins`; snapshots stay under
+<!-- private-content-scan: allow-next-line; generic configured tmux-resurrect snapshot path -->
 `~/.local/state/tmux/resurrect`. Neither directory is inside the tracked
 `~/.config/tmux` symlink.
 
@@ -161,23 +162,20 @@ Use `scripts/bin/git-locks` when a Git command reports an existing lock such as
 
 The `gup` zsh snippet runs ordinary ghq updates and then reports repository
 status:
-
-```zsh
-(setopt pipefail; ghq list | ghq get --update --parallel) && ghq-repo-status
-```
-
-It does not run lock cleanup or worktree pruning. If an update fails with a
-Git lock error, inspect that repository with `git-locks`. Use
-`ghq-repo-repair --dry-run` to inspect ghq-wide cleanup candidates without
-changing files. Run cleanup only as
+`(setopt pipefail; ghq list | ghq get --update --parallel) && ghq-repo-status`.
+It does not
+run lock cleanup or worktree pruning. If an update fails with a Git lock error,
+inspect that repository with `git-locks` and use `ghq-repo-repair --dry-run` to
+inspect ghq-wide cleanup candidates without changing files. Run cleanup only as
 an explicit follow-up after identifying the affected repository and confirming
 that the lock's owner is no longer active. In particular, an old lock without
 a valid PID sidecar has unknown ownership; age alone is not proof that it is
-safe to delete. `ghq-repo-repair` remains available for deliberate ghq-wide
-repair. Its default cleanup is limited to aged locks with a PID confirmed
-absent. Permission errors leave ownership unknown and keep the lock, including
-when `--clean-unknown-locks` is passed. Use `--clean-unknown-locks` or
-`--prune-worktrees` only after reviewing the affected locks or metadata.
+safe to delete. `ghq-repo-repair` remains available for deliberate
+ghq-wide repair. By default it removes only aged locks with a confirmed
+absent PID; unknown-owner locks and worktree metadata stay untouched. Inspect
+each unknown-owner lock and its repository separately. Remove an exact lock
+only after establishing that it is abandoned; otherwise keep it. Review
+worktree metadata separately before pruning it.
 
 `git-locks` inspects the current repository with `GIT_OPTIONAL_LOCKS=0`, so the
 diagnostic read should not create optional index locks. By default it scans the
@@ -206,11 +204,10 @@ git-locks --all-worktrees --clean-stale
 
 Cleanup removes only locks with a valid PID sidecar whose process is not
 running. `--clean-unknown` also removes PID-less or invalid-PID locks after the
-configured age floor. A valid PID that cannot be checked remains protected even
-with `--clean-unknown`. Use this option only for old, confirmed abandoned locks,
-not for active repositories. The default cleanup age floor is 5 seconds;
-override it only for tests or when you have just verified the race is
-impossible:
+configured age floor; this is intended for old, clearly abandoned locks such as
+failed ghq-wide updates, not for active repositories. The default cleanup age
+floor is 5 seconds; override it only for tests or when you have just verified
+the race is impossible:
 
 ```bash
 git-locks --clean-stale --min-age 0
