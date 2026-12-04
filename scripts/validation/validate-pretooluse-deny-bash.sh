@@ -62,6 +62,33 @@ assert_allowed() {
   fi
 }
 
+assert_executable_deny_hint() {
+  local name="$1"
+  local command="$2"
+  local output reason example
+
+  output="$(run_hook "$command")"
+  if ! jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null <<<"$output"; then
+    printf 'not ok - %s: expected deny JSON\n' "$name" >&2
+    return 1
+  fi
+  reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
+  example=$(sed -n '/^tmux-a2a-postman execute-heredoc /,/^POSTMAN_COMMAND$/p' <<<"$reason")
+  if [ -z "$example" ] || [ "$(tail -n 1 <<<"$example")" != POSTMAN_COMMAND ] ||
+    ! bash -n <<<"$example"; then
+    printf 'not ok - %s: hint example is incomplete or invalid Bash\n' "$name" >&2
+    return 1
+  fi
+  if [[ "$reason" != *$'\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command' ]]; then
+    printf 'not ok - %s: closing delimiter or suffix-absorbing prose is missing\n' "$name" >&2
+    return 1
+  fi
+  if [[ "$reason. Command: $command" != *$'\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command. Command: '* ]]; then
+    printf 'not ok - %s: rendered command suffix reaches the delimiter\n' "$name" >&2
+    return 1
+  fi
+}
+
 git_fixture="$tmp_dir/git-fixture"
 mkdir "$git_fixture"
 git -C "$git_fixture" init -q
@@ -123,6 +150,33 @@ assert_denied \
 assert_allowed \
   'quoted heredoc body keeps literal metacharacters inert' \
   "$quoted_heredoc_with_literal_metacharacters"
+
+# Postman reply guidance uses message IDs containing both '-' and '.' in its
+# quoted delimiter. Keep the body synthetic so this test never sends mail.
+postman_delimiter='POSTMAN_BODY_m-20261202T164428.660213000Z-5cqOCu'
+# shellcheck disable=SC2016 # literal substitutions are data inside the fixture
+printf -v generated_quoted_heredoc '%s\n%s\n%s' \
+  "tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'A literal `code` word and $(literal)' \
+  "$postman_delimiter"
+assert_allowed 'generated quoted direct-send delimiter' "$generated_quoted_heredoc"
+
+# shellcheck disable=SC2016 # literal substitution must remain unsafe when unquoted
+printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
+  "tmux-a2a-postman send-heredoc --to m-REDACTED <<$postman_delimiter" \
+  '$(whoami)' \
+  "$postman_delimiter"
+assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_heredoc"
+
+# shellcheck disable=SC2016 # escaped opener quotes the delimiter in Bash
+printf -v generated_escaped_heredoc '%s\n%s\n%s' \
+  "tmux-a2a-postman send-heredoc --to m-REDACTED <<\\$postman_delimiter" \
+  '$(literal)' \
+  "$postman_delimiter"
+assert_allowed 'generated escaped delimiter keeps body inert' "$generated_escaped_heredoc"
+
+assert_executable_deny_hint 'rg pipeline denial hint' 'rg --files help | head -n 2'
+assert_executable_deny_hint 'gh gist denial hint' 'gh gist view 00000000000000000000000000000000 --raw'
 
 protected_paths=(
   id_rsa

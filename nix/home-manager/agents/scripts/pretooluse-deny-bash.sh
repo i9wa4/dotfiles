@@ -66,7 +66,7 @@ source "$PATTERNS_FILE"
 COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null) || true
 [[ -z $COMMAND ]] && exit 0
 
-EXECUTE_HEREDOC_HINT="If this command should run, request it via 'tmux-a2a-postman execute-heredoc --reason <why> with exact source on quoted heredoc stdin' instead of retrying it directly."
+EXECUTE_HEREDOC_HINT=$'Run the denied command through Postman. See tmux-a2a-postman help execute-heredoc. Choose a delimiter absent as a complete source line.\ntmux-a2a-postman execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
 
 trim_bash_fragment() {
   local fragment="$1"
@@ -322,7 +322,7 @@ extract_heredoc_delimiters() {
         case "$opener" in
         "'" | '"')
           rest="${rest:1}"
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
@@ -337,14 +337,14 @@ extract_heredoc_delimiters() {
           ;;
         '\')
           rest="${rest:1}"
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
           quoted=1
           ;;
         *)
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
