@@ -276,6 +276,13 @@ for shell_name in bash sh zsh; do
 done
 wrapped_option_send="bash -c \"env -i PATH=/usr/bin $shell_wrapped_quoted_send_script\""
 assert_denied 'shell and env option wrappers compose on send lane' "$wrapped_option_send" send
+for outer_prefix in 'env NAME=value' 'env -i PATH=/usr/bin' 'env -u NAME' \
+  'command -p env NAME=value'; do
+  composed_send="$outer_prefix bash -c \"$shell_wrapped_quoted_send_script\""
+  assert_denied "$outer_prefix and shell direct send stays on send lane" "$composed_send" send
+  assert_denied "$outer_prefix and shell ordinary command keeps execute hint" \
+    "$outer_prefix bash -c 'printf hello'"
+done
 
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.

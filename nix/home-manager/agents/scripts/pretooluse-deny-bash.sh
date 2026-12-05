@@ -1600,6 +1600,22 @@ while :; do
       esac
     done
     ;;
+  bash | sh | zsh)
+    case "${PARSED_BASH_WORDS[$((word_index + 1))]:-}" in
+    -c | -lc | -cl)
+      inner_script="${PARSED_BASH_WORDS[$((word_index + 2))]:-}"
+      if [ -n "$inner_script" ]; then
+        parse_bash_words_quote_aware "$inner_script"
+        word_index=0
+        while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+          word_index=$((word_index + 1))
+        done
+        continue
+      fi
+      ;;
+    esac
+    break
+    ;;
   *)
     break
     ;;
