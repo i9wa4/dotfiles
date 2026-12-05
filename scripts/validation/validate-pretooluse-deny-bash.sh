@@ -243,6 +243,22 @@ assert_denied 'command -- env direct send stays on send lane' "$command_dashdash
 assert_denied 'env command direct send stays on send lane' "$env_command_direct_send" send
 assert_denied 'nested ordinary command keeps execute hint' 'command env NAME=value printf hello'
 
+# Option-bearing wrappers are denied by policy but still execute the direct
+# send they wrap. Assert the appended diagnostic for inert, quoted bodies;
+# these strings are passed only to the hook and never invoke Postman.
+for option_prefix in 'command -p' 'env -i PATH=/usr/bin' 'env -u NAME' \
+  'env -uNAME' 'command -p env -i PATH=/usr/bin'; do
+  printf -v option_direct_send '%s\n%s\n%s' \
+    "$option_prefix tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+    'safe literal body' \
+    "$postman_delimiter"
+  assert_denied "$option_prefix direct send stays on send lane" "$option_direct_send" send
+  assert_denied "$option_prefix ordinary command keeps execute hint" \
+    "$option_prefix printf hello"
+done
+assert_denied 'env option parsing stops after double dash' \
+  "env -- -u NAME tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'"
+
 # The denial walker unwraps these shell commands. Their direct send must keep
 # the send-only hint even though the quoted heredoc body is inert. The hook
 # receives synthetic command text; this fixture never invokes Postman.
@@ -258,6 +274,8 @@ for shell_name in bash sh zsh; do
       "$shell_name -$shell_flag 'printf hello'"
   done
 done
+wrapped_option_send="bash -c \"env -i PATH=/usr/bin $shell_wrapped_quoted_send_script\""
+assert_denied 'shell and env option wrappers compose on send lane' "$wrapped_option_send" send
 
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.

@@ -1563,14 +1563,41 @@ while :; do
   case "${PARSED_BASH_WORDS[word_index]:-}" in
   command)
     word_index=$((word_index + 1))
+    if [ "${PARSED_BASH_WORDS[word_index]:-}" = -p ]; then
+      word_index=$((word_index + 1))
+    fi
     if [ "${PARSED_BASH_WORDS[word_index]:-}" = -- ]; then
       word_index=$((word_index + 1))
     fi
     ;;
   env)
     word_index=$((word_index + 1))
-    while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
-      word_index=$((word_index + 1))
+    while :; do
+      case "${PARSED_BASH_WORDS[word_index]:-}" in
+      -i | --ignore-environment)
+        word_index=$((word_index + 1))
+        ;;
+      --)
+        word_index=$((word_index + 1))
+        while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+          word_index=$((word_index + 1))
+        done
+        break
+        ;;
+      -u | --unset)
+        word_index=$((word_index + 2))
+        ;;
+      -u?* | --unset=*)
+        word_index=$((word_index + 1))
+        ;;
+      *)
+        if [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; then
+          word_index=$((word_index + 1))
+        else
+          break
+        fi
+        ;;
+      esac
     done
     ;;
   *)
