@@ -189,6 +189,15 @@ printf -v absolute_cli_unquoted '%s\n%s\n%s' \
 assert_denied 'quoted direct-send subcommand stays on send lane' "$quoted_subcommand_unquoted" send
 assert_denied 'absolute CLI direct send stays on send lane' "$absolute_cli_unquoted" send
 
+# A leading assignment is part of the same Bash simple command. Even with a
+# safe quoted body, this spelling misses the current allow path and is denied.
+printf -v assignment_direct_send '%s\n%s\n%s' \
+  "FOO=bar tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+assert_denied 'assignment-prefixed direct send stays on send lane' "$assignment_direct_send" send
+assert_denied 'assignment-prefixed ordinary command keeps execute hint' 'FOO=bar printf hello'
+
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data
