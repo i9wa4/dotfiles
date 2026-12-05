@@ -1545,8 +1545,15 @@ check_bash_command_for_denials() {
 NORMALISED_COMMAND="$(normalise_shell_line_continuations "$COMMAND")"
 DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
 # Skip leading Bash assignments and the supported command/env wrapper forms,
-# then use the executable and subcommand for the diagnostic lane only.
-parse_bash_words_quote_aware "$NORMALISED_COMMAND"
+# then use the executable and subcommand for the diagnostic lane only. The
+# denial checks also inspect supported shell wrappers, so select their hint
+# from the same inner command rather than suggesting execute-heredoc for a
+# direct send.
+HINT_COMMAND="$NORMALISED_COMMAND"
+if inner_script="$(unwrap_shell_wrapper "$HINT_COMMAND")"; then
+  HINT_COMMAND="$inner_script"
+fi
+parse_bash_words_quote_aware "$HINT_COMMAND"
 assignment_word_regex='^[a-zA-Z_][a-zA-Z0-9_]*(\[[^]]+\])?(\+)?='
 word_index=0
 while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do

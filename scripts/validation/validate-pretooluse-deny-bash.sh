@@ -243,6 +243,22 @@ assert_denied 'command -- env direct send stays on send lane' "$command_dashdash
 assert_denied 'env command direct send stays on send lane' "$env_command_direct_send" send
 assert_denied 'nested ordinary command keeps execute hint' 'command env NAME=value printf hello'
 
+# The denial walker unwraps these shell commands. Their direct send must keep
+# the send-only hint even though the quoted heredoc body is inert. The hook
+# receives synthetic command text; this fixture never invokes Postman.
+printf -v shell_wrapped_quoted_send_script '%s\n%s\n%s' \
+  "tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+for shell_name in bash sh zsh; do
+  for shell_flag in c lc cl; do
+    wrapped_send="$shell_name -$shell_flag \"$shell_wrapped_quoted_send_script\""
+    assert_denied "$shell_name -$shell_flag direct send stays on send lane" "$wrapped_send" send
+    assert_denied "$shell_name -$shell_flag ordinary command keeps execute hint" \
+      "$shell_name -$shell_flag 'printf hello'"
+  done
+done
+
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data
