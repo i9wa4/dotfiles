@@ -7,19 +7,19 @@
   system,
 }:
 let
-  version = "0.42.0";
+  version = "0.42.2";
   sources = {
     aarch64-darwin = {
       asset = "waza-darwin-arm64";
-      hash = "sha256-S/l6/xhnU7lFrBb3EBriK+eR5bTNBA2taaO4ghHBz+k=";
+      hash = "sha256-028RzD/W+/uc+j9Q80ICT1/SFJ0XkkXGR1YmDRvw3oo=";
     };
     aarch64-linux = {
       asset = "waza-linux-arm64";
-      hash = "sha256-x5kUSxbR2+uzzQZVAaMgUXoim/kPI6ks3hljNEhmZkc=";
+      hash = "sha256-fcma9WRGDnurkmihQHb33TUISFDbOazP0GfhbaXxgcM=";
     };
     x86_64-linux = {
       asset = "waza-linux-amd64";
-      hash = "sha256-mGXOUQgNAF402zQ72i1jKA3oZKMPmpXWyYa/Amk1tA8=";
+      hash = "sha256-xEsPQ6c4X4IvM6JvkrQ38HNwWx3+cXPHFXtd4iNeR90=";
     };
   };
   source = sources.${system} or (throw "waza: unsupported system ${system}");
