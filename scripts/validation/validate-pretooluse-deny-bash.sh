@@ -44,7 +44,12 @@ assert_denied() {
     printf 'not ok - %s\nexpected deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
     return 1
   fi
-  if ! jq -e '.hookSpecificOutput.permissionDecisionReason | contains("execute-heredoc") and (contains("execute-bash") | not)' >/dev/null <<<"$output"; then
+  if [[ $command =~ ^[[:space:]]*tmux-a2a-postman[[:space:]]+send-heredoc([[:space:]]|$) ]]; then
+    if ! jq -e '.hookSpecificOutput.permissionDecisionReason | contains("help send-heredoc") and (contains("execute-heredoc") | not)' >/dev/null <<<"$output"; then
+      printf 'not ok - %s: direct-send denial must stay on the direct-send lane\n' "$name" >&2
+      return 1
+    fi
+  elif ! jq -e '.hookSpecificOutput.permissionDecisionReason | contains("execute-heredoc") and (contains("execute-bash") | not)' >/dev/null <<<"$output"; then
     printf 'not ok - %s: denial must describe the current execution lane\n' "$name" >&2
     return 1
   fi
@@ -167,6 +172,10 @@ printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
   '$(whoami)' \
   "$postman_delimiter"
 assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_heredoc"
+
+printf '%s\n' "DENY_PATTERNS=('^tmux-a2a-postman[[:space:]]+send-heredoc')" \
+  "DENY_JUSTIFICATIONS=('synthetic direct-send pattern denial')" >>"$tmp_dir/deny-bash-patterns.sh"
+assert_denied 'pattern-specific direct-send denial stays on send lane' "$generated_unquoted_heredoc"
 
 # shellcheck disable=SC2016 # escaped opener quotes the delimiter in Bash
 printf -v generated_escaped_heredoc '%s\n%s\n%s' \

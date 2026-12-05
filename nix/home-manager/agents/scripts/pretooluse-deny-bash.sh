@@ -44,8 +44,8 @@ set -o posix
 # justification; anything else off the allowlist gets a generic
 # not-on-the-allowlist message. Same outcome (denied) either way.
 #
-# Every deny message also appends a hint to request the command through
-# `tmux-a2a-postman execute-heredoc` instead of retrying it directly.
+# Denials of direct message sends retain the direct send route; other denials
+# show how to request the command through `execute-heredoc`.
 #
 # Before any allow path runs, `mask_heredoc_bodies` strips heredoc BODY
 # lines out of the command text (issue #355). Heredoc bodies are literal
@@ -67,6 +67,11 @@ COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null) || true
 [[ -z $COMMAND ]] && exit 0
 
 EXECUTE_HEREDOC_HINT=$'Run the denied command through Postman. See tmux-a2a-postman help execute-heredoc. Choose a delimiter absent as a complete source line.\ntmux-a2a-postman execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
+DIRECT_SEND_HINT="If this direct tmux-a2a-postman send-heredoc used an unquoted delimiter, retry only the same intended recipient and body with a quoted, noncolliding delimiter (<<'POSTMAN_BODY'). See tmux-a2a-postman help send-heredoc. If it was already quoted and still denied, capture a redacted hook input and denial reason for diagnosis."
+DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
+if [[ $COMMAND =~ ^[[:space:]]*tmux-a2a-postman[[:space:]]+send-heredoc([[:space:]]|$) ]]; then
+  DENIAL_HINT="$DIRECT_SEND_HINT"
+fi
 
 trim_bash_fragment() {
   local fragment="$1"
@@ -576,7 +581,7 @@ emit_deny_payload() {
   local reason="$2"
 
   jq -n \
-    --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${EXECUTE_HEREDOC_HINT}" \
+    --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${DENIAL_HINT}" \
     '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
 }
 
@@ -1559,6 +1564,6 @@ if check_bash_command_for_denials "$MASKED_COMMAND"; then
 fi
 
 jq -n \
-  --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${EXECUTE_HEREDOC_HINT}" \
+  --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${DENIAL_HINT}" \
   '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
 exit 0
