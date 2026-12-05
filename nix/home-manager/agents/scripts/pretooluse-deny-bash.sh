@@ -1544,8 +1544,15 @@ check_bash_command_for_denials() {
 # the agent sees exactly what it sent.
 NORMALISED_COMMAND="$(normalise_shell_line_continuations "$COMMAND")"
 DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
-if [[ $NORMALISED_COMMAND =~ ^[[:space:]]*tmux-a2a-postman[[:space:]]+send-heredoc([[:space:]]|$) ]]; then
-  DENIAL_HINT="$DIRECT_SEND_HINT"
+# Only the first two shell words select the diagnostic lane; this does not
+# participate in the allow/deny decision below.
+parse_bash_words_quote_aware "$NORMALISED_COMMAND"
+if [ "${PARSED_BASH_WORDS[1]:-}" = send-heredoc ]; then
+  case "${PARSED_BASH_WORDS[0]:-}" in
+  tmux-a2a-postman | */tmux-a2a-postman)
+    DENIAL_HINT="$DIRECT_SEND_HINT"
+    ;;
+  esac
 fi
 MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")"
 

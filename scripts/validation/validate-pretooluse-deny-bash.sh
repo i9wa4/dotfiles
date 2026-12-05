@@ -174,6 +174,21 @@ printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
   "$postman_delimiter"
 assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_heredoc" send
 
+# Quoting the subcommand or using an absolute CLI path still invokes a direct
+# send. Keep these independent of the plain-spelling assertion above.
+# shellcheck disable=SC2016 # literal command substitution is unsafe fixture data
+printf -v quoted_subcommand_unquoted '%s\n%s\n%s' \
+  "tmux-a2a-postman 'send-heredoc' --to m-REDACTED <<$postman_delimiter" \
+  '$(whoami)' \
+  "$postman_delimiter"
+# shellcheck disable=SC2016 # literal command substitution is unsafe fixture data
+printf -v absolute_cli_unquoted '%s\n%s\n%s' \
+  "/opt/postman/bin/tmux-a2a-postman send-heredoc --to m-REDACTED <<$postman_delimiter" \
+  '$(whoami)' \
+  "$postman_delimiter"
+assert_denied 'quoted direct-send subcommand stays on send lane' "$quoted_subcommand_unquoted" send
+assert_denied 'absolute CLI direct send stays on send lane' "$absolute_cli_unquoted" send
+
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data
@@ -188,7 +203,6 @@ printf '%s\n' "DENY_PATTERNS=('^tmux-a2a-postman[[:space:]]+send-heredoc')" \
 assert_denied 'pattern-specific direct-send denial stays on send lane' "$generated_unquoted_heredoc" send
 assert_denied 'split LF direct-send pattern denial stays on send lane' "$split_lf_unquoted" send
 assert_denied 'split CRLF direct-send pattern denial stays on send lane' "$split_crlf_unquoted" send
-
 # shellcheck disable=SC2016 # escaped opener quotes the delimiter in Bash
 printf -v generated_escaped_heredoc '%s\n%s\n%s' \
   "tmux-a2a-postman send-heredoc --to m-REDACTED <<\\$postman_delimiter" \
