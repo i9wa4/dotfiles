@@ -176,7 +176,9 @@ assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_
 
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
+# shellcheck disable=SC2016 # literal substitution is unsafe fixture data
 split_lf_unquoted="tmux-a2a-postman \\"$'\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
+# shellcheck disable=SC2016 # literal substitution is unsafe fixture data
 split_crlf_unquoted="tmux-a2a-postman \\"$'\r\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
 assert_denied 'split LF direct-send generic denial stays on send lane' "$split_lf_unquoted" send
 assert_denied 'split CRLF direct-send generic denial stays on send lane' "$split_crlf_unquoted" send
