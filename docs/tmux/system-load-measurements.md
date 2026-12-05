@@ -34,30 +34,29 @@ concurrent current-script processes. Pair completion was 0.667–0.683 s, median
 had two tmux clients during the run, but these were direct process invocations,
 not a controlled multi-client tmux refresh experiment.
 
-The existing issue record documents a separate isolated tmux probe with two
-attached PTY clients and a timestamp-only status command: over 35 seconds it
-observed eight job invocations as four same-second pairs. Pair gaps settled at
-5, 10, and 15 seconds after the initial draw. It did not exercise `system-load`
-or establish a constant cadence from the first draw. Together, the probes show
-why per-client multiplicity matters, but do not substitute for a user-facing
-visual trial.
+PR #576 reports a separate isolated tmux probe with two attached clients
+and a lightweight timestamp command: eight invocations over 35 seconds in four
+same-second pairs. It measured client multiplicity, not `macmon` cost. Together,
+the probes show why per-client multiplicity matters, but do not substitute for
+a user-facing visual trial.
 
 ## 3. Decision and limits
 
-Keep the 500 ms sampling interval: this host measured a materially shorter
-end-to-end wait, while child CPU remained close to the baseline. The script
-still takes about 0.65 s per invocation, so the issue's readability, freshness,
-and high-load human tmux trial remains useful. This measurement did not control
+Provisionally keep the 500 ms sampling interval pending the owner's live tmux
+trial: this host measured a materially shorter end-to-end wait, while child CPU
+remained close to the baseline. The script still takes about 0.65 s per
+invocation, so the issue's readability, freshness, and high-load human tmux
+trial remains necessary. This measurement did not control
 thermal state or system load, does not estimate tail latency from seven samples,
 and does not establish tmux's per-client refresh scheduling under a controlled
 multi-client workload.
 
-`python3 scripts/tmux/test-system-load.py --verbose` exercises the Darwin and
-Linux fixtures, including missing/failed macmon and pmset, missing temperature
-or battery information, charging output, and malformed or unavailable Linux CPU,
-memory, temperature, and disk sources. The workflow runs this suite on every CI
-invocation in its Nix CI shell, which supplies Python and jq. These fixture
-checks establish parsing behavior, not native macOS/Linux hardware coverage.
+The existing `python3 scripts/tmux/test-system-load.py --verbose` suite
+exercises the Darwin and Linux fixtures, including missing/failed macmon and
+pmset, missing temperature or battery information, charging output, and
+malformed or unavailable Linux CPU, memory, temperature, and disk sources.
+These fixture checks establish parsing behavior, not native macOS/Linux
+hardware coverage.
 
 ## 4. Remaining acceptance
 
@@ -70,6 +69,6 @@ checks establish parsing behavior, not native macOS/Linux hardware coverage.
   direct process timings are not evidence of the real `macmon` command's visual
   smoothing or per-client cadence in a live user session.
 
-The merged 500 ms implementation and fixture test-wiring follow-up do not
-close these human acceptance items. No live configuration change or tmux reload
+The merged 500 ms implementation and these measurements do not close these
+human acceptance items. No live configuration change or tmux reload
 was made for these measurements.

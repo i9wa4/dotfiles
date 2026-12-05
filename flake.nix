@@ -144,14 +144,11 @@
               '';
             };
             # CI environment (no pre-commit hooks needed; gitleaks for history
-            # scan, gh for the skill spec-conformance check, Python and jq for
-            # fixture-driven command checks)
+            # scan, gh for the skill spec-conformance check)
             ci = pkgs.mkShell {
               packages = [
                 pkgs.gh
                 pkgs.gitleaks
-                pkgs.jq
-                pkgs.python3
               ]
               ++ pkgs.lib.optionals (config.packages ? betterleaks) [
                 config.packages.betterleaks

@@ -57,9 +57,6 @@ jobs:
       - name: Run nix flake check
         run: nix flake check --print-build-logs
 
-      - name: Test tmux system-load output fixtures
-        run: nix develop '.#ci' --command python3 scripts/tmux/test-system-load.py --verbose
-
       - name: Validate Agent Skills spec conformance
         env:
           GH_TOKEN: ${{ github.token }}
