@@ -1552,20 +1552,25 @@ word_index=0
 while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
   word_index=$((word_index + 1))
 done
-case "${PARSED_BASH_WORDS[word_index]:-}" in
-command)
-  word_index=$((word_index + 1))
-  if [ "${PARSED_BASH_WORDS[word_index]:-}" = -- ]; then
+while :; do
+  case "${PARSED_BASH_WORDS[word_index]:-}" in
+  command)
     word_index=$((word_index + 1))
-  fi
-  ;;
-env)
-  word_index=$((word_index + 1))
-  while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+    if [ "${PARSED_BASH_WORDS[word_index]:-}" = -- ]; then
+      word_index=$((word_index + 1))
+    fi
+    ;;
+  env)
     word_index=$((word_index + 1))
-  done
-  ;;
-esac
+    while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+      word_index=$((word_index + 1))
+    done
+    ;;
+  *)
+    break
+    ;;
+  esac
+done
 subcommand_index=$((word_index + 1))
 if [ "${PARSED_BASH_WORDS[subcommand_index]:-}" = send-heredoc ]; then
   case "${PARSED_BASH_WORDS[word_index]:-}" in

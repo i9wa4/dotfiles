@@ -38,19 +38,25 @@ assert_denied() {
   local name="$1"
   local command="$2"
   local expected_hint="${3:-execute}"
-  local output
+  local output reason hint_tail
 
   output="$(run_hook "$command")"
   if ! jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 <<<"$output"; then
     printf 'not ok - %s\nexpected deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
     return 1
   fi
+  reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
+  # The command is echoed in Fragment and may itself contain hint text.
+  # The hook appends the actual diagnostic hint after that echo.
+  hint_tail="${reason##*$'\n'}"
   if [ "$expected_hint" = send ]; then
-    if ! jq -e '.hookSpecificOutput.permissionDecisionReason | contains("help send-heredoc") and (contains("execute-heredoc") | not)' >/dev/null <<<"$output"; then
+    if [[ $hint_tail != 'If this direct tmux-a2a-postman send-heredoc '* ]] ||
+      [[ $hint_tail != *'help send-heredoc'* ]] || [[ $hint_tail == *'execute-heredoc'* ]]; then
       printf 'not ok - %s: direct-send denial must stay on the direct-send lane\n' "$name" >&2
       return 1
     fi
-  elif ! jq -e '.hookSpecificOutput.permissionDecisionReason | contains("execute-heredoc") and (contains("execute-bash") | not)' >/dev/null <<<"$output"; then
+  elif [[ $reason != *$'\nRun the denied command through Postman. See tmux-a2a-postman help execute-heredoc.'* ]] ||
+    [[ $hint_tail != 'Replace pwd with the exact denied command' ]]; then
     printf 'not ok - %s: denial must describe the current execution lane\n' "$name" >&2
     return 1
   fi
@@ -217,6 +223,25 @@ assert_denied 'command -- direct send stays on send lane' "$command_dashdash_dir
 assert_denied 'env assignment direct send stays on send lane' "$env_direct_send" send
 assert_denied 'command-wrapped ordinary command keeps execute hint' 'command printf hello'
 assert_denied 'env-wrapped ordinary command keeps execute hint' 'env NAME=value printf hello'
+
+# A second supported wrapper still reaches the same direct send. Each fixture
+# checks the appended hint rather than text echoed from its Fragment.
+printf -v command_env_direct_send '%s\n%s\n%s' \
+  "command env NAME=value tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+printf -v command_dashdash_env_direct_send '%s\n%s\n%s' \
+  "command -- env NAME=value tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+printf -v env_command_direct_send '%s\n%s\n%s' \
+  "env NAME=value command tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+assert_denied 'command env direct send stays on send lane' "$command_env_direct_send" send
+assert_denied 'command -- env direct send stays on send lane' "$command_dashdash_env_direct_send" send
+assert_denied 'env command direct send stays on send lane' "$env_command_direct_send" send
+assert_denied 'nested ordinary command keeps execute hint' 'command env NAME=value printf hello'
 
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
