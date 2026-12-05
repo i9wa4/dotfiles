@@ -37,6 +37,7 @@ run_hook() {
 assert_denied() {
   local name="$1"
   local command="$2"
+  local expected_hint="${3:-execute}"
   local output
 
   output="$(run_hook "$command")"
@@ -44,7 +45,7 @@ assert_denied() {
     printf 'not ok - %s\nexpected deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
     return 1
   fi
-  if [[ $command =~ ^[[:space:]]*tmux-a2a-postman[[:space:]]+send-heredoc([[:space:]]|$) ]]; then
+  if [ "$expected_hint" = send ]; then
     if ! jq -e '.hookSpecificOutput.permissionDecisionReason | contains("help send-heredoc") and (contains("execute-heredoc") | not)' >/dev/null <<<"$output"; then
       printf 'not ok - %s: direct-send denial must stay on the direct-send lane\n' "$name" >&2
       return 1
@@ -146,11 +147,11 @@ printf -v two_unquoted_heredocs_with_odd_quote_before_substitution '%s\n%s\n%s\n
 
 assert_denied \
   'unquoted heredoc command substitution after literal apostrophe' \
-  "$unquoted_heredoc_with_odd_quote_before_substitution"
+  "$unquoted_heredoc_with_odd_quote_before_substitution" send
 
 assert_denied \
   'two unquoted heredocs keep body quote state isolated' \
-  "$two_unquoted_heredocs_with_odd_quote_before_substitution"
+  "$two_unquoted_heredocs_with_odd_quote_before_substitution" send
 
 assert_allowed \
   'quoted heredoc body keeps literal metacharacters inert' \
@@ -171,11 +172,20 @@ printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
   "tmux-a2a-postman send-heredoc --to m-REDACTED <<$postman_delimiter" \
   '$(whoami)' \
   "$postman_delimiter"
-assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_heredoc"
+assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_heredoc" send
+
+# A Bash line continuation between the CLI and subcommand must not change
+# the diagnostic lane. The raw prefix does not match either split command.
+split_lf_unquoted="tmux-a2a-postman \\"$'\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
+split_crlf_unquoted="tmux-a2a-postman \\"$'\r\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
+assert_denied 'split LF direct-send generic denial stays on send lane' "$split_lf_unquoted" send
+assert_denied 'split CRLF direct-send generic denial stays on send lane' "$split_crlf_unquoted" send
 
 printf '%s\n' "DENY_PATTERNS=('^tmux-a2a-postman[[:space:]]+send-heredoc')" \
   "DENY_JUSTIFICATIONS=('synthetic direct-send pattern denial')" >>"$tmp_dir/deny-bash-patterns.sh"
-assert_denied 'pattern-specific direct-send denial stays on send lane' "$generated_unquoted_heredoc"
+assert_denied 'pattern-specific direct-send denial stays on send lane' "$generated_unquoted_heredoc" send
+assert_denied 'split LF direct-send pattern denial stays on send lane' "$split_lf_unquoted" send
+assert_denied 'split CRLF direct-send pattern denial stays on send lane' "$split_crlf_unquoted" send
 
 # shellcheck disable=SC2016 # escaped opener quotes the delimiter in Bash
 printf -v generated_escaped_heredoc '%s\n%s\n%s' \

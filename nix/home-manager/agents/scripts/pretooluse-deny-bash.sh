@@ -68,10 +68,6 @@ COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null) || true
 
 EXECUTE_HEREDOC_HINT=$'Run the denied command through Postman. See tmux-a2a-postman help execute-heredoc. Choose a delimiter absent as a complete source line.\ntmux-a2a-postman execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
 DIRECT_SEND_HINT="If this direct tmux-a2a-postman send-heredoc used an unquoted delimiter, retry only the same intended recipient and body with a quoted, noncolliding delimiter (<<'POSTMAN_BODY'). See tmux-a2a-postman help send-heredoc. If it was already quoted and still denied, capture a redacted hook input and denial reason for diagnosis."
-DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
-if [[ $COMMAND =~ ^[[:space:]]*tmux-a2a-postman[[:space:]]+send-heredoc([[:space:]]|$) ]]; then
-  DENIAL_HINT="$DIRECT_SEND_HINT"
-fi
 
 trim_bash_fragment() {
   local fragment="$1"
@@ -1547,6 +1543,10 @@ check_bash_command_for_denials() {
 # it.  The original $COMMAND is kept for the final generic deny message so
 # the agent sees exactly what it sent.
 NORMALISED_COMMAND="$(normalise_shell_line_continuations "$COMMAND")"
+DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
+if [[ $NORMALISED_COMMAND =~ ^[[:space:]]*tmux-a2a-postman[[:space:]]+send-heredoc([[:space:]]|$) ]]; then
+  DENIAL_HINT="$DIRECT_SEND_HINT"
+fi
 MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")"
 
 if check_grep_rg_allow "$MASKED_COMMAND"; then
