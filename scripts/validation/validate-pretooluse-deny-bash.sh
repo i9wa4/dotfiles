@@ -198,6 +198,26 @@ printf -v assignment_direct_send '%s\n%s\n%s' \
 assert_denied 'assignment-prefixed direct send stays on send lane' "$assignment_direct_send" send
 assert_denied 'assignment-prefixed ordinary command keeps execute hint' 'FOO=bar printf hello'
 
+# These wrappers still invoke a direct send. Their quoted bodies are inert,
+# but the current allow path denies each wrapped spelling.
+printf -v command_direct_send '%s\n%s\n%s' \
+  "command tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+printf -v command_dashdash_direct_send '%s\n%s\n%s' \
+  "command -- tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+printf -v env_direct_send '%s\n%s\n%s' \
+  "env NAME=value tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  'safe literal body' \
+  "$postman_delimiter"
+assert_denied 'command-wrapped direct send stays on send lane' "$command_direct_send" send
+assert_denied 'command -- direct send stays on send lane' "$command_dashdash_direct_send" send
+assert_denied 'env assignment direct send stays on send lane' "$env_direct_send" send
+assert_denied 'command-wrapped ordinary command keeps execute hint' 'command printf hello'
+assert_denied 'env-wrapped ordinary command keeps execute hint' 'env NAME=value printf hello'
+
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data

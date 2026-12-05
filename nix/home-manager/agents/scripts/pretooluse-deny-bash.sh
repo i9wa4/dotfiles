@@ -1544,14 +1544,28 @@ check_bash_command_for_denials() {
 # the agent sees exactly what it sent.
 NORMALISED_COMMAND="$(normalise_shell_line_continuations "$COMMAND")"
 DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
-# Skip leading Bash assignment words, then use the executable and subcommand
-# to select the diagnostic lane. This does not affect the allow/deny decision.
+# Skip leading Bash assignments and the supported command/env wrapper forms,
+# then use the executable and subcommand for the diagnostic lane only.
 parse_bash_words_quote_aware "$NORMALISED_COMMAND"
 assignment_word_regex='^[a-zA-Z_][a-zA-Z0-9_]*(\[[^]]+\])?(\+)?='
 word_index=0
 while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
   word_index=$((word_index + 1))
 done
+case "${PARSED_BASH_WORDS[word_index]:-}" in
+command)
+  word_index=$((word_index + 1))
+  if [ "${PARSED_BASH_WORDS[word_index]:-}" = -- ]; then
+    word_index=$((word_index + 1))
+  fi
+  ;;
+env)
+  word_index=$((word_index + 1))
+  while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+    word_index=$((word_index + 1))
+  done
+  ;;
+esac
 subcommand_index=$((word_index + 1))
 if [ "${PARSED_BASH_WORDS[subcommand_index]:-}" = send-heredoc ]; then
   case "${PARSED_BASH_WORDS[word_index]:-}" in
