@@ -258,11 +258,32 @@ let
     else
       builtins.concatStringsSep " " cmd.argv + "*";
 
+  # Agent-facing lookup of what the Bash hook allows, sends to the approver
+  # or denies with a hint. Rendered from the same entries the hook consumes.
+  lookupText = ''
+    Allowed Bash commands (generated from bash-commands-allowed.nix and bash-commands-denied.nix; do not edit)
+
+    1. Allowed without approval: run these directly
+    ${builtins.concatStringsSep "\n" allowedBash.lookupLines}
+    ${allowedBash.grepRgSummary}
+    Limits for every allowed command: each part of a pipeline must be on this list; no redirection (> >>), no $(...) or backticks, no ; or && chaining onto other commands; cat, head, tail, wc, sort, uniq, cut, git show and grep on secret-looking paths are blocked (for example key, token, secret, credential, password, api_key, private_key, .env, .ssh, .netrc, id_rsa, id_ed25519, .kube/config, /etc/shadow; the hook's own check is the full list). Git commands are allowed in read-only forms only.
+
+    2. Needs the approver: everything not listed above, for example gh, git fetch, git checkout, git commit, git push, nix, test runners, and anything that writes. Run it with: tmux-a2a-postman execute-heredoc --reason <why> on quoted heredoc stdin. Batch related commands into one call.
+
+    3. Denied with a specific hint: the hook names the fix in its message; follow it instead of retrying
+    ${builtins.concatStringsSep "\n" (
+      map (cmd: "- ${builtins.concatStringsSep " " cmd.argv}: ${cmd.justification}") entries
+    )}
+  '';
+
 in
 {
   inherit entries;
 
   claudeCode = {
+    # Plain-text lookup file installed beside the hook script.
+    lookupFile = pkgs.writeText "allowed-bash-commands.txt" lookupText;
+
     # permissions.deny entries (only commands with claudeSettingsJson = true)
     denyPermissions = map (cmd: "Bash(${mkClaudeGlob cmd})") (
       builtins.filter (cmd: cmd.claudeSettingsJson or false) entries
