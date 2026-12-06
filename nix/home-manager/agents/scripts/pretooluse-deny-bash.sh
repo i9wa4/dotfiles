@@ -1360,15 +1360,27 @@ git_fragment_is_safe_allow() {
 # `--output=FILE` writes FILE, `sort --compress-program=PROG` runs PROG, `sort -T
 # DIR` chooses where temporary files go, and the second positional argument of
 # `uniq IN OUT` is an output file. cut has no output-file option (GNU and BSD).
-# Vet the options here, like git_fragment_is_safe_allow. getopt_long accepts any
-# unambiguous PREFIX of a long option, so `--out=FILE` is `--output=FILE`: deny
-# whenever the option name (value stripped) is a prefix of a dangerous name.
-# Returns 0 when the fragment is not sort/uniq or has no objectionable option,
-# and 1 to withhold the allow (the caller then falls through to default deny).
+# Vet the options here, like git_fragment_is_safe_allow.
+#
+# - getopt_long accepts any unambiguous PREFIX of a long option, so `--out=FILE`
+#   is `--output=FILE`: deny whenever the option name (value stripped) is a
+#   prefix of a dangerous name.
+# - A long option that takes a value but is written without `=` consumes the
+#   NEXT word, even `--`: `sort --random-source -- -o out in` writes out. So for
+#   sort a long option without `=` is allowed only when it is an exact name from
+#   a short list of no-value options; abbreviations of those are denied. Short
+#   -k, -t and -S likewise consume the next word when nothing follows in the
+#   cluster. uniq skips the value of its separate-value long and short options.
+# - The shell expands before sort/uniq see their argv (`sort {-o,out} in`,
+#   `sort ${HOME:+-o} out in`, `uniq {in,out}`), and this hook does not model
+#   expansion, so any expansion syntax withholds the allow.
+# Returns 0 when the fragment is not sort/uniq or has nothing objectionable, and
+# 1 to withhold the allow (the caller then falls through to default deny).
 # shellcheck disable=SC2329 # invoked indirectly via check_bash_fragment_for_allow
 coreutils_fragment_is_safe_allow() {
   local fragment="$1"
   local command_name argc index word name cluster char long_name
+  local has_value safe
   local end_of_options=0
   local skip_next=0
   local positional=0
@@ -1383,9 +1395,14 @@ coreutils_fragment_is_safe_allow() {
   *) return 0 ;;
   esac
 
+  case "$fragment" in
+  *'$'* | *'{'* | *'*'* | *'?'* | *'['* | *'~'*) return 1 ;;
+  esac
+
   for ((index = 1; index < argc; index++)); do
     word="${PARSED_BASH_WORDS[$index]}"
 
+    # The value of a separate-value option is never an option or `--`.
     if [ "$skip_next" -eq 1 ]; then
       skip_next=0
       continue
@@ -1401,25 +1418,40 @@ coreutils_fragment_is_safe_allow() {
       ;;
     --*)
       name="${word#--}"
-      name="${name%%=*}"
+      has_value=0
+      case "$name" in
+      *=*)
+        has_value=1
+        name="${name%%=*}"
+        ;;
+      esac
       if [ "$command_name" = "sort" ]; then
-        for long_name in output compress-program temporary-directory; do
-          case "$long_name" in
-          "$name"*) return 1 ;;
-          esac
-        done
-      else
-        # uniq long options that take a separate value: not positionals.
-        case "$word" in
-        *=*) ;;
-        *)
-          for long_name in skip-fields skip-chars check-chars; do
+        if [ -n "$name" ]; then
+          for long_name in output compress-program temporary-directory; do
             case "$long_name" in
-            "$name"*) skip_next=1 ;;
+            "$name"*) return 1 ;;
             esac
           done
-          ;;
-        esac
+        fi
+        if [ "$has_value" -eq 0 ]; then
+          safe=0
+          for long_name in ignore-leading-blanks dictionary-order ignore-case \
+            general-numeric-sort ignore-nonprinting month-sort human-numeric-sort \
+            numeric-sort random-sort reverse version-sort merge stable unique \
+            zero-terminated debug check help version; do
+            if [ "$name" = "$long_name" ]; then
+              safe=1
+            fi
+          done
+          [ "$safe" -eq 1 ] || return 1
+        fi
+      elif [ "$has_value" -eq 0 ]; then
+        # uniq long options that take a separate value: not positionals.
+        for long_name in skip-fields skip-chars check-chars; do
+          case "$long_name" in
+          "$name"*) skip_next=1 ;;
+          esac
+        done
       fi
       ;;
     -?*)
@@ -1430,7 +1462,10 @@ coreutils_fragment_is_safe_allow() {
         if [ "$command_name" = "sort" ]; then
           case "$char" in
           o | T) return 1 ;;
-          k | t | S) break ;;
+          k | t | S)
+            [ -n "$cluster" ] || skip_next=1
+            break
+            ;;
           esac
         else
           case "$char" in

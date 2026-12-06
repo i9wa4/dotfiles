@@ -350,6 +350,27 @@ for c in \
   assert_allowed "#621 allows: $c" "$c"
 done
 
+# Guardian review of #621: value-taking options without `=`, shell expansion,
+# quote forms and command-name shapes.
+# shellcheck disable=SC2016 # literal expansion text for the hook to inspect
+for c in \
+  'sort --random-source -- -o out in' 'sort --random -- -o out in' 'sort --ra -- -o out in' \
+  'sort --files0-from -- -o out in' 'sort --key -- -o out in' 'sort --field-separator -- -o out in' \
+  'sort --buffer-size -- -o out in' 'sort --batch-size -- -o out in' 'sort --parallel -- -o out in' \
+  'sort --sort -- -o out in' 'sort -t -- -o out in' 'sort -k -- -o out in' 'sort -S -- -o out in' \
+  'sort --rev file' \
+  'uniq --skip-fields -- in out' 'uniq -f -- in out' \
+  'sort {-o,out} in' 'sort ${HOME:+-o} out in' 'sort ${X--o}out in' \
+  'uniq {in,out}' 'uniq in${IFS}out' 'uniq *.txt' 'sort ~/file' 'sort file?' 'sort file[12]' \
+  $'sort \'-o\' x in' 'sort -\o x in' $'sort --o\'\'ut=x in' \
+  '/usr/bin/sort -o x y' 'env sort -o x y'; do
+  assert_denied "#621 review denies: $c" "$c"
+done
+for c in \
+  'sort --check=quiet file' 'sort --field-separator=, file' 'sort --sort=numeric file' 'sort --stable file'; do
+  assert_allowed "#621 review allows: $c" "$c"
+done
+
 assert_real_git_success 'real fixture GIT-001 -C show shape' "git -C \"$git_fixture\" show HEAD:.env"
 assert_real_git_success 'real fixture GIT-003 show --format path shape' 'git show --format=medium HEAD -- .env'
 assert_real_git_success 'real fixture GIT-004 -- path shape' 'git show HEAD -- --stat .env'
