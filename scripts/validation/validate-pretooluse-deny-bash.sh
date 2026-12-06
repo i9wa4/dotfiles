@@ -62,6 +62,43 @@ assert_allowed() {
   fi
 }
 
+# Fail closed when the patterns file is missing or unreadable (issue #619).
+assert_patterns_unavailable_denied() {
+  local name="$1"
+  local dir="$2"
+  local output
+
+  output="$(jq -n --arg command 'cat README.md' '{tool_input: {command: $command}}' |
+    "$dir/pretooluse-deny-bash.sh")"
+  if ! jq -e '.hookSpecificOutput.permissionDecision == "deny"
+    and (.hookSpecificOutput.permissionDecisionReason | contains("deny patterns unavailable at ")
+      and contains("/deny-bash-patterns.sh; reinstall or run the switch"))' \
+    >/dev/null 2>&1 <<<"$output"; then
+    printf 'not ok - %s\nexpected fail-closed deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
+    return 1
+  fi
+}
+
+missing_dir="$tmp_dir/patterns-missing"
+mkdir "$missing_dir"
+cp "$hook_source" "$missing_dir/pretooluse-deny-bash.sh"
+chmod +x "$missing_dir/pretooluse-deny-bash.sh"
+assert_patterns_unavailable_denied 'missing patterns file fails closed' "$missing_dir"
+
+if [ "$(id -u)" -ne 0 ]; then
+  unreadable_dir="$tmp_dir/patterns-unreadable"
+  mkdir "$unreadable_dir"
+  cp "$hook_source" "$unreadable_dir/pretooluse-deny-bash.sh"
+  chmod +x "$unreadable_dir/pretooluse-deny-bash.sh"
+  cp "$tmp_dir/deny-bash-patterns.sh" "$unreadable_dir/deny-bash-patterns.sh"
+  chmod 000 "$unreadable_dir/deny-bash-patterns.sh"
+  assert_patterns_unavailable_denied 'unreadable patterns file fails closed' "$unreadable_dir"
+else
+  printf 'skip - unreadable patterns case needs a non-root user\n'
+fi
+
+assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
+
 git_fixture="$tmp_dir/git-fixture"
 mkdir "$git_fixture"
 git -C "$git_fixture" init -q

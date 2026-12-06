@@ -58,7 +58,21 @@ set -o posix
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 PATTERNS_FILE="$SCRIPT_DIR/deny-bash-patterns.sh"
-[[ ! -f $PATTERNS_FILE ]] && exit 0
+
+# Fail closed (issue #619): without the generated patterns file there is no
+# allowlist, so the default-deny model cannot run. Deny instead of silently
+# allowing everything. The message does not suggest execute-heredoc because
+# the same missing file would block that route too.
+if [[ ! -f $PATTERNS_FILE || ! -r $PATTERNS_FILE ]]; then
+  patterns_unavailable_reason="Command denied: deny patterns unavailable at ${PATTERNS_FILE}; reinstall or run the switch"
+  if command -v jq >/dev/null 2>&1; then
+    jq -n --arg reason "$patterns_unavailable_reason" \
+      '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
+  else
+    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command denied: deny patterns unavailable; reinstall or run the switch"}}'
+  fi
+  exit 0
+fi
 
 # shellcheck source=/dev/null
 source "$PATTERNS_FILE"
