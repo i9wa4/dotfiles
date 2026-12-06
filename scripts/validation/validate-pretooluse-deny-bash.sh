@@ -123,22 +123,73 @@ assert_fail_closed 'zero-byte patterns file fails closed' "$empty_dir" "$PATH" 1
 
 broken_dir="$(make_hook_dir patterns-syntax-error)"
 printf '%s\n' 'declare -a ALLOW_PATTERNS=(' "  '^cat([[:space:]]|\$)'" >"$broken_dir/deny-bash-patterns.sh"
-assert_fail_closed 'syntax-error patterns file fails closed' "$broken_dir" "$PATH" 0
+assert_fail_closed 'syntax-error patterns file fails closed' "$broken_dir" "$PATH" 1
 
 nojq_dir="$(make_hook_dir jq-missing)"
 cp "$tmp_dir/deny-bash-patterns.sh" "$nojq_dir/deny-bash-patterns.sh"
 nojq_bin="$tmp_dir/nojq-bin"
 mkdir "$nojq_bin"
 ln -s "$(command -v dirname)" "$nojq_bin/dirname"
-if (
-  PATH="$nojq_bin"
-  hash -r
-  command -v jq
-) >/dev/null 2>&1; then
+if env PATH="$nojq_bin" "$BASH" -c 'command -v jq' >/dev/null 2>&1; then
   printf 'not ok - jq-missing fixture still finds jq\n' >&2
   exit 1
 fi
 assert_fail_closed 'jq missing fails closed' "$nojq_dir" "$nojq_bin" 0
+
+# Failures that are not about the patterns file (guardian review of #619). The
+# EXIT guard prints a static message; bash 3.2 can reach the path message first.
+assert_static_deny() {
+  local name="$1"
+  local output="$2"
+
+  if ! jq -e --arg needle "nix run '.#switch'" \
+    '.hookSpecificOutput.permissionDecision == "deny"
+      and (.hookSpecificOutput.permissionDecisionReason
+        | contains($needle) and contains("failed unexpectedly") and (contains("execute-heredoc") | not))' \
+    >/dev/null 2>&1 <<<"$output"; then
+    printf 'not ok - %s\nexpected the static EXIT-guard deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
+    return 1
+  fi
+}
+
+real_jq="$(command -v jq)"
+
+# Patterns file whose first line fails: the subshell pre-validation passes under
+# `if !` (errexit off) and the real source trips errexit, reaching the EXIT guard.
+guard_dir="$(make_hook_dir patterns-false-first)"
+printf '%s\n' 'false' 'ALLOW_PATTERNS=()' 'DENY_PATTERNS=()' >"$guard_dir/deny-bash-patterns.sh"
+assert_fail_closed 'errexit inside the patterns file fails closed' "$guard_dir" "$PATH" 0
+if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
+  assert_static_deny 'errexit inside the patterns file reaches the EXIT guard' \
+    "$(run_hook_in "$guard_dir" "$PATH")"
+fi
+
+# jq installed but broken: it exists on PATH, so `command -v jq` succeeds.
+broken_jq_dir="$(make_hook_dir jq-broken)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$broken_jq_dir/deny-bash-patterns.sh"
+broken_jq_bin="$tmp_dir/broken-jq-bin"
+mkdir "$broken_jq_bin"
+printf '#!/bin/sh\nexit 1\n' >"$broken_jq_bin/jq"
+chmod +x "$broken_jq_bin/jq"
+assert_static_deny 'broken jq fails closed' \
+  "$(run_hook_in "$broken_jq_dir" "$broken_jq_bin:$PATH")"
+
+# stdin that is not JSON: jq fails to parse it.
+not_json_dir="$(make_hook_dir stdin-not-json)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$not_json_dir/deny-bash-patterns.sh"
+assert_static_deny 'non-JSON stdin fails closed' \
+  "$(printf 'this is not json' | "$BASH" "$not_json_dir/pretooluse-deny-bash.sh")"
+
+# jq works for reading the command but fails when emitting a deny payload.
+emit_dir="$(make_hook_dir emit-deny-fails)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$emit_dir/deny-bash-patterns.sh"
+emit_bin="$tmp_dir/emit-fails-bin"
+mkdir "$emit_bin"
+printf '#!/bin/sh\ncase " $* " in *" -n "*) exit 1 ;; esac\nexec "%s" "$@"\n' "$real_jq" >"$emit_bin/jq"
+chmod +x "$emit_bin/jq"
+assert_static_deny 'failing jq in emit_deny_payload fails closed' \
+  "$(jq -n --arg command 'cat .env' '{tool_input: {command: $command}}' |
+    PATH="$emit_bin:$PATH" "$BASH" "$emit_dir/pretooluse-deny-bash.sh")"
 
 assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
 

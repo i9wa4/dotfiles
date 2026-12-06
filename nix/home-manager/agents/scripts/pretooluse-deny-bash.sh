@@ -63,7 +63,7 @@ set -o posix
 # variable, a failed command under errexit) into a deny. The JSON is static
 # because jq itself may be what failed; \u0027 is a JSON-escaped single quote.
 # The message does not suggest execute-heredoc: this hook blocks that route too.
-HOOK_FAIL_CLOSED_JSON='{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command denied: the deny hook failed unexpectedly (jq missing, or the deny patterns file is unreadable, empty or broken). Run nix run \u0027.#switch\u0027 (or home-manager switch) from the dotfiles repo in your own terminal. Agents cannot repair this."}}'
+HOOK_FAIL_CLOSED_JSON='{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command denied: the deny hook failed unexpectedly and denies by default (jq missing or broken, the deny patterns file unreadable, empty or broken, or a hook error). Run nix run \u0027.#switch\u0027 (or home-manager switch) from the dotfiles repo in your own terminal. Agents cannot repair this."}}'
 
 # shellcheck disable=SC2329 # invoked indirectly through the EXIT trap below
 hook_exit_guard() {
@@ -113,7 +113,10 @@ if ! declare -p ALLOW_PATTERNS DENY_PATTERNS >/dev/null 2>&1; then
   deny_patterns_unavailable
 fi
 
-COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null) || true
+# No `|| true`: if jq is installed but broken, or stdin is not valid JSON, jq
+# exits non-zero, errexit fires and the EXIT guard denies. Only a successful jq
+# with no command (empty tool input) still exits 0.
+COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 [[ -z $COMMAND ]] && exit 0
 
 EXECUTE_HEREDOC_HINT="If this command should run, request it via 'tmux-a2a-postman execute-heredoc --reason <why> with exact source on quoted heredoc stdin' instead of retrying it directly."
@@ -627,7 +630,8 @@ emit_deny_payload() {
 
   jq -n \
     --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${EXECUTE_HEREDOC_HINT}" \
-    '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
+    '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }' ||
+    exit 1
 }
 
 emit_allow_success() {
