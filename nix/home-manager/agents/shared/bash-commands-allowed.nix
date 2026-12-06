@@ -204,13 +204,23 @@ in
 
   # One "- <argv>: <reason>" line per allowlist entry, for the generated
   # agent-facing lookup file (see bash-commands-denied.nix lookupText).
+  # Entries with hookRegex "a^" never match the generated patterns; the hook
+  # admits them procedurally (git_fragment_is_safe_allow), so say so.
   lookupLines = map (
-    cmd: "- ${builtins.concatStringsSep " " cmd.argv}: ${shortReason cmd.note}"
+    cmd:
+    "- ${builtins.concatStringsSep " " cmd.argv}: ${shortReason cmd.note}"
+    + (
+      if (cmd.hookRegex or "") == "a^" then
+        " (procedural: read-only forms only; the hook parses the options itself, see pretooluse-deny-bash.sh)"
+      else
+        ""
+    )
   ) entries;
 
-  # grep/rg are allowed by the procedural check_grep_rg_allow in
-  # pretooluse-deny-bash.sh, not by an entry above. This summary is the one
-  # manual link: keep it in step with that function.
+  # Two manual links remain, both in pretooluse-deny-bash.sh: grep/rg are
+  # allowed by check_grep_rg_allow (not by an entry above), and the git
+  # entries marked procedural above are admitted by git_fragment_is_safe_allow.
+  # Keep this summary and the "read-only forms only" wording in step with them.
   grepRgSummary = ''
     - grep, rg, ripgrep: allowed as a single command, or as `cd <path> && grep ...` (exactly one &&). Rejected: ; | & < > backticks, $( ), <( ), >( ), newlines, and paths or patterns that look like secrets (for example key, token, secret, credential, password, .env, .ssh). The grep/rg part itself must not contain rm, sudo, curl or wget.
   '';
