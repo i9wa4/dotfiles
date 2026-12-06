@@ -175,9 +175,9 @@ in
   # git.nix rewrites https://github.com/ to ssh, which the activation context
   # cannot use. errexit is off inside the subshell (it is the left side of
   # `||`), so every future step here must keep an explicit
-  # `|| { warn; exit 0; }` check. The revision is pinned to the v3.1.0 tag commit of
-  # https://github.com/tmux-plugins/tpm (checked with `git ls-remote` on
-  # 2026-12-06); bump it deliberately.
+  # `|| { warn; exit 0; }` check. The revision is pinned to the v3.1.0 tag
+  # commit of https://github.com/tmux-plugins/tpm (checked with
+  # `git ls-remote` on 2026-12-06); bump it deliberately.
   home.activation.setupTmuxPluginManager = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     (
       plugin_dir="${homeDir}/.local/share/tmux/plugins"
