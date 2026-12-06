@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Exit-code contract with nix/home-manager/modules/pnpm.nix:
+#   exit 3 = a security guard binary (safe-chain / aikido-pnpm) is missing, so
+#            activation MUST fail. Only the two guard checks below may exit 3.
+#   any other non-zero status (registry/network errors, ...) is only a warning.
+# A child command (pnpm, node, jq, safe-chain) can exit 3 on its own, so the
+# EXIT trap turns every 3 that did not come from a guard into 1.
+guard_missing=0
+normalize_exit_status() {
+  local status=$?
+  if [ "$status" -eq 3 ] && [ "$guard_missing" -ne 1 ]; then
+    exit 1
+  fi
+}
+trap normalize_exit_status EXIT
+
 : "${DOTFILES_HOME_DIR:?DOTFILES_HOME_DIR is required}"
 : "${DOTFILES_JQ:?DOTFILES_JQ is required}"
 : "${DOTFILES_NODE:?DOTFILES_NODE is required}"
@@ -171,7 +186,9 @@ echo "Installing/updating $safe_chain_package..."
 safe_chain="${pnpm_bin}/safe-chain"
 if [ ! -x "$safe_chain" ]; then
   echo "Expected $safe_chain after installing $safe_chain_package" >&2
-  exit 1
+  # Guard missing: exit 3 must fail activation (see the contract at the top).
+  guard_missing=1
+  exit 3
 fi
 if [ "$safe_chain_was_installed" -eq 0 ] || [ ! -f "${home_dir}/.safe-chain/scripts/init-posix.sh" ]; then
   "$safe_chain" setup
@@ -179,7 +196,9 @@ fi
 guarded_pnpm="${pnpm_bin}/aikido-pnpm"
 if [ ! -x "$guarded_pnpm" ]; then
   echo "Expected $guarded_pnpm after installing $safe_chain_package" >&2
-  exit 1
+  # Guard missing: exit 3 must fail activation (see the contract at the top).
+  guard_missing=1
+  exit 3
 fi
 export SAFE_CHAIN_LOGGING=silent
 export SAFE_CHAIN_MINIMUM_PACKAGE_AGE_HOURS="$pnpm_minimum_release_age_hours"
