@@ -27,84 +27,37 @@ installed Rust-CLI version.
 
 ### 1.1. Release Catch-up (v0.136.0 -> v0.145.0)
 
-Stable releases through the locally installed `codex-cli 0.145.0` add mostly
-product/runtime capabilities rather than required dotfiles config changes:
+Stable releases through the locally installed `codex-cli 0.145.0` added mostly
+product/runtime capabilities rather than required dotfiles config changes. The
+per-release feature lists were removed (#537); read them in the official
+release notes for `rust-v0.136.0` through `rust-v0.145.0`
+(<https://github.com/openai/codex/releases>) or in this file's Git history.
+Only the decisions that still shape the generated config are kept.
 
-- v0.145.0 stabilizes multi-agent V2, including configurable subagent models,
-  reasoning levels, concurrency, role restoration, and agent navigation. The
-  existing generated per-agent TOML remains the role-definition source; do not
-  add global `[agents]` defaults because they would broaden behavior beyond
-  the launcher and per-agent defaults already in use. This release does not
-  establish a role-to-tmux-pane identity mapping or a reliable role-based
-  file-write denial output contract. This repo also removed that observer
-  surface in the 2026-09-05 hook reduction.
-- v0.144.2 restores the previous Guardian auto-review policy, request format,
-  and tool behavior after a prompting regression. No local config change.
-- v0.144.0 adds usage-limit reset-credit selection, `writes` app approval mode,
-  interactive MCP authentication by default, runtime Codex auth for app-server
-  hosts, global pnpm-install detection, Ultra reasoning concurrency warnings,
-  Code Mode and Windows sandbox fixes, terminal-control sanitization, app auth
-  refresh fixes, WebSocket proxy/custom CA preservation, faster review branch
-  picking, plugin skill-loading speedups, and Bedrock model display updates.
-  No generated config change: keep app connector approvals at `prompt` because
-  switching to `writes` would allow read-only Gmail/Drive/Calendar/Slack tool
-  calls without a prompt, which is a privacy-policy change rather than a pure
-  compatibility update.
-- v0.143.0 enables remote plugins by default, adds system-proxy routing for
-  authentication and Responses API traffic, adds `codex remote-control pair`,
-  adds Amazon Bedrock GPT-5.6 Sol/Terra/Luna plus `max` reasoning effort,
-  defaults MCP tools to tool search, adds ChatGPT-hosted MCP session auth,
-  extends app-server environment/thread/fork APIs, reduces installer GitHub API
-  rate-limit failures, and lands the remaining persistent-log write reduction
-  for the Codex WAL-bloat incident. No local config change.
-- v0.142.5 is a maintenance patch that redacts full Responses WebSocket request
-  payloads from trace logs (openai/codex #30771). No user-facing behavior
-  change; no config change.
-- v0.142.2 turns MCP tool search on by default when supported, adds opt-in
-  macOS system-proxy auth support, adds plugin dark-mode logos, improves
-  Bedrock credential errors, rejects uninspectable PowerShell AST regions, and
-  quiets successful formatter runs.
-- v0.142.0 adds `/usage` reset-credit redemption, remote plugin organization
-  and suggestions, configurable rollout token budgets, configurable app-server
-  multi-agent delegation, indexed web search, scheduled/current-time reminders,
-  better remote environment path/shell/sandbox preservation, plugin loading
-  fixes, parent-visible terminal subagent errors, and reduced startup/log churn.
-- v0.141.0 adds authenticated encrypted Noise relay channels for remote
-  executors, cross-platform remote execution path preservation, plugin-scoped
-  stdio MCP activation, child-thread/app-server credit APIs, input
-  auto-resolution, a bundled SQLite WAL-reset corruption fix, and large-session
-  latency/memory reductions.
-- v0.140.0 adds `/usage` activity views, permanent session deletion, `/import`
-  from Claude Code, default unified mentions, managed Bedrock auth, encrypted
-  local credential storage, SQLite state rebuild from rollouts, and the removal
-  of experimental TUI `/realtime` voice controls.
-- v0.139.0 improves code-mode web search, schema preservation, `codex doctor`,
-  plugin marketplace automation, resume/fork prompt parsing, MCP warning
-  scoping, image-edit path selection, and proxy-aware sandbox behavior.
-- v0.138.0 adds `/app` handoff to Codex Desktop, model-defined reasoning effort
-  ordering, account token usage APIs, v2 personal access tokens, richer plugin
-  JSON/detail surfaces, better goal behavior, config write diagnostics, and
-  more accurate workspace instruction loading.
-- v0.137.0 expands TUI controls, enterprise/admin cloud-managed config flows,
-  remote-control grant APIs, plugin list JSON/cache suggestions, hosted
-  web/image tool availability, and multi-agent v2 metadata/runtime handling.
-- v0.136.0 adds clickable OSC 8 markdown links, session archive/unarchive,
-  `codex app-server --stdio`, short-lived remote-control server tokens, alpha
-  elevated Windows sandbox setup, command-safety hardening, improved sandbox
-  cleanup/read-deny enforcement, and refreshed built-in OpenAI Docs skill
-  routing.
+Decisions that still apply:
 
-Local decisions from this catch-up:
-
+- Multi-agent V2 (v0.145.0): the generated per-agent TOML remains the
+  role-definition source. Do not add global `[agents]` defaults; they would
+  broaden behavior beyond the launcher and per-agent defaults already in use.
+  The release does not establish a role-to-tmux-pane identity mapping or a
+  reliable role-based file-write denial output contract. This repo also removed
+  that observer surface in the 2026-09-05 hook reduction.
+- App connector approvals (v0.144.0 `writes` mode): keep
+  `default_tools_approval_mode = "prompt"`. `writes` would allow read-only
+  Gmail/Drive/Calendar/Slack tool calls without a prompt, which is a
+  privacy-policy change rather than a compatibility update.
+- Guardian auto-review (v0.144.2): the previous policy was restored after a
+  prompting regression. No local config change.
 - No generated `config.toml` change is needed for MCP tool search, indexed web
   search, apps, plugins, or time reminders. Current config already keeps
-  `web_search = "live"`, enables apps globally while disabling destructive/open
-  world defaults, and keeps app tool approvals at `prompt`.
+  `web_search = "live"`, enables apps globally while disabling destructive and
+  open-world defaults, and keeps app tool approvals at `prompt`.
 - Keep `features.fast_mode = false`; no release in this range changes the
   rationale that launch-time model/reasoning pins should not be swapped by
   `/fast`.
-- The Codex WAL checkpoint and storage-pressure timers were removed on
-  2026-07-05 after the v0.142.0 log-write fixes (see §1.3).
+- WAL bloat: v0.143.0 landed the remaining persistent-log write reduction. The
+  Codex WAL checkpoint and storage-pressure timers were removed on 2026-07-05
+  (see §1.3).
 - Treat Code Mode, rollout token budgets, multi-agent delegation controls,
   system-proxy auth, and custom API/Bedrock/admin surfaces as product features
   until a local harness workflow needs explicit config.
