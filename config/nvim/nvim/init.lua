@@ -18,6 +18,15 @@ require("oil").setup({
   },
 })
 
+-- Try Neogit (Magit-style Git UI) with default settings. plenary.nvim is its
+-- required dependency. Open it with :Neogit.
+vim.pack.add({
+  "https://github.com/nvim-lua/plenary.nvim",
+  "https://github.com/NeogitOrg/neogit",
+})
+
+require("neogit").setup({})
+
 -- =============================================================================
 -- Options
 -- =============================================================================
