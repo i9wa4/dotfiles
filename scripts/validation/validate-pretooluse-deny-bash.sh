@@ -62,40 +62,83 @@ assert_allowed() {
   fi
 }
 
-# Fail closed when the patterns file is missing or unreadable (issue #619).
-assert_patterns_unavailable_denied() {
+# Fail closed when the hook cannot trust its patterns or tools (issue #619).
+run_hook_in() {
+  local dir="$1"
+  local path_value="$2"
+
+  jq -n --arg command 'cat README.md' '{tool_input: {command: $command}}' |
+    PATH="$path_value" "$BASH" "$dir/pretooluse-deny-bash.sh"
+}
+
+assert_fail_closed() {
   local name="$1"
   local dir="$2"
+  local path_value="$3"
+  local want_path="$4"
   local output
 
-  output="$(jq -n --arg command 'cat README.md' '{tool_input: {command: $command}}' |
-    "$dir/pretooluse-deny-bash.sh")"
-  if ! jq -e '.hookSpecificOutput.permissionDecision == "deny"
-    and (.hookSpecificOutput.permissionDecisionReason | contains("deny patterns unavailable at ")
-      and contains("/deny-bash-patterns.sh; reinstall or run the switch"))' \
+  output="$(run_hook_in "$dir" "$path_value")"
+  if ! jq -e --arg needle "nix run '.#switch'" \
+    '.hookSpecificOutput.permissionDecision == "deny"
+      and (.hookSpecificOutput.permissionDecisionReason
+        | contains($needle) and (contains("execute-heredoc") | not))' \
     >/dev/null 2>&1 <<<"$output"; then
     printf 'not ok - %s\nexpected fail-closed deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
     return 1
   fi
+  if [ "$want_path" = 1 ] && ! jq -e \
+    '.hookSpecificOutput.permissionDecisionReason | contains("deny patterns unavailable at ")
+      and contains("/deny-bash-patterns.sh;")' \
+    >/dev/null 2>&1 <<<"$output"; then
+    printf 'not ok - %s\nexpected the message to name the patterns path, got:\n%s\n' "$name" "$output" >&2
+    return 1
+  fi
 }
 
-missing_dir="$tmp_dir/patterns-missing"
-mkdir "$missing_dir"
-cp "$hook_source" "$missing_dir/pretooluse-deny-bash.sh"
-chmod +x "$missing_dir/pretooluse-deny-bash.sh"
-assert_patterns_unavailable_denied 'missing patterns file fails closed' "$missing_dir"
+make_hook_dir() {
+  local dir="$tmp_dir/$1"
+
+  mkdir "$dir"
+  cp "$hook_source" "$dir/pretooluse-deny-bash.sh"
+  chmod +x "$dir/pretooluse-deny-bash.sh"
+  printf '%s' "$dir"
+}
+
+missing_dir="$(make_hook_dir patterns-missing)"
+assert_fail_closed 'missing patterns file fails closed' "$missing_dir" "$PATH" 1
 
 if [ "$(id -u)" -ne 0 ]; then
-  unreadable_dir="$tmp_dir/patterns-unreadable"
-  mkdir "$unreadable_dir"
-  cp "$hook_source" "$unreadable_dir/pretooluse-deny-bash.sh"
-  chmod +x "$unreadable_dir/pretooluse-deny-bash.sh"
+  unreadable_dir="$(make_hook_dir patterns-unreadable)"
   cp "$tmp_dir/deny-bash-patterns.sh" "$unreadable_dir/deny-bash-patterns.sh"
   chmod 000 "$unreadable_dir/deny-bash-patterns.sh"
-  assert_patterns_unavailable_denied 'unreadable patterns file fails closed' "$unreadable_dir"
+  assert_fail_closed 'unreadable patterns file fails closed' "$unreadable_dir" "$PATH" 1
 else
   printf 'skip - unreadable patterns case needs a non-root user\n'
 fi
+
+empty_dir="$(make_hook_dir patterns-empty)"
+: >"$empty_dir/deny-bash-patterns.sh"
+assert_fail_closed 'zero-byte patterns file fails closed' "$empty_dir" "$PATH" 1
+
+broken_dir="$(make_hook_dir patterns-syntax-error)"
+printf '%s\n' 'declare -a ALLOW_PATTERNS=(' "  '^cat([[:space:]]|\$)'" >"$broken_dir/deny-bash-patterns.sh"
+assert_fail_closed 'syntax-error patterns file fails closed' "$broken_dir" "$PATH" 0
+
+nojq_dir="$(make_hook_dir jq-missing)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$nojq_dir/deny-bash-patterns.sh"
+nojq_bin="$tmp_dir/nojq-bin"
+mkdir "$nojq_bin"
+ln -s "$(command -v dirname)" "$nojq_bin/dirname"
+if (
+  PATH="$nojq_bin"
+  hash -r
+  command -v jq
+) >/dev/null 2>&1; then
+  printf 'not ok - jq-missing fixture still finds jq\n' >&2
+  exit 1
+fi
+assert_fail_closed 'jq missing fails closed' "$nojq_dir" "$nojq_bin" 0
 
 assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
 

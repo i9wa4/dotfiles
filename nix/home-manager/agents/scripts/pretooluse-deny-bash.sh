@@ -56,26 +56,62 @@ set -o posix
 # still tripped a false deny before the `tmux-a2a-postman` allow entry was
 # ever consulted.
 
+# Fail closed (issue #619). Claude Code and Codex treat a PreToolUse hook that
+# exits non-zero (other than 2) as a non-blocking error and RUN the command, so
+# every failure path must end in a deny with exit 0. This EXIT guard turns any
+# unexpected non-zero exit (a syntax error in the patterns file, an unbound
+# variable, a failed command under errexit) into a deny. The JSON is static
+# because jq itself may be what failed; \u0027 is a JSON-escaped single quote.
+# The message does not suggest execute-heredoc: this hook blocks that route too.
+HOOK_FAIL_CLOSED_JSON='{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command denied: the deny hook failed unexpectedly (jq missing, or the deny patterns file is unreadable, empty or broken). Run nix run \u0027.#switch\u0027 (or home-manager switch) from the dotfiles repo in your own terminal. Agents cannot repair this."}}'
+
+# shellcheck disable=SC2329 # invoked indirectly through the EXIT trap below
+hook_exit_guard() {
+  local status=$?
+  trap - EXIT
+  if [[ $status -ne 0 ]]; then
+    printf '%s\n' "$HOOK_FAIL_CLOSED_JSON"
+    exit 0
+  fi
+}
+trap hook_exit_guard EXIT
+
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 PATTERNS_FILE="$SCRIPT_DIR/deny-bash-patterns.sh"
 
-# Fail closed (issue #619): without the generated patterns file there is no
-# allowlist, so the default-deny model cannot run. Deny instead of silently
-# allowing everything. The message does not suggest execute-heredoc because
-# the same missing file would block that route too.
-if [[ ! -f $PATTERNS_FILE || ! -r $PATTERNS_FILE ]]; then
-  patterns_unavailable_reason="Command denied: deny patterns unavailable at ${PATTERNS_FILE}; reinstall or run the switch"
-  if command -v jq >/dev/null 2>&1; then
-    jq -n --arg reason "$patterns_unavailable_reason" \
-      '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
-  else
-    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command denied: deny patterns unavailable; reinstall or run the switch"}}'
-  fi
+# Without jq the command cannot be read, and an empty command exits 0 below.
+if ! command -v jq >/dev/null 2>&1; then
+  printf '%s\n' "$HOOK_FAIL_CLOSED_JSON"
   exit 0
+fi
+
+deny_patterns_unavailable() {
+  jq -n --arg reason "Command denied: deny patterns unavailable at ${PATTERNS_FILE}; run nix run '.#switch' (or home-manager switch) from the dotfiles repo in your own terminal. Agents cannot repair this." \
+    '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
+  exit 0
+}
+
+# Without the generated patterns file there is no allowlist, so the
+# default-deny model cannot run: deny instead of silently allowing everything.
+if [[ ! -f $PATTERNS_FILE || ! -r $PATTERNS_FILE ]]; then
+  deny_patterns_unavailable
+fi
+
+# Pre-validate in a subshell: in posix mode a syntax error in a sourced file
+# aborts the shell, and older bash (macOS /bin/bash 3.2) can then skip the EXIT
+# guard. A subshell failure is contained here and denied below.
+# shellcheck source=/dev/null
+if ! (source "$PATTERNS_FILE") >/dev/null 2>&1; then
+  deny_patterns_unavailable
 fi
 
 # shellcheck source=/dev/null
 source "$PATTERNS_FILE"
+
+# A zero-byte or truncated file sources cleanly but leaves the arrays unset.
+if ! declare -p ALLOW_PATTERNS DENY_PATTERNS >/dev/null 2>&1; then
+  deny_patterns_unavailable
+fi
 
 COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null) || true
 [[ -z $COMMAND ]] && exit 0
