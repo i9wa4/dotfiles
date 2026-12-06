@@ -143,7 +143,7 @@
                 if ${pkgs.bash}/bin/bash ${./scripts/nix/repair-git-hooks.sh} --should-install; then
                   ${config.pre-commit.installationScript}
                 fi
-                ${pkgs.bash}/bin/bash ${./scripts/nix/repair-git-hooks.sh}
+                ${pkgs.bash}/bin/bash ${./scripts/nix/repair-git-hooks.sh} || echo "repair-git-hooks: skipped" >&2
               '';
             };
             # CI environment (no pre-commit hooks needed; gitleaks for history
