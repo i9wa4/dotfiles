@@ -155,9 +155,14 @@ unwrap_shell_wrapper() {
 
   if [[ $fragment =~ ^(bash|sh|zsh)[[:space:]]+-(lc|cl|c)[[:space:]]+(.+)$ ]]; then
     inner_script="${BASH_REMATCH[3]}"
-    inner_script="$(trim_bash_fragment "$inner_script")"
-    inner_script="$(strip_one_quote_layer "$inner_script")"
-    inner_script="$(trim_bash_fragment "$inner_script")"
+    # `|| return 1` (issue #624): a failed substitution (for example a fork
+    # failure) must not return an EMPTY script with success. The callers run
+    # this inside `$(...)` as an `if` condition, so a failure reads as "not a
+    # shell wrapper" and the `bash -c ...` fragment is then checked as a plain
+    # command, which no allow pattern matches (default deny).
+    inner_script="$(trim_bash_fragment "$inner_script")" || return 1
+    inner_script="$(strip_one_quote_layer "$inner_script")" || return 1
+    inner_script="$(trim_bash_fragment "$inner_script")" || return 1
     printf '%s' "$inner_script"
     return 0
   fi
