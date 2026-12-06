@@ -685,7 +685,7 @@ check_grep_rg_allow() {
   # screen.  In particular, do not remove backslashes blindly: a backslash
   # inside double quotes is literal unless it quotes one of Bash's special
   # characters.  Safe filename exceptions are applied by that boundary too.
-  lc="$(normalise_shell_words "$c" | tr '[:upper:]' '[:lower:]')"
+  lc="$(normalise_shell_words "$c" | tr '[:upper:]' '[:lower:]')" || exit 1
   lc="${lc//.envrc/}"
   lc="${lc//.env.example/}"
   if fragment_has_secret_keyword "$c"; then
@@ -743,7 +743,10 @@ fragment_has_secret_keyword() {
   local fragment="$1"
   local lc
   local regex
-  lc="$(normalise_shell_words "$fragment" | tr '[:upper:]' '[:lower:]')"
+  # `|| exit 1` (issue #624): callers run this inside `if` conditions where
+  # errexit is off, so a failed substitution would leave lc empty, which reads
+  # as "no secret keyword". Exit so the EXIT guard denies instead.
+  lc="$(normalise_shell_words "$fragment" | tr '[:upper:]' '[:lower:]')" || exit 1
 
   # Known non-secret filenames that would otherwise match the `.env`
   # path-segment check below; strip them so their mere presence cannot
@@ -1087,7 +1090,7 @@ git_token_has_secret_path() {
   local token="$1"
   local path
 
-  path="$(strip_git_pathspec_magic "$token")"
+  path="$(strip_git_pathspec_magic "$token")" || exit 1
   if fragment_has_secret_keyword "$path"; then
     return 0
   fi
@@ -1095,7 +1098,7 @@ git_token_has_secret_path() {
   case "$token" in
   *:*)
     path="${token#*:}"
-    path="$(strip_git_pathspec_magic "$path")"
+    path="$(strip_git_pathspec_magic "$path")" || exit 1
     if fragment_has_secret_keyword "$path"; then
       return 0
     fi
@@ -1149,7 +1152,7 @@ git_config_value_rejects_allow() {
   local value="$1"
   local lc
 
-  lc=$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')
+  lc=$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]') || exit 1
   case "$lc" in
   alias.*=*)
     return 0
@@ -1498,7 +1501,7 @@ check_bash_fragment_for_allow() {
   local inner_script
   local i
 
-  fragment="$(trim_bash_fragment "$fragment")"
+  fragment="$(trim_bash_fragment "$fragment")" || exit 1
   if [ -z "$fragment" ]; then
     # An empty fragment (e.g. a trailing `;`) contributes nothing to run
     # and is not itself a command to gate.
@@ -1594,7 +1597,7 @@ walk_bash_fragments() {
   local double_quoted=0
   local escaped=0
 
-  command_text="$(trim_bash_fragment "$command_text")"
+  command_text="$(trim_bash_fragment "$command_text")" || exit 1
   if [ -z "$command_text" ]; then
     return 0
   fi

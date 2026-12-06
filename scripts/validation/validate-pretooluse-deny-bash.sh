@@ -191,6 +191,21 @@ assert_static_deny 'failing jq in emit_deny_payload fails closed' \
   "$(jq -n --arg command 'cat .env' '{tool_input: {command: $command}}' |
     PATH="$emit_bin:$PATH" "$BASH" "$emit_dir/pretooluse-deny-bash.sh")"
 
+# Failed command substitutions inside conditions must not read as "no secret"
+# (issue #624): with tr failing, secret-path and git-alias checks used to see an
+# empty string and allow.
+tr_dir="$(make_hook_dir tr-fails)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$tr_dir/deny-bash-patterns.sh"
+tr_bin="$tmp_dir/tr-fails-bin"
+mkdir "$tr_bin"
+printf '#!/bin/sh\nexit 1\n' >"$tr_bin/tr"
+chmod +x "$tr_bin/tr"
+for c in 'cat .env' 'cat ~/.ssh/id_rsa' 'git show HEAD:.env' 'git -c alias.x=show x HEAD:README.md' 'cat README.md'; do
+  assert_static_deny "failing tr fails closed: $c" \
+    "$(jq -n --arg command "$c" '{tool_input: {command: $command}}' |
+      PATH="$tr_bin:$PATH" "$BASH" "$tr_dir/pretooluse-deny-bash.sh")"
+done
+
 assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
 
 git_fixture="$tmp_dir/git-fixture"
