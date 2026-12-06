@@ -6,10 +6,10 @@ workflows:
     '.github/workflows/ci.yaml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569'
-        - 'nixbuild/nix-quick-install-action@9f63be77f412a248c9d9a65a4c82cf066cdf8f0c'
+        - 'nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9'
     '.github/workflows/release.yaml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9'
+        - 'cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877'
         - 'nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569'
 dependencies:
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
@@ -17,9 +17,9 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9':
-        ref: 'v32.0.0'
-        commit: 'sha1-bb0495a1086c46893eee56f32fd192dfe4a15bb9'
+    'cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877':
+        ref: 'v32.1.0'
+        commit: 'sha1-382a9ed9481c7c1f94f68b72ef105b3417c73877'
         owner_id: 36824654
         repo_id: 212301524
     'nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569':
@@ -27,8 +27,8 @@ dependencies:
         commit: 'sha1-7df957e333c1e5da7721f60227dbba6d06080569'
         owner_id: 33221035
         repo_id: 660071037
-    'nixbuild/nix-quick-install-action@9f63be77f412a248c9d9a65a4c82cf066cdf8f0c':
-        ref: 'v35'
-        commit: 'sha1-9f63be77f412a248c9d9a65a4c82cf066cdf8f0c'
+    'nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9':
+        ref: 'v36'
+        commit: 'sha1-e0ea8f6061c766e5c1d927cea8be769a1c5108a9'
         owner_id: 60610456
         repo_id: 296639338
