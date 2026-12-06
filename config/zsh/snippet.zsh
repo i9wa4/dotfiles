@@ -77,7 +77,7 @@ __snippet_accept_line() {
 }
 
 __snippet_insert() {
-  local selected index
+  local selected index exit_code
 
   if ! command -v fzf &>/dev/null; then
     zle reset-prompt
@@ -101,8 +101,11 @@ __snippet_insert() {
         --preview='printf "%s\n" {3}' \
         --preview-window='down,3,wrap'
   )" || {
+    # Capture fzf's status first: zle reset-prompt would replace it with its own
+    # (130 = cancelled, 1 = no match, 2 = error), as history-fzf.zsh does.
+    exit_code=$?
     zle reset-prompt
-    return $?
+    return "$exit_code"
   }
 
   index="${selected%%$'\t'*}"
