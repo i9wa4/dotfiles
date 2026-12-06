@@ -330,6 +330,47 @@ assert_allowed 'cat non-secret keybind remains allowed' 'cat config/zsh/keybind.
 assert_allowed 'cat .envrc remains allowed' 'cat .envrc'
 assert_allowed 'cat .env.example remains allowed' 'cat .env.example'
 
+# sort/uniq/cut option vetting (issue #621): writes and program execution are
+# denied, including abbreviated long options; normal read-only forms stay allowed.
+for c in \
+  'sort -o out in' 'sort -oout in' 'sort -uo out in' 'sort -u -o out in' \
+  'sort --output=out in' 'sort --output out in' 'sort --out=out in' 'sort --outp out in' 'sort --o=out in' \
+  'sort --compress-program=sh in' 'sort --compress-program sh in' 'sort --comp=sh in' 'sort --co=sh in' \
+  'sort -T /tmp in' 'sort -T/tmp in' 'sort --temporary-directory=/tmp in' 'sort --temp=/tmp in' 'sort --t=/tmp in' \
+  'uniq in out' 'uniq -c in out' 'uniq -f 1 in out' 'uniq -f1 in out'; do
+  assert_denied "#621 denies: $c" "$c"
+done
+for c in \
+  'sort -u' 'sort -r file' 'sort -t, -k2 file' 'sort -n -k 2,2 file' 'sort -k1,1 -S 10M file' \
+  'sort --reverse file' 'sort --check file' 'sort --unique file' 'sort --files0-from=list' \
+  'sort -- -o' \
+  'uniq -c' 'uniq -d file' 'uniq -f 1 file' 'uniq -f1 file' \
+  'cut -d, -f1' 'cut -d, -f1 file' \
+  'cat file | sort | uniq -c' 'cat file | sort -u | cut -d, -f1'; do
+  assert_allowed "#621 allows: $c" "$c"
+done
+
+# Guardian review of #621: value-taking options without `=`, shell expansion,
+# quote forms and command-name shapes.
+# shellcheck disable=SC2016 # literal expansion text for the hook to inspect
+for c in \
+  'sort --random-source -- -o out in' 'sort --random -- -o out in' 'sort --ra -- -o out in' \
+  'sort --files0-from -- -o out in' 'sort --key -- -o out in' 'sort --field-separator -- -o out in' \
+  'sort --buffer-size -- -o out in' 'sort --batch-size -- -o out in' 'sort --parallel -- -o out in' \
+  'sort --sort -- -o out in' 'sort -t -- -o out in' 'sort -k -- -o out in' 'sort -S -- -o out in' \
+  'sort --rev file' \
+  'uniq --skip-fields -- in out' 'uniq -f -- in out' \
+  'sort {-o,out} in' 'sort ${HOME:+-o} out in' 'sort ${X--o}out in' \
+  'uniq {in,out}' 'uniq in${IFS}out' 'uniq *.txt' 'sort ~/file' 'sort file?' 'sort file[12]' \
+  $'sort \'-o\' x in' 'sort -\o x in' $'sort --o\'\'ut=x in' \
+  '/usr/bin/sort -o x y' 'env sort -o x y'; do
+  assert_denied "#621 review denies: $c" "$c"
+done
+for c in \
+  'sort --check=quiet file' 'sort --field-separator=, file' 'sort --sort=numeric file' 'sort --stable file'; do
+  assert_allowed "#621 review allows: $c" "$c"
+done
+
 assert_real_git_success 'real fixture GIT-001 -C show shape' "git -C \"$git_fixture\" show HEAD:.env"
 assert_real_git_success 'real fixture GIT-003 show --format path shape' 'git show --format=medium HEAD -- .env'
 assert_real_git_success 'real fixture GIT-004 -- path shape' 'git show HEAD -- --stat .env'
