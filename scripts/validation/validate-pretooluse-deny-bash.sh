@@ -330,6 +330,26 @@ assert_allowed 'cat non-secret keybind remains allowed' 'cat config/zsh/keybind.
 assert_allowed 'cat .envrc remains allowed' 'cat .envrc'
 assert_allowed 'cat .env.example remains allowed' 'cat .env.example'
 
+# sort/uniq/cut option vetting (issue #621): writes and program execution are
+# denied, including abbreviated long options; normal read-only forms stay allowed.
+for c in \
+  'sort -o out in' 'sort -oout in' 'sort -uo out in' 'sort -u -o out in' \
+  'sort --output=out in' 'sort --output out in' 'sort --out=out in' 'sort --outp out in' 'sort --o=out in' \
+  'sort --compress-program=sh in' 'sort --compress-program sh in' 'sort --comp=sh in' 'sort --co=sh in' \
+  'sort -T /tmp in' 'sort -T/tmp in' 'sort --temporary-directory=/tmp in' 'sort --temp=/tmp in' 'sort --t=/tmp in' \
+  'uniq in out' 'uniq -c in out' 'uniq -f 1 in out' 'uniq -f1 in out'; do
+  assert_denied "#621 denies: $c" "$c"
+done
+for c in \
+  'sort -u' 'sort -r file' 'sort -t, -k2 file' 'sort -n -k 2,2 file' 'sort -k1,1 -S 10M file' \
+  'sort --reverse file' 'sort --check file' 'sort --unique file' 'sort --files0-from=list' \
+  'sort -- -o' \
+  'uniq -c' 'uniq -d file' 'uniq -f 1 file' 'uniq -f1 file' \
+  'cut -d, -f1' 'cut -d, -f1 file' \
+  'cat file | sort | uniq -c' 'cat file | sort -u | cut -d, -f1'; do
+  assert_allowed "#621 allows: $c" "$c"
+done
+
 assert_real_git_success 'real fixture GIT-001 -C show shape' "git -C \"$git_fixture\" show HEAD:.env"
 assert_real_git_success 'real fixture GIT-003 show --format path shape' 'git show --format=medium HEAD -- .env'
 assert_real_git_success 'real fixture GIT-004 -- path shape' 'git show HEAD -- --stat .env'

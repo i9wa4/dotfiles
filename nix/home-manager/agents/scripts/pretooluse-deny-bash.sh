@@ -1355,6 +1355,107 @@ git_fragment_is_safe_allow() {
   return 1
 }
 
+# sort, uniq and cut are allowed by name (bash-commands-allowed.nix), but some
+# of their options write files or run programs (issue #621): `sort -o FILE` /
+# `--output=FILE` writes FILE, `sort --compress-program=PROG` runs PROG, `sort -T
+# DIR` chooses where temporary files go, and the second positional argument of
+# `uniq IN OUT` is an output file. cut has no output-file option (GNU and BSD).
+# Vet the options here, like git_fragment_is_safe_allow. getopt_long accepts any
+# unambiguous PREFIX of a long option, so `--out=FILE` is `--output=FILE`: deny
+# whenever the option name (value stripped) is a prefix of a dangerous name.
+# Returns 0 when the fragment is not sort/uniq or has no objectionable option,
+# and 1 to withhold the allow (the caller then falls through to default deny).
+# shellcheck disable=SC2329 # invoked indirectly via check_bash_fragment_for_allow
+coreutils_fragment_is_safe_allow() {
+  local fragment="$1"
+  local command_name argc index word name cluster char long_name
+  local end_of_options=0
+  local skip_next=0
+  local positional=0
+
+  parse_bash_words_quote_aware "$fragment"
+  argc="${#PARSED_BASH_WORDS[@]}"
+  [ "$argc" -ge 1 ] || return 0
+  command_name="${PARSED_BASH_WORDS[0]}"
+
+  case "$command_name" in
+  sort | uniq) ;;
+  *) return 0 ;;
+  esac
+
+  for ((index = 1; index < argc; index++)); do
+    word="${PARSED_BASH_WORDS[$index]}"
+
+    if [ "$skip_next" -eq 1 ]; then
+      skip_next=0
+      continue
+    fi
+    if [ "$end_of_options" -eq 1 ]; then
+      positional=$((positional + 1))
+      continue
+    fi
+
+    case "$word" in
+    --)
+      end_of_options=1
+      ;;
+    --*)
+      name="${word#--}"
+      name="${name%%=*}"
+      if [ "$command_name" = "sort" ]; then
+        for long_name in output compress-program temporary-directory; do
+          case "$long_name" in
+          "$name"*) return 1 ;;
+          esac
+        done
+      else
+        # uniq long options that take a separate value: not positionals.
+        case "$word" in
+        *=*) ;;
+        *)
+          for long_name in skip-fields skip-chars check-chars; do
+            case "$long_name" in
+            "$name"*) skip_next=1 ;;
+            esac
+          done
+          ;;
+        esac
+      fi
+      ;;
+    -?*)
+      cluster="${word#-}"
+      while [ -n "$cluster" ]; do
+        char="${cluster:0:1}"
+        cluster="${cluster:1}"
+        if [ "$command_name" = "sort" ]; then
+          case "$char" in
+          o | T) return 1 ;;
+          k | t | S) break ;;
+          esac
+        else
+          case "$char" in
+          f | s | w)
+            [ -n "$cluster" ] || skip_next=1
+            break
+            ;;
+          esac
+        fi
+      done
+      ;;
+    *)
+      positional=$((positional + 1))
+      ;;
+    esac
+  done
+
+  # uniq [OPTION]... [INPUT [OUTPUT]]: a second positional is an output file.
+  if [ "$command_name" = "uniq" ] && [ "$positional" -gt 1 ]; then
+    return 1
+  fi
+
+  return 0
+}
+
 # shellcheck disable=SC2329 # invoked indirectly via walk_bash_fragments
 check_bash_fragment_for_allow() {
   local fragment="$1"
@@ -1395,6 +1496,10 @@ check_bash_fragment_for_allow() {
   if git_fragment_is_git_command "$fragment"; then
     git_fragment_is_safe_allow "$fragment"
     return $?
+  fi
+
+  if ! coreutils_fragment_is_safe_allow "$fragment"; then
+    return 1
   fi
 
   original_fragment="$fragment"
