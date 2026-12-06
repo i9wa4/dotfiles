@@ -53,9 +53,13 @@ in
             # even after activation has switched to nix-darwin's stable bundle.
             # Migrate only the former dotfiles-managed CA pair; preserve custom
             # trust settings and explicit per-command overrides.
-            if [[ "''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory \
+            # Also repair the half-applied pair (empty SSL_CERT_DIR, no
+            # SSL_CERT_FILE) inherited from a stale parent shell: it trusts
+            # no CA, so curl and gh fail TLS verification.
+            if [[ ( "''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory \
               && ( -z "''${SSL_CERT_FILE-}" \
-                || "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ]]; then
+                || "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ) \
+              || ( "''${SSL_CERT_DIR-}" == /var/empty && -z "''${SSL_CERT_FILE-}" ) ]]; then
               if [[ "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ]]; then
                 export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
               fi
