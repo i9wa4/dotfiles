@@ -178,8 +178,12 @@ is_branch_merged() {
     return 1
   fi
 
-  # Check if branch is merged
-  if git -C "$repo_path" branch --merged "$main_branch" 2>/dev/null | grep -q "^\*\?\s*${branch_name}$"; then
+  # Check if branch is merged. Capture the list first: with pipefail, piping
+  # into `grep -q` lets grep exit early and git die with SIGPIPE (141), which
+  # would report a merged branch as not merged in repos with many branches.
+  local merged_branches
+  merged_branches=$(git -C "$repo_path" branch --merged "$main_branch" 2>/dev/null) || return 1
+  if grep -q "^\*\?\s*${branch_name}$" <<<"$merged_branches"; then
     return 0
   fi
 
@@ -201,5 +205,5 @@ MAX_WIDTH=$(ghq list | wc -L)
 
 # Process repositories one at a time; sort the lines by repository name
 ghq list -p | while IFS= read -r repo_path; do
-  process_single_repo "$repo_path"
+  process_single_repo "$repo_path" </dev/null
 done | sort
