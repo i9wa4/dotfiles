@@ -117,3 +117,57 @@ presets:
               title: critic
               command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high
               delay: 500
+
+  preset-pcr:
+    name: preset-pcr
+    description: Claude-team
+    windowMode: new-window
+    layout:
+      type: vertical
+      ratio: [1, 1, 1, 1]
+      panes:
+        - name: orchestrator
+          title: orchestrator
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort high
+          delay: 500
+        - name: worker
+          title: worker
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
+          delay: 500
+        - name: worker-alt
+          title: worker-alt
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
+          delay: 500
+        - name: approver
+          title: approver
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
+          delay: 500
+
+  preset-pco:
+    name: preset-pco
+    description: Claude-team
+    windowMode: new-window
+    layout:
+      type: vertical
+      ratio: [1, 1, 1, 1, 1]
+      panes:
+        - name: orchestrator
+          title: orchestrator
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort high
+          delay: 500
+        - name: worker
+          title: worker
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
+          delay: 500
+        - name: approver
+          title: approver
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
+          delay: 500
+        - name: guardian
+          title: guardian
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort high
+          delay: 500
+        - name: critic
+          title: critic
+          command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort high
+          delay: 500
