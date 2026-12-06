@@ -32,6 +32,7 @@ let
     mkdir -p $out
     ln -s ${../scripts}/pretooluse-deny-bash.sh $out/pretooluse-deny-bash.sh
     ln -s ${deniedBash.claudeCode.patternsFile} $out/deny-bash-patterns.sh
+    ln -s ${deniedBash.claudeCode.lookupFile} $out/allowed-bash-commands.txt
   '';
 
   tomlFormat = pkgs.formats.toml { };

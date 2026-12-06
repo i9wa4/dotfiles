@@ -188,9 +188,32 @@ let
         prefix + builtins.concatStringsSep ".*" cmd.argv + tail
     );
 
+  # Short reason for the agent-facing lookup: the first sentence of the
+  # review note, so the list cannot drift from the entries above.
+  shortReason =
+    note:
+    let
+      first = builtins.head (builtins.split "\\. " note);
+      stripped = builtins.match "(.*)\\." first;
+    in
+    (if stripped == null then first else builtins.head stripped) + ".";
+
 in
 {
   inherit entries;
+
+  # One "- <argv>: <reason>" line per allowlist entry, for the generated
+  # agent-facing lookup file (see bash-commands-denied.nix lookupText).
+  lookupLines = map (
+    cmd: "- ${builtins.concatStringsSep " " cmd.argv}: ${shortReason cmd.note}"
+  ) entries;
+
+  # grep/rg are allowed by the procedural check_grep_rg_allow in
+  # pretooluse-deny-bash.sh, not by an entry above. This summary is the one
+  # manual link: keep it in step with that function.
+  grepRgSummary = ''
+    - grep, rg, ripgrep: allowed as a single command, or as `cd <path> && grep ...` (exactly one &&). Rejected: ; | & < > backticks, $( ), <( ), >( ), newlines, paths or patterns that look like secrets (key, token, secret, .env, .ssh, credential, password), and rm, sudo, curl or wget anywhere in the command.
+  '';
 
   # Generated array fragment, merged into the same generated patterns
   # file as bash-commands-denied.nix's DENY_PATTERNS by the caller (see

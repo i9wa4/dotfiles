@@ -67,6 +67,8 @@ COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null) || true
 [[ -z $COMMAND ]] && exit 0
 
 EXECUTE_HEREDOC_HINT="If this command should run, request it via 'tmux-a2a-postman execute-heredoc --reason <why> with exact source on quoted heredoc stdin' instead of retrying it directly."
+# Point at the generated allowed-command list (bash-commands-allowed.nix).
+EXECUTE_HEREDOC_HINT="${EXECUTE_HEREDOC_HINT} To see what runs without approval, cat ${SCRIPT_DIR}/allowed-bash-commands.txt"
 
 trim_bash_fragment() {
   local fragment="$1"
