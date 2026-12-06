@@ -55,6 +55,9 @@ in
             # even after activation has switched to nix-darwin's stable bundle.
             # Migrate only the former dotfiles-managed CA pair; preserve custom
             # trust settings and per-command overrides that name a bundle.
+            # Like the branch below, the migration never fires when
+            # NIX_SSL_CERT_FILE names a custom bundle: it must be unset,
+            # the managed bundle or the old no-trust-rules bundle.
             # Also repair the state "SSL_CERT_DIR is the managed empty
             # directory and SSL_CERT_FILE is unset or empty", which trusts no
             # CA (curl and gh fail TLS verification). An explicit
@@ -64,7 +67,10 @@ in
             # so they cannot drift from the managed pair.
             if [[ ( "''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory \
               && ( -z "''${SSL_CERT_FILE-}" \
-                || "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ) \
+                || "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) \
+              && ( -z "''${NIX_SSL_CERT_FILE-}" \
+                || "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' \
+                || "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ) \
               || ( ( "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}' \
                   || "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}/' ) \
                 && -z "''${SSL_CERT_FILE-}" \
