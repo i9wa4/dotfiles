@@ -65,7 +65,7 @@
     };
 
     tmux-a2a-postman = {
-      url = "github:i9wa4/tmux-a2a-postman/v0.13.5";
+      url = "github:i9wa4/tmux-a2a-postman/v0.13.6";
     };
 
     # Non-flake sources
