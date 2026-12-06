@@ -55,9 +55,9 @@ Decisions that still apply:
 - Keep `features.fast_mode = false`; no release in this range changes the
   rationale that launch-time model/reasoning pins should not be swapped by
   `/fast`.
-- WAL bloat: v0.143.0 landed the remaining persistent-log write reduction. The
-  Codex WAL checkpoint and storage-pressure timers were removed on 2026-07-05
-  (see §1.3).
+- WAL bloat: the Codex WAL checkpoint and storage-pressure timers were removed
+  on 2026-07-05 after the v0.142.0 log-write fixes. v0.143.0 landed the
+  remaining persistent-log write reduction (see §1.3).
 - Treat Code Mode, rollout token budgets, multi-agent delegation controls,
   system-proxy auth, and custom API/Bedrock/admin surfaces as product features
   until a local harness workflow needs explicit config.
