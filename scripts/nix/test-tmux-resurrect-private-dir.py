@@ -50,10 +50,28 @@ class PrivateDirTests(unittest.TestCase):
                         )
                 ancestor.chmod(0o775)
                 target = home / ".local/state/tmux/resurrect"
-                with self.assertRaisesRegex(RuntimeError, "writable by others"):
+                with self.assertRaisesRegex(
+                    RuntimeError, "writable by others"
+                ) as raised:
                     module.secure_dir(home)
+                # The message names the offending directory, its mode and the fix.
+                message = str(raised.exception)
+                self.assertIn(shlex.quote(str(ancestor)), message)
+                self.assertIn("mode 0775", message)
+                self.assertIn(f"chmod go-w {shlex.quote(str(ancestor))}", message)
                 self.assertFalse(target.exists())
                 self.assertEqual(stat.S_IMODE(ancestor.stat().st_mode), 0o775)
+
+    def test_directories_created_under_umask_002_are_not_group_writable(self):
+        old = os.umask(0o002)
+        try:
+            module.secure_dir(self.home)
+        finally:
+            os.umask(old)
+        for relative in (".local", ".local/state", ".local/state/tmux"):
+            mode = stat.S_IMODE((self.home / relative).stat().st_mode)
+            self.assertEqual(mode & 0o022, 0, f"{relative} is {mode:04o}")
+        self.assertEqual(stat.S_IMODE(self.target.stat().st_mode), 0o700)
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS ACL semantics")
     def test_ancestor_acl_grant_is_rejected_without_mutation(self):

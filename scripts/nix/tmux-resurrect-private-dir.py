@@ -3,6 +3,7 @@
 import ctypes
 import errno
 import os
+import shlex
 import stat
 import sys
 from pathlib import Path
@@ -54,7 +55,14 @@ def check_trusted_ancestor(fd: int, path: Path, owner_uid: int) -> None:
     if info.st_uid != owner_uid:
         raise RuntimeError(f"tmux-resurrect ancestor has a different owner: {path}")
     if info.st_mode & 0o022:
-        raise RuntimeError(f"tmux-resurrect ancestor is writable by others: {path}")
+        # Stay fail-closed, but tell the user which directory to fix: a umask
+        # of 002 commonly leaves ~/.local or ~/.local/state group-writable.
+        raise RuntimeError(
+            f"tmux-resurrect ancestor is writable by others: {path} "
+            f"(mode {stat.S_IMODE(info.st_mode):04o}); "
+            f"remove group/other write access, for example: "
+            f"chmod go-w {shlex.quote(str(path))}"
+        )
     if sys.platform != "darwin":
         return
 
