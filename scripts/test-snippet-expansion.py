@@ -11,23 +11,39 @@ SOURCE = pathlib.Path(
     or pathlib.Path(__file__).resolve().parents[1] / "config/zsh/snippet.zsh"
 )
 
-# (LBUFFER before, return code, LBUFFER after). None means "contains check only".
+GIT_LOG = "log --graph --format="
+LL = "-aFlv --color=always"  # the ls path differs per platform; the flags do not
+
+# (LBUFFER before, return code, expected). expected is the exact LBUFFER after,
+# or (prefix, contains, ending) when the body is long or platform-dependent.
 CASES = (
-    # Context-free keyword, any position in the line.
+    # Every keyword expands (context keywords are given their command).
+    ("ll", 0, ("", LL, " -h")),
+    ("aws p", 0, "aws --profile $(aws configure list-profiles | fzf)"),
+    ("git la", 0, ("git " + GIT_LOG, GIT_LOG, " --name-status --all")),
+    ("git lo", 0, ("git " + GIT_LOG, GIT_LOG, " --name-status")),
     ("gup", 0, "ghq list | ghq get --update --parallel && ghq-repo-status"),
+    ("caffeinate", 0, "sudo pmset disablesleep"),
+    ("vd", 0, "vde-layout dev"),
+    ("vm", 0, "vde-layout main"),
+    ("vp", 0, "vde-layout preset-p"),
+    ("vw", 0, "vde-layout preset-w"),
+    # The keyword is the last word; the text before it is kept as typed.
     ("sudo vp", 0, "sudo vde-layout preset-p"),
     ("  vw", 0, "  vde-layout preset-w"),
-    # Context keywords expand only after their command and whitespace.
-    ("aws p", 0, "aws --profile $(aws configure list-profiles | fzf)"),
-    ("git la", 0, None),
-    ("git lo", 0, None),
-    # Context mismatch: the lookup must fall through and leave the buffer alone.
+    ("echo ll", 0, ("echo ", LL, " -h")),
+    ("echo foo; ll", 0, ("echo foo; ", LL, " -h")),
+    ('echo "foo ll', 0, ('echo "foo ', LL, " -h")),
+    ("git -C r lo", 0, ("git -C r " + GIT_LOG, GIT_LOG, " --name-status")),
+    # Context mismatch: fall through and leave the buffer alone.
     ("echo p", 1, "echo p"),
+    ("echo lo", 1, "echo lo"),
     ("p", 1, "p"),
     ("xgit la", 1, "xgit la"),
     # Not a snippet, or no keyword at the cursor.
     ("unknown", 1, "unknown"),
     ("git ", 1, "git "),
+    ("gup ", 1, "gup "),
     ("", 1, ""),
 )
 
@@ -55,18 +71,15 @@ class SnippetExpansionTest(unittest.TestCase):
             with self.subTest(before=before):
                 rc, after = self.expand(before)
                 self.assertEqual(rc, expected_rc)
-                if expected is not None:
+                if isinstance(expected, str):
                     self.assertEqual(after, expected)
                 else:
-                    self.assertTrue(after.startswith("git log --graph --format="))
-                    self.assertTrue(
-                        after.endswith(" --name-status --all") == (before == "git la")
-                    )
-
-    def test_ll_expands_on_any_platform(self):
-        rc, after = self.expand("ll")
-        self.assertEqual(rc, 0)
-        self.assertIn("ls -aFlv --color=always", after)
+                    prefix, contains, ending = expected
+                    self.assertTrue(after.startswith(prefix), after)
+                    self.assertIn(contains, after)
+                    self.assertTrue(after.endswith(ending), after)
+                    # `la` ends with --all; `lo` must not contain it at all.
+                    self.assertEqual("--all" in after, ending.endswith("--all"))
 
     def test_suffix_is_appended_after_the_body(self):
         rc, after = self.expand("vm", " ")
