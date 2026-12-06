@@ -22,9 +22,6 @@ set -o posix
 # Dependencies:
 #   - ghq
 
-# Number of parallel jobs (adjust as needed)
-PARALLEL_JOBS=1
-
 # Get ghq root path once at script start
 GHQ_ROOT_RAW=$(ghq root 2>/dev/null)
 if [[ -z $GHQ_ROOT_RAW ]]; then
@@ -189,7 +186,7 @@ is_branch_merged() {
   return 1
 }
 
-# Process single repository (for parallel execution)
+# Process single repository
 process_single_repo() {
   local repo_path="$1"
   if is_git_repository "$repo_path"; then
@@ -202,23 +199,7 @@ process_single_repo() {
 # Get max width of repository names dynamically
 MAX_WIDTH=$(ghq list | wc -L)
 
-# Export functions for parallel processing
-export -f process_single_repo
-export -f get_repo_status_info
-export -f is_git_repository
-export -f is_worktree
-export -f is_branch_merged
-export GHQ_ROOT
-export MAX_WIDTH
-
-# Main loop with parallel processing
-
-# Use temp file to collect results
-TEMP_OUTPUT=$(mktemp)
-trap 'rm -f "'"$TEMP_OUTPUT"'"' EXIT
-
-# Process each repository in parallel
-ghq list -p | xargs -I {} -P "$PARALLEL_JOBS" bash -c 'process_single_repo "$@"' _ {} >"$TEMP_OUTPUT"
-
-# Sort and output results by repository name
-sort "$TEMP_OUTPUT"
+# Process repositories one at a time; sort the lines by repository name
+ghq list -p | while IFS= read -r repo_path; do
+  process_single_repo "$repo_path"
+done | sort
