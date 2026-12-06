@@ -212,7 +212,7 @@ in
   # pretooluse-deny-bash.sh, not by an entry above. This summary is the one
   # manual link: keep it in step with that function.
   grepRgSummary = ''
-    - grep, rg, ripgrep: allowed as a single command, or as `cd <path> && grep ...` (exactly one &&). Rejected: ; | & < > backticks, $( ), <( ), >( ), newlines, paths or patterns that look like secrets (key, token, secret, .env, .ssh, credential, password), and rm, sudo, curl or wget anywhere in the command.
+    - grep, rg, ripgrep: allowed as a single command, or as `cd <path> && grep ...` (exactly one &&). Rejected: ; | & < > backticks, $( ), <( ), >( ), newlines, and paths or patterns that look like secrets (for example key, token, secret, credential, password, .env, .ssh). The grep/rg part itself must not contain rm, sudo, curl or wget.
   '';
 
   # Generated array fragment, merged into the same generated patterns

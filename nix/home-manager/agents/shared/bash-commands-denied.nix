@@ -266,7 +266,7 @@ let
     1. Allowed without approval: run these directly
     ${builtins.concatStringsSep "\n" allowedBash.lookupLines}
     ${allowedBash.grepRgSummary}
-    Limits for every allowed command: each part of a pipeline must be on this list; no redirection (> >>), no $(...) or backticks, no ; or && chaining onto other commands; cat, head, tail, git show and grep on secret-looking paths (key, token, secret, credential, .env) are blocked. Git commands are allowed in read-only forms only.
+    Limits for every allowed command: each part of a pipeline must be on this list; no redirection (> >>), no $(...) or backticks, no ; or && chaining onto other commands; cat, head, tail, wc, sort, uniq, cut, git show and grep on secret-looking paths are blocked (for example key, token, secret, credential, password, api_key, private_key, .env, .ssh, .netrc, id_rsa, id_ed25519, .kube/config, /etc/shadow; the hook's own check is the full list). Git commands are allowed in read-only forms only.
 
     2. Needs the approver: everything not listed above, for example gh, git fetch, git checkout, git commit, git push, nix, test runners, and anything that writes. Run it with: tmux-a2a-postman execute-heredoc --reason <why> on quoted heredoc stdin. Batch related commands into one call.
 
