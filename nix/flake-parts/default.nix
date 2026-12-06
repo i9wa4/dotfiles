@@ -28,5 +28,21 @@ in
       packages.waza = pkgs.callPackage ../packages/waza.nix {
         inherit system;
       };
+
+      # Platform-neutral: sources config/zsh/snippet.zsh under `zsh -f` with
+      # stubbed ZLE calls. No switch, fzf or interactive shell is involved.
+      checks.snippet-expansion =
+        pkgs.runCommand "snippet-expansion-regression"
+          {
+            nativeBuildInputs = [
+              pkgs.python3
+              pkgs.zsh
+            ];
+            SNIPPET_SOURCE = "${../../config/zsh/snippet.zsh}";
+          }
+          ''
+            python3 ${../../scripts/test-snippet-expansion.py}
+            touch "$out"
+          '';
     };
 }
