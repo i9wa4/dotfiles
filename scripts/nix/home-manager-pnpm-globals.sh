@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Exit-code contract with nix/home-manager/modules/pnpm.nix:
 #   exit 3 = a security guard binary (safe-chain / aikido-pnpm) is missing, so
-#            activation MUST fail. Only the two guard checks below may exit 3.
+#            activation MUST fail. Only the guard checks below (each sets
+#            guard_missing=1 first) may exit 3.
 #   any other non-zero status (registry/network errors, ...) is only a warning.
 # A child command (pnpm, node, jq, safe-chain) can exit 3 on its own, so the
 # EXIT trap turns every 3 that did not come from a guard into 1.
