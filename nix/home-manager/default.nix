@@ -173,7 +173,9 @@ in
   # step. Run it in a subshell, warn on every failure and continue. Clone with
   # the user and system Git config disabled (as setupMacSkkDict does) because
   # git.nix rewrites https://github.com/ to ssh, which the activation context
-  # cannot use. The revision is pinned to the v3.1.0 tag commit of
+  # cannot use. errexit is off inside the subshell (it is the left side of
+  # `||`), so every future step here must keep an explicit
+  # `|| { warn; exit 0; }` check. The revision is pinned to the v3.1.0 tag commit of
   # https://github.com/tmux-plugins/tpm (checked with `git ls-remote` on
   # 2026-12-06); bump it deliberately.
   home.activation.setupTmuxPluginManager = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -195,6 +197,7 @@ in
         exit 0
       fi
       export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+      unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
       if ${pkgs.git}/bin/git -C "$temp_dir" init --quiet \
         && ${pkgs.git}/bin/git -C "$temp_dir" fetch --quiet --depth 1 https://github.com/tmux-plugins/tpm.git "$tpm_rev" \
         && ${pkgs.git}/bin/git -C "$temp_dir" checkout --quiet --detach FETCH_HEAD \
