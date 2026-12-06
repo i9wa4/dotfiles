@@ -56,7 +56,7 @@ pnpm)
     guard-missing) exit 0 ;; # install "succeeds" but installs no binaries
     *)
       make_tool safe-chain
-      make_tool aikido-pnpm
+      [ "$SCENARIO" = "aikido-missing" ] || make_tool aikido-pnpm
       ;;
     esac
     ;;
@@ -112,6 +112,19 @@ class PnpmActivationTest(unittest.TestCase):
         self.script = self.root / "activation.sh"
         self.script.write_text(source + f"\necho {SENTINEL}\n")
 
+    def preinstall_safe_chain(self):
+        """Leave a safe-chain shim from an earlier switch in ~/.local/bin."""
+        shim = self.home / ".local/bin/safe-chain"
+        shim.write_text(
+            f'#!/usr/bin/env bash\nTOOL_NAME=safe-chain exec "{self.root}/stub" "$@"\n'
+        )
+        shim.chmod(0o755)
+
+    def reset_home(self):
+        shutil.rmtree(self.home / ".local/bin", ignore_errors=True)
+        (self.home / ".local/bin").mkdir(parents=True)
+        (self.root / "calls.log").unlink(missing_ok=True)
+
     def run_activation(self, scenario):
         env = {
             "PATH": os.environ["PATH"],
@@ -139,12 +152,42 @@ class PnpmActivationTest(unittest.TestCase):
         self.assertNotIn(WARNING, result.stderr)
         self.assertNotIn(GUARD_ERROR, result.stderr)
 
-    def test_registry_failure_warns_with_exit_code_and_continues(self):
+    def test_first_install_without_network_fails_activation(self):
+        # safe-chain was never installed and the add fails: the guard is missing.
         result = self.run_activation("registry-failure")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(SENTINEL, result.stdout)
-        self.assertIn(f"{WARNING} (exit 1); activation continues", result.stderr)
-        self.assertNotIn(GUARD_ERROR, result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn(SENTINEL, result.stdout)
+        self.assertIn(GUARD_ERROR, result.stderr)
+        self.assertIn("failed and no", result.stderr)
+        self.assertNotIn(WARNING, result.stderr)
+        adds = [c for c in self.calls() if c.startswith("pnpm add")]
+        self.assertEqual(adds, ["pnpm add -g @aikidosec/safe-chain"])
+        self.assertFalse(any(c.startswith("aikido-pnpm") for c in self.calls()))
+
+    def test_failed_update_with_installed_safe_chain_stops_script_and_warns(self):
+        for scenario in ("registry-failure", "child-exit-3"):
+            with self.subTest(scenario=scenario):
+                self.reset_home()
+                self.preinstall_safe_chain()
+                result = self.run_activation(scenario)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(SENTINEL, result.stdout)
+                self.assertIn(
+                    f"{WARNING} (exit 1); activation continues", result.stderr
+                )
+                self.assertNotIn(GUARD_ERROR, result.stderr)
+                # The script stopped: no further pnpm or guarded calls.
+                adds = [c for c in self.calls() if c.startswith("pnpm add")]
+                self.assertEqual(adds, ["pnpm add -g @aikidosec/safe-chain"])
+                self.assertFalse(any(c.startswith("aikido-pnpm") for c in self.calls()))
+
+    def test_safe_chain_present_but_aikido_pnpm_missing_fails_activation(self):
+        result = self.run_activation("aikido-missing")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn(SENTINEL, result.stdout)
+        self.assertIn(GUARD_ERROR, result.stderr)
+        self.assertNotIn(WARNING, result.stderr)
+        self.assertFalse(any(c.startswith("aikido-pnpm") for c in self.calls()))
 
     def test_guarded_install_failure_warns_and_continues(self):
         result = self.run_activation("guarded-registry-failure")
@@ -153,18 +196,13 @@ class PnpmActivationTest(unittest.TestCase):
         self.assertIn(f"{WARNING} (exit 1); activation continues", result.stderr)
 
     def test_child_exit_3_is_not_mistaken_for_a_missing_guard(self):
-        for scenario in ("child-exit-3", "guarded-exit-3"):
-            with self.subTest(scenario=scenario):
-                result = self.run_activation(scenario)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn(SENTINEL, result.stdout)
-                self.assertIn(
-                    f"{WARNING} (exit 1); activation continues", result.stderr
-                )
-                self.assertNotIn(GUARD_ERROR, result.stderr)
-                shutil.rmtree(self.home / ".local/bin")
-                (self.home / ".local/bin").mkdir(parents=True)
-                (self.root / "calls.log").unlink(missing_ok=True)
+        # The guarded install (aikido-pnpm) exiting 3 on its own is an ordinary
+        # failure: the trap reports it as exit 1, so activation only warns.
+        result = self.run_activation("guarded-exit-3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(SENTINEL, result.stdout)
+        self.assertIn(f"{WARNING} (exit 1); activation continues", result.stderr)
+        self.assertNotIn(GUARD_ERROR, result.stderr)
 
     def test_missing_guard_fails_activation_and_installs_nothing(self):
         result = self.run_activation("guard-missing")
@@ -188,15 +226,20 @@ class PnpmActivationTest(unittest.TestCase):
             "DOTFILES_PNPM_MINIMUM_RELEASE_AGE_HOURS": "72",
             "DOTFILES_PNPM_MINIMUM_RELEASE_AGE_MINUTES": "4320",
         }
-        for scenario, expected in (
-            ("guard-missing", 3),
-            ("child-exit-3", 1),
-            ("registry-failure", 1),
-            ("success", 0),
+        for scenario, preinstalled, expected in (
+            ("guard-missing", False, 3),
+            ("registry-failure", False, 3),
+            ("aikido-missing", False, 3),
+            ("registry-failure", True, 1),
+            ("child-exit-3", True, 1),
+            ("guarded-exit-3", False, 1),
+            ("guarded-registry-failure", False, 1),
+            ("success", False, 0),
         ):
-            with self.subTest(scenario=scenario):
-                shutil.rmtree(self.home / ".local/bin", ignore_errors=True)
-                (self.home / ".local/bin").mkdir(parents=True)
+            with self.subTest(scenario=scenario, preinstalled=preinstalled):
+                self.reset_home()
+                if preinstalled:
+                    self.preinstall_safe_chain()
                 result = subprocess.run(
                     [shutil.which("bash"), str(SCRIPT)],
                     env=base | {"SCENARIO": scenario},

@@ -181,9 +181,20 @@ if pnpm_package_installed "$safe_chain_package"; then
 else
   safe_chain_was_installed=0
 fi
-echo "Installing/updating $safe_chain_package..."
-"$pnpm" add -g "$safe_chain_package"
 safe_chain="${pnpm_bin}/safe-chain"
+echo "Installing/updating $safe_chain_package..."
+# A failed add must not exit under set -e before this handler. Without a
+# safe-chain binary the guard is missing (exit 3, activation fails). With one,
+# stop the script with exit 1 so pnpm.nix only warns; nothing else runs.
+if ! "$pnpm" add -g "$safe_chain_package"; then
+  if [ ! -x "$safe_chain" ]; then
+    echo "Installing $safe_chain_package failed and no $safe_chain is present" >&2
+    guard_missing=1
+    exit 3
+  fi
+  echo "Updating $safe_chain_package failed; stopping the pnpm globals step" >&2
+  exit 1
+fi
 if [ ! -x "$safe_chain" ]; then
   echo "Expected $safe_chain after installing $safe_chain_package" >&2
   # Guard missing: exit 3 must fail activation (see the contract at the top).
