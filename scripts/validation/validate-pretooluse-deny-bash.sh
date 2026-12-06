@@ -191,6 +191,51 @@ assert_static_deny 'failing jq in emit_deny_payload fails closed' \
   "$(jq -n --arg command 'cat .env' '{tool_input: {command: $command}}' |
     PATH="$emit_bin:$PATH" "$BASH" "$emit_dir/pretooluse-deny-bash.sh")"
 
+# Failed command substitutions inside conditions must not read as "no secret"
+# (issue #624): with tr failing, secret-path and git-alias checks used to see an
+# empty string and allow.
+tr_dir="$(make_hook_dir tr-fails)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$tr_dir/deny-bash-patterns.sh"
+tr_bin="$tmp_dir/tr-fails-bin"
+mkdir "$tr_bin"
+printf '#!/bin/sh\nexit 1\n' >"$tr_bin/tr"
+chmod +x "$tr_bin/tr"
+for c in 'cat .env' 'cat ~/.ssh/id_rsa' 'git show HEAD:.env' 'git -c alias.x=show x HEAD:README.md' 'cat README.md'; do
+  assert_static_deny "failing tr fails closed: $c" \
+    "$(jq -n --arg command "$c" '{tool_input: {command: $command}}' |
+      PATH="$tr_bin:$PATH" "$BASH" "$tr_dir/pretooluse-deny-bash.sh")"
+done
+
+# unwrap_shell_wrapper must fail, not return an empty script with success, when a
+# substitution inside it fails (issue #624). Unit test: load the three functions
+# from the hook and make trim_bash_fragment fail.
+unwrap_functions="$(sed -n \
+  -e '/^trim_bash_fragment() {$/,/^}$/p' \
+  -e '/^strip_one_quote_layer() {$/,/^}$/p' \
+  -e '/^unwrap_shell_wrapper() {$/,/^}$/p' "$hook_source")"
+unwrap_ok="$(
+  eval "$unwrap_functions"
+  unwrap_shell_wrapper "bash -c 'echo hi'"
+)"
+if [ "$unwrap_ok" != "echo hi" ]; then
+  printf 'not ok - unwrap_shell_wrapper positive control, got: %s\n' "$unwrap_ok" >&2
+  exit 1
+fi
+# shellcheck disable=SC2329 # replaces trim_bash_fragment inside the unit test
+unwrap_status="$(
+  eval "$unwrap_functions"
+  trim_bash_fragment() { return 1; }
+  if unwrap_shell_wrapper "bash -c 'rm -rf x'" >/dev/null; then
+    echo unwrapped-with-success
+  else
+    echo failed
+  fi
+)"
+if [ "$unwrap_status" != "failed" ]; then
+  printf 'not ok - unwrap_shell_wrapper must fail when a substitution fails, got: %s\n' "$unwrap_status" >&2
+  exit 1
+fi
+
 assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
 
 git_fixture="$tmp_dir/git-fixture"
