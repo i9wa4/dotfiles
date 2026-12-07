@@ -62,6 +62,182 @@ assert_allowed() {
   fi
 }
 
+# Fail closed when the hook cannot trust its patterns or tools (issue #619).
+run_hook_in() {
+  local dir="$1"
+  local path_value="$2"
+
+  jq -n --arg command 'cat README.md' '{tool_input: {command: $command}}' |
+    PATH="$path_value" "$BASH" "$dir/pretooluse-deny-bash.sh"
+}
+
+assert_fail_closed() {
+  local name="$1"
+  local dir="$2"
+  local path_value="$3"
+  local want_path="$4"
+  local output
+
+  output="$(run_hook_in "$dir" "$path_value")"
+  if ! jq -e --arg needle "nix run '.#switch'" \
+    '.hookSpecificOutput.permissionDecision == "deny"
+      and (.hookSpecificOutput.permissionDecisionReason
+        | contains($needle) and (contains("execute-heredoc") | not))' \
+    >/dev/null 2>&1 <<<"$output"; then
+    printf 'not ok - %s\nexpected fail-closed deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
+    return 1
+  fi
+  if [ "$want_path" = 1 ] && ! jq -e \
+    '.hookSpecificOutput.permissionDecisionReason | contains("deny patterns unavailable at ")
+      and contains("/deny-bash-patterns.sh;")' \
+    >/dev/null 2>&1 <<<"$output"; then
+    printf 'not ok - %s\nexpected the message to name the patterns path, got:\n%s\n' "$name" "$output" >&2
+    return 1
+  fi
+}
+
+make_hook_dir() {
+  local dir="$tmp_dir/$1"
+
+  mkdir "$dir"
+  cp "$hook_source" "$dir/pretooluse-deny-bash.sh"
+  chmod +x "$dir/pretooluse-deny-bash.sh"
+  printf '%s' "$dir"
+}
+
+missing_dir="$(make_hook_dir patterns-missing)"
+assert_fail_closed 'missing patterns file fails closed' "$missing_dir" "$PATH" 1
+
+if [ "$(id -u)" -ne 0 ]; then
+  unreadable_dir="$(make_hook_dir patterns-unreadable)"
+  cp "$tmp_dir/deny-bash-patterns.sh" "$unreadable_dir/deny-bash-patterns.sh"
+  chmod 000 "$unreadable_dir/deny-bash-patterns.sh"
+  assert_fail_closed 'unreadable patterns file fails closed' "$unreadable_dir" "$PATH" 1
+else
+  printf 'skip - unreadable patterns case needs a non-root user\n'
+fi
+
+empty_dir="$(make_hook_dir patterns-empty)"
+: >"$empty_dir/deny-bash-patterns.sh"
+assert_fail_closed 'zero-byte patterns file fails closed' "$empty_dir" "$PATH" 1
+
+broken_dir="$(make_hook_dir patterns-syntax-error)"
+printf '%s\n' 'declare -a ALLOW_PATTERNS=(' "  '^cat([[:space:]]|\$)'" >"$broken_dir/deny-bash-patterns.sh"
+assert_fail_closed 'syntax-error patterns file fails closed' "$broken_dir" "$PATH" 1
+
+nojq_dir="$(make_hook_dir jq-missing)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$nojq_dir/deny-bash-patterns.sh"
+nojq_bin="$tmp_dir/nojq-bin"
+mkdir "$nojq_bin"
+ln -s "$(command -v dirname)" "$nojq_bin/dirname"
+if env PATH="$nojq_bin" "$BASH" -c 'command -v jq' >/dev/null 2>&1; then
+  printf 'not ok - jq-missing fixture still finds jq\n' >&2
+  exit 1
+fi
+assert_fail_closed 'jq missing fails closed' "$nojq_dir" "$nojq_bin" 0
+
+# Failures that are not about the patterns file (guardian review of #619). The
+# EXIT guard prints a static message; bash 3.2 can reach the path message first.
+assert_static_deny() {
+  local name="$1"
+  local output="$2"
+
+  if ! jq -e --arg needle "nix run '.#switch'" \
+    '.hookSpecificOutput.permissionDecision == "deny"
+      and (.hookSpecificOutput.permissionDecisionReason
+        | contains($needle) and contains("failed unexpectedly") and (contains("execute-heredoc") | not))' \
+    >/dev/null 2>&1 <<<"$output"; then
+    printf 'not ok - %s\nexpected the static EXIT-guard deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
+    return 1
+  fi
+}
+
+real_jq="$(command -v jq)"
+
+# Patterns file whose first line fails: the subshell pre-validation passes under
+# `if !` (errexit off) and the real source trips errexit, reaching the EXIT guard.
+guard_dir="$(make_hook_dir patterns-false-first)"
+printf '%s\n' 'false' 'ALLOW_PATTERNS=()' 'DENY_PATTERNS=()' >"$guard_dir/deny-bash-patterns.sh"
+assert_fail_closed 'errexit inside the patterns file fails closed' "$guard_dir" "$PATH" 0
+if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
+  assert_static_deny 'errexit inside the patterns file reaches the EXIT guard' \
+    "$(run_hook_in "$guard_dir" "$PATH")"
+fi
+
+# jq installed but broken: it exists on PATH, so `command -v jq` succeeds.
+broken_jq_dir="$(make_hook_dir jq-broken)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$broken_jq_dir/deny-bash-patterns.sh"
+broken_jq_bin="$tmp_dir/broken-jq-bin"
+mkdir "$broken_jq_bin"
+printf '#!/bin/sh\nexit 1\n' >"$broken_jq_bin/jq"
+chmod +x "$broken_jq_bin/jq"
+assert_static_deny 'broken jq fails closed' \
+  "$(run_hook_in "$broken_jq_dir" "$broken_jq_bin:$PATH")"
+
+# stdin that is not JSON: jq fails to parse it.
+not_json_dir="$(make_hook_dir stdin-not-json)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$not_json_dir/deny-bash-patterns.sh"
+assert_static_deny 'non-JSON stdin fails closed' \
+  "$(printf 'this is not json' | "$BASH" "$not_json_dir/pretooluse-deny-bash.sh")"
+
+# jq works for reading the command but fails when emitting a deny payload.
+emit_dir="$(make_hook_dir emit-deny-fails)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$emit_dir/deny-bash-patterns.sh"
+emit_bin="$tmp_dir/emit-fails-bin"
+mkdir "$emit_bin"
+printf '#!/bin/sh\ncase " $* " in *" -n "*) exit 1 ;; esac\nexec "%s" "$@"\n' "$real_jq" >"$emit_bin/jq"
+chmod +x "$emit_bin/jq"
+assert_static_deny 'failing jq in emit_deny_payload fails closed' \
+  "$(jq -n --arg command 'cat .env' '{tool_input: {command: $command}}' |
+    PATH="$emit_bin:$PATH" "$BASH" "$emit_dir/pretooluse-deny-bash.sh")"
+
+# Failed command substitutions inside conditions must not read as "no secret"
+# (issue #624): with tr failing, secret-path and git-alias checks used to see an
+# empty string and allow.
+tr_dir="$(make_hook_dir tr-fails)"
+cp "$tmp_dir/deny-bash-patterns.sh" "$tr_dir/deny-bash-patterns.sh"
+tr_bin="$tmp_dir/tr-fails-bin"
+mkdir "$tr_bin"
+printf '#!/bin/sh\nexit 1\n' >"$tr_bin/tr"
+chmod +x "$tr_bin/tr"
+for c in 'cat .env' 'cat ~/.ssh/id_rsa' 'git show HEAD:.env' 'git -c alias.x=show x HEAD:README.md' 'cat README.md'; do
+  assert_static_deny "failing tr fails closed: $c" \
+    "$(jq -n --arg command "$c" '{tool_input: {command: $command}}' |
+      PATH="$tr_bin:$PATH" "$BASH" "$tr_dir/pretooluse-deny-bash.sh")"
+done
+
+# unwrap_shell_wrapper must fail, not return an empty script with success, when a
+# substitution inside it fails (issue #624). Unit test: load the three functions
+# from the hook and make trim_bash_fragment fail.
+unwrap_functions="$(sed -n \
+  -e '/^trim_bash_fragment() {$/,/^}$/p' \
+  -e '/^strip_one_quote_layer() {$/,/^}$/p' \
+  -e '/^unwrap_shell_wrapper() {$/,/^}$/p' "$hook_source")"
+unwrap_ok="$(
+  eval "$unwrap_functions"
+  unwrap_shell_wrapper "bash -c 'echo hi'"
+)"
+if [ "$unwrap_ok" != "echo hi" ]; then
+  printf 'not ok - unwrap_shell_wrapper positive control, got: %s\n' "$unwrap_ok" >&2
+  exit 1
+fi
+# shellcheck disable=SC2329 # replaces trim_bash_fragment inside the unit test
+unwrap_status="$(
+  eval "$unwrap_functions"
+  trim_bash_fragment() { return 1; }
+  if unwrap_shell_wrapper "bash -c 'rm -rf x'" >/dev/null; then
+    echo unwrapped-with-success
+  else
+    echo failed
+  fi
+)"
+if [ "$unwrap_status" != "failed" ]; then
+  printf 'not ok - unwrap_shell_wrapper must fail when a substitution fails, got: %s\n' "$unwrap_status" >&2
+  exit 1
+fi
+
+assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
+
 git_fixture="$tmp_dir/git-fixture"
 mkdir "$git_fixture"
 git -C "$git_fixture" init -q
@@ -198,6 +374,47 @@ assert_allowed 'git diff non-secret path remains allowed' 'git diff -- config/zs
 assert_allowed 'cat non-secret keybind remains allowed' 'cat config/zsh/keybind.zsh'
 assert_allowed 'cat .envrc remains allowed' 'cat .envrc'
 assert_allowed 'cat .env.example remains allowed' 'cat .env.example'
+
+# sort/uniq/cut option vetting (issue #621): writes and program execution are
+# denied, including abbreviated long options; normal read-only forms stay allowed.
+for c in \
+  'sort -o out in' 'sort -oout in' 'sort -uo out in' 'sort -u -o out in' \
+  'sort --output=out in' 'sort --output out in' 'sort --out=out in' 'sort --outp out in' 'sort --o=out in' \
+  'sort --compress-program=sh in' 'sort --compress-program sh in' 'sort --comp=sh in' 'sort --co=sh in' \
+  'sort -T /tmp in' 'sort -T/tmp in' 'sort --temporary-directory=/tmp in' 'sort --temp=/tmp in' 'sort --t=/tmp in' \
+  'uniq in out' 'uniq -c in out' 'uniq -f 1 in out' 'uniq -f1 in out'; do
+  assert_denied "#621 denies: $c" "$c"
+done
+for c in \
+  'sort -u' 'sort -r file' 'sort -t, -k2 file' 'sort -n -k 2,2 file' 'sort -k1,1 -S 10M file' \
+  'sort --reverse file' 'sort --check file' 'sort --unique file' 'sort --files0-from=list' \
+  'sort -- -o' \
+  'uniq -c' 'uniq -d file' 'uniq -f 1 file' 'uniq -f1 file' \
+  'cut -d, -f1' 'cut -d, -f1 file' \
+  'cat file | sort | uniq -c' 'cat file | sort -u | cut -d, -f1'; do
+  assert_allowed "#621 allows: $c" "$c"
+done
+
+# Guardian review of #621: value-taking options without `=`, shell expansion,
+# quote forms and command-name shapes.
+# shellcheck disable=SC2016 # literal expansion text for the hook to inspect
+for c in \
+  'sort --random-source -- -o out in' 'sort --random -- -o out in' 'sort --ra -- -o out in' \
+  'sort --files0-from -- -o out in' 'sort --key -- -o out in' 'sort --field-separator -- -o out in' \
+  'sort --buffer-size -- -o out in' 'sort --batch-size -- -o out in' 'sort --parallel -- -o out in' \
+  'sort --sort -- -o out in' 'sort -t -- -o out in' 'sort -k -- -o out in' 'sort -S -- -o out in' \
+  'sort --rev file' \
+  'uniq --skip-fields -- in out' 'uniq -f -- in out' \
+  'sort {-o,out} in' 'sort ${HOME:+-o} out in' 'sort ${X--o}out in' \
+  'uniq {in,out}' 'uniq in${IFS}out' 'uniq *.txt' 'sort ~/file' 'sort file?' 'sort file[12]' \
+  $'sort \'-o\' x in' 'sort -\o x in' $'sort --o\'\'ut=x in' \
+  '/usr/bin/sort -o x y' 'env sort -o x y'; do
+  assert_denied "#621 review denies: $c" "$c"
+done
+for c in \
+  'sort --check=quiet file' 'sort --field-separator=, file' 'sort --sort=numeric file' 'sort --stable file'; do
+  assert_allowed "#621 review allows: $c" "$c"
+done
 
 assert_real_git_success 'real fixture GIT-001 -C show shape' "git -C \"$git_fixture\" show HEAD:.env"
 assert_real_git_success 'real fixture GIT-003 show --format path shape' 'git show --format=medium HEAD -- .env'
