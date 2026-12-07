@@ -12,7 +12,7 @@ chmod +x "$hook"
 
 cat >"$tmp_dir/deny-bash-patterns.sh" <<'PATTERNS'
 declare -a ALLOW_PATTERNS=(
-  '^tmux-a2a-postman([[:space:]]|$)'
+  '^panepals([[:space:]]|$)'
   '^(cat|head|tail|wc|sort|uniq|cut)([[:space:]]|$)'
   # Deliberately broad: Git safety must come from the hook's parsed
   # effective-argv classifier, not raw regex substrings.
@@ -50,12 +50,12 @@ assert_denied() {
   # The hook appends the actual diagnostic hint after that echo.
   hint_tail="${reason##*$'\n'}"
   if [ "$expected_hint" = send ]; then
-    if [[ $hint_tail != 'If this direct tmux-a2a-postman send-heredoc '* ]] ||
+    if [[ $hint_tail != 'If this direct panepals send-heredoc '* ]] ||
       [[ $hint_tail != *'help send-heredoc'* ]] || [[ $hint_tail == *'execute-heredoc'* ]]; then
       printf 'not ok - %s: direct-send denial must stay on the direct-send lane\n' "$name" >&2
       return 1
     fi
-  elif [[ $reason != *$'\nRun the denied command through Postman. See tmux-a2a-postman help execute-heredoc.'* ]] ||
+  elif [[ $reason != *$'\nRun the denied command through Postman. See panepals help execute-heredoc.'* ]] ||
     [[ $hint_tail != 'Replace pwd with the exact denied command' ]]; then
     printf 'not ok - %s: denial must describe the current execution lane\n' "$name" >&2
     return 1
@@ -85,7 +85,7 @@ assert_executable_deny_hint() {
     return 1
   fi
   reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
-  example=$(sed -n '/^tmux-a2a-postman execute-heredoc /,/^POSTMAN_COMMAND$/p' <<<"$reason")
+  example=$(sed -n '/^panepals execute-heredoc /,/^POSTMAN_COMMAND$/p' <<<"$reason")
   if [ -z "$example" ] || [ "$(tail -n 1 <<<"$example")" != POSTMAN_COMMAND ] ||
     ! bash -n <<<"$example"; then
     printf 'not ok - %s: hint example is incomplete or invalid Bash\n' "$name" >&2
@@ -308,20 +308,20 @@ assert_real_git_success() {
 
 # shellcheck disable=SC2016 # literal command substitution text for the hook to inspect
 printf -v unquoted_heredoc_with_odd_quote_before_substitution '%s\n%s\n%s\n%s' \
-  'tmux-a2a-postman send-heredoc --to orchestrator <<EOF' \
+  'panepals send-heredoc --to coordinator <<EOF' \
   "one apostrophe '" \
   '$(whoami)' \
   'EOF'
 
 # shellcheck disable=SC2016 # literal command substitution/backtick text for the hook to inspect
 printf -v quoted_heredoc_with_literal_metacharacters '%s\n%s\n%s' \
-  "tmux-a2a-postman send-heredoc --to orchestrator <<'EOF'" \
+  "panepals send-heredoc --to coordinator <<'EOF'" \
   'hello <node> $(literal) `literal`' \
   'EOF'
 
 # shellcheck disable=SC2016 # literal command substitution text for the hook to inspect
 printf -v two_unquoted_heredocs_with_odd_quote_before_substitution '%s\n%s\n%s\n%s\n%s' \
-  'tmux-a2a-postman send-heredoc --to orchestrator <<FIRST <<SECOND' \
+  'panepals send-heredoc --to coordinator <<FIRST <<SECOND' \
   "one apostrophe '" \
   'FIRST' \
   '$(whoami)' \
@@ -344,14 +344,14 @@ assert_allowed \
 postman_delimiter='POSTMAN_BODY_m-20261202T164428.660213000Z-5cqOCu'
 # shellcheck disable=SC2016 # literal substitutions are data inside the fixture
 printf -v generated_quoted_heredoc '%s\n%s\n%s' \
-  "tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'A literal `code` word and $(literal)' \
   "$postman_delimiter"
 assert_allowed 'generated quoted direct-send delimiter' "$generated_quoted_heredoc"
 
 # shellcheck disable=SC2016 # literal substitution must remain unsafe when unquoted
 printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
-  "tmux-a2a-postman send-heredoc --to m-REDACTED <<$postman_delimiter" \
+  "panepals send-heredoc --to m-REDACTED <<$postman_delimiter" \
   '$(whoami)' \
   "$postman_delimiter"
 assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_heredoc" send
@@ -360,12 +360,12 @@ assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_
 # send. Keep these independent of the plain-spelling assertion above.
 # shellcheck disable=SC2016 # literal command substitution is unsafe fixture data
 printf -v quoted_subcommand_unquoted '%s\n%s\n%s' \
-  "tmux-a2a-postman 'send-heredoc' --to m-REDACTED <<$postman_delimiter" \
+  "panepals 'send-heredoc' --to m-REDACTED <<$postman_delimiter" \
   '$(whoami)' \
   "$postman_delimiter"
 # shellcheck disable=SC2016 # literal command substitution is unsafe fixture data
 printf -v absolute_cli_unquoted '%s\n%s\n%s' \
-  "/opt/postman/bin/tmux-a2a-postman send-heredoc --to m-REDACTED <<$postman_delimiter" \
+  "/opt/postman/bin/panepals send-heredoc --to m-REDACTED <<$postman_delimiter" \
   '$(whoami)' \
   "$postman_delimiter"
 assert_denied 'quoted direct-send subcommand stays on send lane' "$quoted_subcommand_unquoted" send
@@ -374,7 +374,7 @@ assert_denied 'absolute CLI direct send stays on send lane' "$absolute_cli_unquo
 # A leading assignment is part of the same Bash simple command. Even with a
 # safe quoted body, this spelling misses the current allow path and is denied.
 printf -v assignment_direct_send '%s\n%s\n%s' \
-  "FOO=bar tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "FOO=bar panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 assert_denied 'assignment-prefixed direct send stays on send lane' "$assignment_direct_send" send
@@ -383,15 +383,15 @@ assert_denied 'assignment-prefixed ordinary command keeps execute hint' 'FOO=bar
 # These wrappers still invoke a direct send. Their quoted bodies are inert,
 # but the current allow path denies each wrapped spelling.
 printf -v command_direct_send '%s\n%s\n%s' \
-  "command tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 printf -v command_dashdash_direct_send '%s\n%s\n%s' \
-  "command -- tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command -- panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 printf -v env_direct_send '%s\n%s\n%s' \
-  "env NAME=value tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "env NAME=value panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 assert_denied 'command-wrapped direct send stays on send lane' "$command_direct_send" send
@@ -403,15 +403,15 @@ assert_denied 'env-wrapped ordinary command keeps execute hint' 'env NAME=value 
 # A second supported wrapper still reaches the same direct send. Each fixture
 # checks the appended hint rather than text echoed from its Fragment.
 printf -v command_env_direct_send '%s\n%s\n%s' \
-  "command env NAME=value tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command env NAME=value panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 printf -v command_dashdash_env_direct_send '%s\n%s\n%s' \
-  "command -- env NAME=value tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command -- env NAME=value panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 printf -v env_command_direct_send '%s\n%s\n%s' \
-  "env NAME=value command tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "env NAME=value command panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 assert_denied 'command env direct send stays on send lane' "$command_env_direct_send" send
@@ -425,7 +425,7 @@ assert_denied 'nested ordinary command keeps execute hint' 'command env NAME=val
 for option_prefix in 'command -p' 'env -i PATH=/usr/bin' 'env -u NAME' \
   'env -uNAME' 'command -p env -i PATH=/usr/bin'; do
   printf -v option_direct_send '%s\n%s\n%s' \
-    "$option_prefix tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+    "$option_prefix panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
     'safe literal body' \
     "$postman_delimiter"
   assert_denied "$option_prefix direct send stays on send lane" "$option_direct_send" send
@@ -433,13 +433,13 @@ for option_prefix in 'command -p' 'env -i PATH=/usr/bin' 'env -u NAME' \
     "$option_prefix printf hello"
 done
 assert_denied 'env option parsing stops after double dash' \
-  "env -- -u NAME tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'"
+  "env -- -u NAME panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'"
 
 # The denial walker unwraps these shell commands. Their direct send must keep
 # the send-only hint even though the quoted heredoc body is inert. The hook
 # receives synthetic command text; this fixture never invokes Postman.
 printf -v shell_wrapped_quoted_send_script '%s\n%s\n%s' \
-  "tmux-a2a-postman send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
   'safe literal body' \
   "$postman_delimiter"
 for shell_name in bash sh zsh; do
@@ -463,20 +463,20 @@ done
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data
-split_lf_unquoted="tmux-a2a-postman \\"$'\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
+split_lf_unquoted="panepals \\"$'\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data
-split_crlf_unquoted="tmux-a2a-postman \\"$'\r\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
+split_crlf_unquoted="panepals \\"$'\r\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
 assert_denied 'split LF direct-send generic denial stays on send lane' "$split_lf_unquoted" send
 assert_denied 'split CRLF direct-send generic denial stays on send lane' "$split_crlf_unquoted" send
 
-printf '%s\n' "DENY_PATTERNS=('^tmux-a2a-postman[[:space:]]+send-heredoc')" \
+printf '%s\n' "DENY_PATTERNS=('^panepals[[:space:]]+send-heredoc')" \
   "DENY_JUSTIFICATIONS=('synthetic direct-send pattern denial')" >>"$tmp_dir/deny-bash-patterns.sh"
 assert_denied 'pattern-specific direct-send denial stays on send lane' "$generated_unquoted_heredoc" send
 assert_denied 'split LF direct-send pattern denial stays on send lane' "$split_lf_unquoted" send
 assert_denied 'split CRLF direct-send pattern denial stays on send lane' "$split_crlf_unquoted" send
 # shellcheck disable=SC2016 # escaped opener quotes the delimiter in Bash
 printf -v generated_escaped_heredoc '%s\n%s\n%s' \
-  "tmux-a2a-postman send-heredoc --to m-REDACTED <<\\$postman_delimiter" \
+  "panepals send-heredoc --to m-REDACTED <<\\$postman_delimiter" \
   '$(literal)' \
   "$postman_delimiter"
 assert_allowed 'generated escaped delimiter keeps body inert' "$generated_escaped_heredoc"
