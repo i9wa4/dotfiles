@@ -5,10 +5,9 @@ gh_bin="${PANEPALS_GH:-gh}"
 jq_bin="${PANEPALS_JQ:-jq}"
 python_bin="${PANEPALS_PYTHON:-python3}"
 flake_file="${PANEPALS_FLAKE_FILE:-flake.nix}"
-repo=i9wa4/tmux-a2a-postman
-# During pre-rename staging, the PanePals candidate remains in the existing repo.
+repo=i9wa4/tmux-panepals
 # An exact candidate commit must not be replaced by an older published tag.
-if grep -Eq 'url = "github:i9wa4/tmux-a2a-postman/[0-9a-f]{40}";' "$flake_file"; then
+if grep -Eq 'url = "github:i9wa4/tmux-panepals/[0-9a-f]{40}";' "$flake_file"; then
   echo "input-update-panepals: exact candidate commit pinned; keeping it"
   exit 0
 fi
@@ -45,7 +44,7 @@ path = pathlib.Path(sys.argv[1])
 tag = sys.argv[2]
 text = path.read_text()
 pattern = re.compile(
-    r'(?m)^(\s*url = "github:i9wa4/tmux-a2a-postman/)([^"\n]+)(";)$'
+    r'(?m)^(\s*url = "github:i9wa4/tmux-panepals/)([^"\n]+)(";)$'
 )
 matches = list(pattern.finditer(text))
 if len(matches) != 1:
