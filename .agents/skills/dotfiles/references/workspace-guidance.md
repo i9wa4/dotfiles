@@ -1,8 +1,7 @@
 # Agent Workspace
 
 Use this skill to boot, navigate, and manage agent workspaces in tmux: session
-creation, vde-layout preset boot, pane operations and repo-local Git lock
-diagnosis.
+creation, vde-layout preset boot, and pane operations.
 
 ## 1. Manual save and restore
 
@@ -10,7 +9,7 @@ The next Home Manager switch bootstraps TPM under
 `~/.local/share/tmux/plugins/tpm`. Start tmux, then press `prefix + I` once to
 install the configured `tmux-resurrect` plugin through TPM. The plugin checkout
 stays under `~/.local/share/tmux/plugins`; snapshots stay under
-<!-- private-content-scan: allow-next-line; generic configured tmux-resurrect snapshot path -->
+<!-- private-content-scan: allow-next-line; generic tmux-resurrect snapshot path -->
 `~/.local/state/tmux/resurrect`. Neither directory is inside the tracked
 `~/.config/tmux` symlink.
 
@@ -135,68 +134,10 @@ session explicitly after checking for a name collision.
 Use the pinned Postman `git-github-operations` Skill for Issue/PR worktree
 creation, reuse, verified base/upstream and publication. Keep the checkout in
 the intended parent workspace so Postman directory hierarchy remains correct.
-This repo-local reference owns tmux navigation and its own Git lock diagnosis;
-it does not duplicate the generic Git procedure. Machine activation remains a
+This repo-local reference covers tmux navigation. Machine activation remains a
 separate operation.
 
-## 6. Git Lock Diagnostics
-
-Use `scripts/bin/git-locks` when a Git command reports an existing lock such as
-`.git/index.lock`.
-
-The `gup` zsh snippet runs ordinary ghq updates and then reports repository
-status: `ghq list | ghq get --update --parallel && ghq-repo-status`. It does not
-run lock cleanup or worktree pruning. If an update fails with a Git lock error,
-inspect that repository with `git-locks` and use `ghq-repo-repair --dry-run` to
-inspect ghq-wide cleanup candidates without changing files. Run cleanup only as
-an explicit follow-up after identifying the affected repository and confirming
-that the lock's owner is no longer active. In particular, an old lock without
-a valid PID sidecar has unknown ownership; age alone is not proof that it is
-safe to delete. `ghq-repo-repair` remains available for deliberate ghq-wide
-repair and can remove old unknown-owner locks and prune stale worktree metadata
-unless `--keep-unknown-locks` or `--no-prune-worktrees` is passed.
-
-`git-locks` inspects the current repository with `GIT_OPTIONAL_LOCKS=0`, so the
-diagnostic read should not create optional index locks. By default it scans the
-current worktree git-dir plus the shared common git-dir. Pass
-`--all-worktrees` to also inspect every linked worktree registered by
-`git worktree list --porcelain`.
-
-The command understands Git's `core.lockfilePid` PID sidecar format. With that
-Git setting enabled, a lock such as `index.lock` may have a sibling
-`index~pid.lock` containing `pid <value>`. `git-locks` reports the lock age,
-PID, whether the PID is still alive, and the cleanup action it would take.
-
-Default mode is read-only:
-
-```bash
-git-locks
-git-locks --all-worktrees
-```
-
-Only use cleanup mode for stale locks whose PID is no longer alive:
-
-```bash
-git-locks --clean-stale
-git-locks --all-worktrees --clean-stale
-```
-
-Cleanup removes only locks with a valid PID sidecar whose process is not
-running. `--clean-unknown` also removes PID-less or invalid-PID locks after the
-configured age floor; this is intended for old, clearly abandoned locks such as
-failed ghq-wide updates, not for active repositories. The default cleanup age
-floor is 5 seconds; override it only for tests or when you have just verified
-the race is impossible:
-
-```bash
-git-locks --clean-stale --min-age 0
-```
-
-Do not use `git-locks` as a substitute for worktree isolation. If multiple
-agents or panes need to make Git index changes concurrently, split the work into
-separate issue or PR worktrees first.
-
-## 7. Navigation Primitives
+## 6. Navigation Primitives
 
 - `z <keyword>` — zoxide wrapper (`config/zsh/zoxide.zsh`); changes directory
   without renaming the tmux session
@@ -213,7 +154,7 @@ argument jumps directly, otherwise keyword lookup falls back to `zi` when
 needed. Ctrl-G runs the same picker and directory path. Raw zoxide is not the
 outer navigation command.
 
-## 8. Common tmux Pane Operations
+## 7. Common tmux Pane Operations
 
 For pane send-keys, capture-pane, hook-bypass via load-buffer + paste-buffer,
 and monitoring patterns, see `workspace-tmux-pane-operations.md`.
@@ -225,13 +166,13 @@ Key rules:
 - For hook-blocked content: write to file, then
   `tmux load-buffer <file> && tmux paste-buffer -t %N && tmux send-keys -t %N Enter`
 
-## 9. Runtime Notes
+## 8. Runtime Notes
 
 - Codex logs WAL bloat was fixed upstream in 0.142.0; see
   `.agents/skills/dotfiles/references/codex-optimization-tracking.md` §1.3 for
   the resolution note and the archived runbook pointer
 
-## 10. Reference Index
+## 9. Reference Index
 
 - [Pane Operations](workspace-tmux-pane-operations.md)
 - [Boot Failure Modes](workspace-boot-failure-modes.md)
