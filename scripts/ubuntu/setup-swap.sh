@@ -8,7 +8,7 @@ set -o posix
 # Idempotent: safe to run multiple times.
 #
 # Usage:
-#   sudo bash ./bin/ubuntu/setup-swap.sh
+#   sudo bash ./scripts/ubuntu/setup-swap.sh
 
 SWAPFILE="/swapfile"
 SWAP_SIZE_GB=8
@@ -53,7 +53,7 @@ verify_single_fstab_entry() {
 }
 
 if [[ $EUID -ne 0 ]]; then
-  echo "ERROR: Run as root, for example: sudo bash ./bin/ubuntu/setup-swap.sh" >&2
+  echo "ERROR: Run as root, for example: sudo bash ./scripts/ubuntu/setup-swap.sh" >&2
   exit 1
 fi
 
