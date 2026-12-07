@@ -164,10 +164,17 @@ in
     [[ -f "${dotfilesDir}/.envrc" ]] || echo 'use flake' | tee "${dotfilesDir}/.envrc" >/dev/null
   '';
 
+  # Saved pane commands can contain secrets. Secure the save directory before
+  # TPM can install or load tmux-resurrect; fail if any component is a symlink
+  # or belongs to another user.
+  home.activation.setupTmuxResurrectPrivateDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    ${pkgs.python3}/bin/python3 ${../../scripts/nix/tmux-resurrect-private-dir.py} ${lib.escapeShellArg homeDir}
+  '';
+
   # TPM's XDG default would put plugins inside ~/.config/tmux, which is a
   # symlink to this repository. Bootstrap only TPM here; install the declared
   # tmux-resurrect plugin with TPM's prefix + I after starting tmux.
-  home.activation.setupTmuxPluginManager = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  home.activation.setupTmuxPluginManager = lib.hm.dag.entryAfter [ "setupTmuxResurrectPrivateDir" ] ''
     plugin_dir="${homeDir}/.local/share/tmux/plugins"
     tpm_dir="$plugin_dir/tpm"
     if [ ! -x "$tpm_dir/tpm" ]; then
