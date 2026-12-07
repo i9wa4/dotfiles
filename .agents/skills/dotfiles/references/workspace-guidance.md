@@ -1,12 +1,29 @@
 # Agent Workspace
 
 Use this skill to boot, navigate, and manage agent workspaces in tmux: session
-creation, vde-layout preset boot, pane operations and repo-local Git lock
-diagnosis.
+creation, vde-layout preset boot, and pane operations.
 
-## 1. Boot Procedure
+## 1. Manual save and restore
 
-### 1.1. Agent-Driven Boot (9 steps)
+The next Home Manager switch bootstraps TPM under
+`~/.local/share/tmux/plugins/tpm`. Start tmux, then press `prefix + I` once to
+install the configured `tmux-resurrect` plugin through TPM. The plugin checkout
+stays under `~/.local/share/tmux/plugins`; snapshots stay under
+<!-- private-content-scan: allow-next-line; generic tmux-resurrect snapshot path -->
+`~/.local/state/tmux/resurrect`. Neither directory is inside the tracked
+`~/.config/tmux` symlink.
+
+Before reboot, press `prefix + Ctrl-s` to save. After reboot, start tmux and
+press `prefix + Ctrl-r` to restore the most recent save. The save restores
+sessions, windows, panes, titles, directories, and configured Claude/Codex
+programs with their startup flags. It starts fresh agent conversations; it
+does not resume old conversation IDs. Changes made after the last save are
+lost. The existing VDE layouts and Postman presets remain the source for new
+workspaces and their role/model choices.
+
+## 2. Boot Procedure
+
+### 2.1. Agent-Driven Boot (9 steps)
 
 For a vde-layout workspace, the expected end-user flow is:
 
@@ -86,7 +103,7 @@ After resolving the snippet, boot the session:
    tmux list-panes -t <session> -a -F "#{window_index} #{pane_title} #{pane_current_command}"
    ```
 
-### 1.2. Human-Driven Boot
+### 2.2. Human-Driven Boot
 
 The human types the snippet keyword (for example `vp`) + Space in interactive
 zsh. `snippet-magic-space` expands it to the full vde-layout command, then
@@ -95,7 +112,7 @@ Enter executes it. Both paths arrive at identical end state.
 Source: `config/zsh/snippet.zsh`, `config/vde/layout.yml`
 See also: `workspace-boot-failure-modes.md`
 
-## 2. Current Boot Snippets
+## 3. Current Boot Snippets
 
 | Snippet | Expansion          | Team                |
 | ------- | ------------------ | ------------------- |
@@ -107,7 +124,7 @@ Per-pane models and reasoning efforts are defined in
 boot time instead of trusting any snapshot here. Zsh snippets:
 `config/zsh/snippet.zsh`. See also: `workspace-vde-layout-internals.md`
 
-## 3. Session Naming
+## 4. Session Naming
 
 `__z_tmux_rename_for_dir` is defined in `config/zsh/zoxide.zsh`.
 
@@ -128,71 +145,13 @@ Rename rules:
 Note for agent callers: use the dash form (not dot form) when referencing a
 session by name in tmux commands.
 
-## 4. Worktree Lifecycle
+## 5. Worktree Lifecycle
 
 Use the pinned PanePals `git-github-operations` Skill for Issue/PR worktree
 creation, reuse, verified base/upstream and publication. Keep the checkout in
 the intended parent workspace so PanePals directory hierarchy remains correct.
-This repo-local reference owns tmux navigation and its own Git lock diagnosis;
-it does not duplicate the generic Git procedure. Machine activation remains a
+This repo-local reference covers tmux navigation. Machine activation remains a
 separate operation.
-
-## 5. Git Lock Diagnostics
-
-Use `scripts/bin/git-locks` when a Git command reports an existing lock such as
-`.git/index.lock`.
-
-The `gup` zsh snippet runs ordinary ghq updates and then reports repository
-status: `ghq list | ghq get --update --parallel && ghq-repo-status`. It does not
-run lock cleanup or worktree pruning. If an update fails with a Git lock error,
-inspect that repository with `git-locks` and use `ghq-repo-repair --dry-run` to
-inspect ghq-wide cleanup candidates without changing files. Run cleanup only as
-an explicit follow-up after identifying the affected repository and confirming
-that the lock's owner is no longer active. In particular, an old lock without
-a valid PID sidecar has unknown ownership; age alone is not proof that it is
-safe to delete. `ghq-repo-repair` remains available for deliberate ghq-wide
-repair and can remove old unknown-owner locks and prune stale worktree metadata
-unless `--keep-unknown-locks` or `--no-prune-worktrees` is passed.
-
-`git-locks` inspects the current repository with `GIT_OPTIONAL_LOCKS=0`, so the
-diagnostic read should not create optional index locks. By default it scans the
-current worktree git-dir plus the shared common git-dir. Pass
-`--all-worktrees` to also inspect every linked worktree registered by
-`git worktree list --porcelain`.
-
-The command understands Git's `core.lockfilePid` PID sidecar format. With that
-Git setting enabled, a lock such as `index.lock` may have a sibling
-`index~pid.lock` containing `pid <value>`. `git-locks` reports the lock age,
-PID, whether the PID is still alive, and the cleanup action it would take.
-
-Default mode is read-only:
-
-```bash
-git-locks
-git-locks --all-worktrees
-```
-
-Only use cleanup mode for stale locks whose PID is no longer alive:
-
-```bash
-git-locks --clean-stale
-git-locks --all-worktrees --clean-stale
-```
-
-Cleanup removes only locks with a valid PID sidecar whose process is not
-running. `--clean-unknown` also removes PID-less or invalid-PID locks after the
-configured age floor; this is intended for old, clearly abandoned locks such as
-failed ghq-wide updates, not for active repositories. The default cleanup age
-floor is 5 seconds; override it only for tests or when you have just verified
-the race is impossible:
-
-```bash
-git-locks --clean-stale --min-age 0
-```
-
-Do not use `git-locks` as a substitute for worktree isolation. If multiple
-agents or panes need to make Git index changes concurrently, split the work into
-separate issue or PR worktrees first.
 
 ## 6. Navigation Primitives
 

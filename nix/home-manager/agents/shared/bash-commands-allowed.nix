@@ -94,15 +94,15 @@ let
     }
     {
       argv = [ "sort" ];
-      note = "Read-only/stdin-transform, no filesystem mutation without redirection (already rejected upstream).";
+      note = "Reads files or stdin. The hook denies -o/--output (writes a file), --compress-program (runs a program) and -T/--temporary-directory, including abbreviated long options.";
     }
     {
       argv = [ "uniq" ];
-      note = "Read-only/stdin-transform.";
+      note = "Reads a file or stdin. The second positional argument is an output file, so the hook denies more than one.";
     }
     {
       argv = [ "cut" ];
-      note = "Read-only/stdin-transform.";
+      note = "Reads files or stdin. GNU and BSD cut have no output-file option.";
     }
     {
       argv = [ "date" ];
