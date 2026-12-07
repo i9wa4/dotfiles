@@ -56,14 +56,67 @@ set -o posix
 # still tripped a false deny before the `tmux-a2a-postman` allow entry was
 # ever consulted.
 
+# Fail closed (issue #619). Claude Code and Codex treat a PreToolUse hook that
+# exits non-zero (other than 2) as a non-blocking error and RUN the command, so
+# every failure path must end in a deny with exit 0. This EXIT guard turns any
+# unexpected non-zero exit (a syntax error in the patterns file, an unbound
+# variable, a failed command under errexit) into a deny. The JSON is static
+# because jq itself may be what failed; \u0027 is a JSON-escaped single quote.
+# The message does not suggest execute-heredoc: this hook blocks that route too.
+HOOK_FAIL_CLOSED_JSON='{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command denied: the deny hook failed unexpectedly and denies by default (jq missing or broken, the deny patterns file unreadable, empty or broken, or a hook error). Run nix run \u0027.#switch\u0027 (or home-manager switch) from the dotfiles repo in your own terminal. Agents cannot repair this."}}'
+
+# shellcheck disable=SC2329 # invoked indirectly through the EXIT trap below
+hook_exit_guard() {
+  local status=$?
+  trap - EXIT
+  if [[ $status -ne 0 ]]; then
+    printf '%s\n' "$HOOK_FAIL_CLOSED_JSON"
+    exit 0
+  fi
+}
+trap hook_exit_guard EXIT
+
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 PATTERNS_FILE="$SCRIPT_DIR/deny-bash-patterns.sh"
-[[ ! -f $PATTERNS_FILE ]] && exit 0
+
+# Without jq the command cannot be read, and an empty command exits 0 below.
+if ! command -v jq >/dev/null 2>&1; then
+  printf '%s\n' "$HOOK_FAIL_CLOSED_JSON"
+  exit 0
+fi
+
+deny_patterns_unavailable() {
+  jq -n --arg reason "Command denied: deny patterns unavailable at ${PATTERNS_FILE}; run nix run '.#switch' (or home-manager switch) from the dotfiles repo in your own terminal. Agents cannot repair this." \
+    '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
+  exit 0
+}
+
+# Without the generated patterns file there is no allowlist, so the
+# default-deny model cannot run: deny instead of silently allowing everything.
+if [[ ! -f $PATTERNS_FILE || ! -r $PATTERNS_FILE ]]; then
+  deny_patterns_unavailable
+fi
+
+# Pre-validate in a subshell: in posix mode a syntax error in a sourced file
+# aborts the shell, and older bash (macOS /bin/bash 3.2) can then skip the EXIT
+# guard. A subshell failure is contained here and denied below.
+# shellcheck source=/dev/null
+if ! (source "$PATTERNS_FILE") >/dev/null 2>&1; then
+  deny_patterns_unavailable
+fi
 
 # shellcheck source=/dev/null
 source "$PATTERNS_FILE"
 
-COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null) || true
+# A zero-byte or truncated file sources cleanly but leaves the arrays unset.
+if ! declare -p ALLOW_PATTERNS DENY_PATTERNS >/dev/null 2>&1; then
+  deny_patterns_unavailable
+fi
+
+# No `|| true`: if jq is installed but broken, or stdin is not valid JSON, jq
+# exits non-zero, errexit fires and the EXIT guard denies. Only a successful jq
+# with no command (empty tool input) still exits 0.
+COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 [[ -z $COMMAND ]] && exit 0
 
 EXECUTE_HEREDOC_HINT="If this command should run, request it via 'tmux-a2a-postman execute-heredoc --reason <why> with exact source on quoted heredoc stdin' instead of retrying it directly."
@@ -104,9 +157,14 @@ unwrap_shell_wrapper() {
 
   if [[ $fragment =~ ^(bash|sh|zsh)[[:space:]]+-(lc|cl|c)[[:space:]]+(.+)$ ]]; then
     inner_script="${BASH_REMATCH[3]}"
-    inner_script="$(trim_bash_fragment "$inner_script")"
-    inner_script="$(strip_one_quote_layer "$inner_script")"
-    inner_script="$(trim_bash_fragment "$inner_script")"
+    # `|| return 1` (issue #624): a failed substitution (for example a fork
+    # failure) must not return an EMPTY script with success. The callers run
+    # this inside `$(...)` as an `if` condition, so a failure reads as "not a
+    # shell wrapper" and the `bash -c ...` fragment is then checked as a plain
+    # command, which no allow pattern matches (default deny).
+    inner_script="$(trim_bash_fragment "$inner_script")" || return 1
+    inner_script="$(strip_one_quote_layer "$inner_script")" || return 1
+    inner_script="$(trim_bash_fragment "$inner_script")" || return 1
     printf '%s' "$inner_script"
     return 0
   fi
@@ -579,7 +637,8 @@ emit_deny_payload() {
 
   jq -n \
     --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${EXECUTE_HEREDOC_HINT}" \
-    '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
+    '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }' ||
+    exit 1
 }
 
 emit_allow_success() {
@@ -633,7 +692,7 @@ check_grep_rg_allow() {
   # screen.  In particular, do not remove backslashes blindly: a backslash
   # inside double quotes is literal unless it quotes one of Bash's special
   # characters.  Safe filename exceptions are applied by that boundary too.
-  lc="$(normalise_shell_words "$c" | tr '[:upper:]' '[:lower:]')"
+  lc="$(normalise_shell_words "$c" | tr '[:upper:]' '[:lower:]')" || exit 1
   lc="${lc//.envrc/}"
   lc="${lc//.env.example/}"
   if fragment_has_secret_keyword "$c"; then
@@ -691,7 +750,10 @@ fragment_has_secret_keyword() {
   local fragment="$1"
   local lc
   local regex
-  lc="$(normalise_shell_words "$fragment" | tr '[:upper:]' '[:lower:]')"
+  # `|| exit 1` (issue #624): callers run this inside `if` conditions where
+  # errexit is off, so a failed substitution would leave lc empty, which reads
+  # as "no secret keyword". Exit so the EXIT guard denies instead.
+  lc="$(normalise_shell_words "$fragment" | tr '[:upper:]' '[:lower:]')" || exit 1
 
   # Known non-secret filenames that would otherwise match the `.env`
   # path-segment check below; strip them so their mere presence cannot
@@ -1035,7 +1097,7 @@ git_token_has_secret_path() {
   local token="$1"
   local path
 
-  path="$(strip_git_pathspec_magic "$token")"
+  path="$(strip_git_pathspec_magic "$token")" || exit 1
   if fragment_has_secret_keyword "$path"; then
     return 0
   fi
@@ -1043,7 +1105,7 @@ git_token_has_secret_path() {
   case "$token" in
   *:*)
     path="${token#*:}"
-    path="$(strip_git_pathspec_magic "$path")"
+    path="$(strip_git_pathspec_magic "$path")" || exit 1
     if fragment_has_secret_keyword "$path"; then
       return 0
     fi
@@ -1097,7 +1159,7 @@ git_config_value_rejects_allow() {
   local value="$1"
   local lc
 
-  lc=$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')
+  lc=$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]') || exit 1
   case "$lc" in
   alias.*=*)
     return 0
@@ -1303,6 +1365,142 @@ git_fragment_is_safe_allow() {
   return 1
 }
 
+# sort, uniq and cut are allowed by name (bash-commands-allowed.nix), but some
+# of their options write files or run programs (issue #621): `sort -o FILE` /
+# `--output=FILE` writes FILE, `sort --compress-program=PROG` runs PROG, `sort -T
+# DIR` chooses where temporary files go, and the second positional argument of
+# `uniq IN OUT` is an output file. cut has no output-file option (GNU and BSD).
+# Vet the options here, like git_fragment_is_safe_allow.
+#
+# - getopt_long accepts any unambiguous PREFIX of a long option, so `--out=FILE`
+#   is `--output=FILE`: deny whenever the option name (value stripped) is a
+#   prefix of a dangerous name.
+# - A long option that takes a value but is written without `=` consumes the
+#   NEXT word, even `--`: `sort --random-source -- -o out in` writes out. So for
+#   sort a long option without `=` is allowed only when it is an exact name from
+#   a short list of no-value options; abbreviations of those are denied. Short
+#   -k, -t and -S likewise consume the next word when nothing follows in the
+#   cluster. uniq skips the value of its separate-value long and short options.
+# - The shell expands before sort/uniq see their argv (`sort {-o,out} in`,
+#   `sort ${HOME:+-o} out in`, `uniq {in,out}`), and this hook does not model
+#   expansion, so any expansion syntax withholds the allow.
+# Returns 0 when the fragment is not sort/uniq or has nothing objectionable, and
+# 1 to withhold the allow (the caller then falls through to default deny).
+# shellcheck disable=SC2329 # invoked indirectly via check_bash_fragment_for_allow
+coreutils_fragment_is_safe_allow() {
+  local fragment="$1"
+  local command_name argc index word name cluster char long_name
+  local has_value safe
+  local end_of_options=0
+  local skip_next=0
+  local positional=0
+
+  parse_bash_words_quote_aware "$fragment"
+  argc="${#PARSED_BASH_WORDS[@]}"
+  [ "$argc" -ge 1 ] || return 0
+  command_name="${PARSED_BASH_WORDS[0]}"
+
+  case "$command_name" in
+  sort | uniq) ;;
+  *) return 0 ;;
+  esac
+
+  case "$fragment" in
+  *'$'* | *'{'* | *'*'* | *'?'* | *'['* | *'~'*) return 1 ;;
+  esac
+
+  for ((index = 1; index < argc; index++)); do
+    word="${PARSED_BASH_WORDS[$index]}"
+
+    # The value of a separate-value option is never an option or `--`.
+    if [ "$skip_next" -eq 1 ]; then
+      skip_next=0
+      continue
+    fi
+    if [ "$end_of_options" -eq 1 ]; then
+      positional=$((positional + 1))
+      continue
+    fi
+
+    case "$word" in
+    --)
+      end_of_options=1
+      ;;
+    --*)
+      name="${word#--}"
+      has_value=0
+      case "$name" in
+      *=*)
+        has_value=1
+        name="${name%%=*}"
+        ;;
+      esac
+      if [ "$command_name" = "sort" ]; then
+        if [ -n "$name" ]; then
+          for long_name in output compress-program temporary-directory; do
+            case "$long_name" in
+            "$name"*) return 1 ;;
+            esac
+          done
+        fi
+        if [ "$has_value" -eq 0 ]; then
+          safe=0
+          for long_name in ignore-leading-blanks dictionary-order ignore-case \
+            general-numeric-sort ignore-nonprinting month-sort human-numeric-sort \
+            numeric-sort random-sort reverse version-sort merge stable unique \
+            zero-terminated debug check help version; do
+            if [ "$name" = "$long_name" ]; then
+              safe=1
+            fi
+          done
+          [ "$safe" -eq 1 ] || return 1
+        fi
+      elif [ "$has_value" -eq 0 ]; then
+        # uniq long options that take a separate value: not positionals.
+        for long_name in skip-fields skip-chars check-chars; do
+          case "$long_name" in
+          "$name"*) skip_next=1 ;;
+          esac
+        done
+      fi
+      ;;
+    -?*)
+      cluster="${word#-}"
+      while [ -n "$cluster" ]; do
+        char="${cluster:0:1}"
+        cluster="${cluster:1}"
+        if [ "$command_name" = "sort" ]; then
+          case "$char" in
+          o | T) return 1 ;;
+          k | t | S)
+            [ -n "$cluster" ] || skip_next=1
+            break
+            ;;
+          esac
+        else
+          case "$char" in
+          f | s | w)
+            [ -n "$cluster" ] || skip_next=1
+            break
+            ;;
+          esac
+        fi
+      done
+      ;;
+    *)
+      positional=$((positional + 1))
+      ;;
+    esac
+  done
+
+  # uniq [OPTION]... [INPUT [OUTPUT]]: a second positional is an output file.
+  if [ "$command_name" = "uniq" ] && [ "$positional" -gt 1 ]; then
+    return 1
+  fi
+
+  return 0
+}
+
 # shellcheck disable=SC2329 # invoked indirectly via walk_bash_fragments
 check_bash_fragment_for_allow() {
   local fragment="$1"
@@ -1310,7 +1508,7 @@ check_bash_fragment_for_allow() {
   local inner_script
   local i
 
-  fragment="$(trim_bash_fragment "$fragment")"
+  fragment="$(trim_bash_fragment "$fragment")" || exit 1
   if [ -z "$fragment" ]; then
     # An empty fragment (e.g. a trailing `;`) contributes nothing to run
     # and is not itself a command to gate.
@@ -1343,6 +1541,10 @@ check_bash_fragment_for_allow() {
   if git_fragment_is_git_command "$fragment"; then
     git_fragment_is_safe_allow "$fragment"
     return $?
+  fi
+
+  if ! coreutils_fragment_is_safe_allow "$fragment"; then
+    return 1
   fi
 
   original_fragment="$fragment"
@@ -1402,7 +1604,7 @@ walk_bash_fragments() {
   local double_quoted=0
   local escaped=0
 
-  command_text="$(trim_bash_fragment "$command_text")"
+  command_text="$(trim_bash_fragment "$command_text")" || exit 1
   if [ -z "$command_text" ]; then
     return 0
   fi
