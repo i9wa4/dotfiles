@@ -66,7 +66,7 @@ for phrase in \
   'exactly one &&' \
   'must not contain rm, sudo, curl or wget' \
   'Limits for every allowed command' \
-  'Forms listed in section 3 are denied even with approval.' \
+  'Do not request approval for forms listed in section 3; follow their hint instead.' \
   'no ; or && chaining onto other commands except the grep/rg form above'; do
   grep -Fq -- "$phrase" <<<"$lookup" || fail "the lookup lacks: $phrase"
 done
@@ -228,5 +228,15 @@ rg -n foo .
 ripgrep foo src
 cd /tmp && grep foo file.txt
 ALLOW_CASES
+# Shell shapes and risky words inside grep/rg arguments stay denied.
+# shellcheck disable=SC2016 # literal command text, not an expansion
+for c in \
+  'grep foo `id`' \
+  'grep foo <(ls)' \
+  $'grep foo\nls' \
+  'grep sudo file' 'grep curl file' 'rg wget src' \
+  'grep -r key .' 'grep secret file' 'rg credential src'; do
+  [[ $(decision "$c") == deny ]] || fail "expected deny: $c"
+done
 
 printf 'ok - allowed-command lookup renders and agrees with the deny list and the hook\n'
