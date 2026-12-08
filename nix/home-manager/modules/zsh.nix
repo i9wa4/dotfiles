@@ -10,6 +10,8 @@
 }:
 let
   zshDir = "${dotfilesDir}/config/zsh";
+  # Only evaluated on Darwin, where default.nix defines SSL_CERT_FILE/DIR.
+  sessionVars = config.home.sessionVariables;
 in
 {
   programs.zsh = {
@@ -52,15 +54,31 @@ in
             # A long-lived tmux server may pass an old Home Manager CA path
             # even after activation has switched to nix-darwin's stable bundle.
             # Migrate only the former dotfiles-managed CA pair; preserve custom
-            # trust settings and explicit per-command overrides.
-            if [[ "''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory \
+            # trust settings and per-command overrides that name a bundle.
+            # Also repair the state "SSL_CERT_DIR is the managed empty
+            # directory and SSL_CERT_FILE is unset or empty", which trusts no
+            # CA (curl and gh fail TLS verification). An explicit
+            # `env -u SSL_CERT_FILE zsh` lands in this same state and is
+            # repaired too. Neither branch fires when NIX_SSL_CERT_FILE names
+            # a custom bundle (only unset, the managed bundle or the old
+            # no-trust-rules bundle qualify). Values come from home.sessionVariables
+            # so they cannot drift from the managed pair.
+            if [[ ( "''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory \
               && ( -z "''${SSL_CERT_FILE-}" \
-                || "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ]]; then
+                || "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) \
+                && ( -z "''${NIX_SSL_CERT_FILE-}" \
+                  || "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' \
+                  || "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ) \
+              || ( ( "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}' \
+                  || "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}/' ) \
+                && -z "''${SSL_CERT_FILE-}" \
+                && ( -z "''${NIX_SSL_CERT_FILE-}" \
+                  || "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' ) ) ]]; then
               if [[ "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ]]; then
-                export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+                export NIX_SSL_CERT_FILE='${sessionVars.SSL_CERT_FILE}'
               fi
-              export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
-              export SSL_CERT_DIR=/var/empty
+              export SSL_CERT_FILE='${sessionVars.SSL_CERT_FILE}'
+              export SSL_CERT_DIR='${sessionVars.SSL_CERT_DIR}'
             fi
           ''
         else
