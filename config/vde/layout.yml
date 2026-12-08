@@ -126,16 +126,16 @@ presets:
       type: vertical
       ratio: [1, 1, 1, 1]
       panes:
-        - name: orchestrator
-          title: orchestrator
+        - name: coordinator
+          title: coordinator
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort medium
           delay: 500
-        - name: worker
-          title: worker
+        - name: builder
+          title: builder
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
           delay: 500
-        - name: worker-alt
-          title: worker-alt
+        - name: builder-alt
+          title: builder-alt
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
           delay: 500
         - name: approver
@@ -151,23 +151,23 @@ presets:
       type: vertical
       ratio: [1, 1, 1, 1, 1]
       panes:
-        - name: orchestrator
-          title: orchestrator
+        - name: coordinator
+          title: coordinator
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort medium
           delay: 500
-        - name: worker
-          title: worker
+        - name: builder
+          title: builder
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
           delay: 500
         - name: approver
           title: approver
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
           delay: 500
-        - name: guardian
-          title: guardian
+        - name: review-lead
+          title: review-lead
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort medium
           delay: 500
-        - name: critic
-          title: critic
+        - name: review-peer
+          title: review-peer
           command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort high
           delay: 500
