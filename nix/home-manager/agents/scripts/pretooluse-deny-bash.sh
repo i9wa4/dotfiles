@@ -122,7 +122,13 @@ COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 EXECUTE_HEREDOC_HINT=$'Run the denied command through Postman. See panepals help execute-heredoc. Choose a delimiter absent as a complete source line.\npanepals execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
 # Point at the generated allowed-command list (bash-commands-allowed.nix). The
 # line goes after the first line: the last line of the hint stays as above.
-EXECUTE_HEREDOC_HINT="${EXECUTE_HEREDOC_HINT%%$'\n'*}"$'\n'"To see what runs without approval, cat ${SCRIPT_DIR}/allowed-bash-commands.txt"$'\n'"${EXECUTE_HEREDOC_HINT#*$'\n'}"
+# ALLOWED_SUMMARY is a generated one-line list from the patterns file; the line
+# is left out when it is not set. Message text only: it decides nothing.
+ALLOWED_SUMMARY_LINE=""
+if [[ -n ${ALLOWED_SUMMARY:-} ]]; then
+  ALLOWED_SUMMARY_LINE="${ALLOWED_SUMMARY}"$'\n'
+fi
+EXECUTE_HEREDOC_HINT="${EXECUTE_HEREDOC_HINT%%$'\n'*}"$'\n'"${ALLOWED_SUMMARY_LINE}To see what runs without approval, cat ${SCRIPT_DIR}/allowed-bash-commands.txt"$'\n'"${EXECUTE_HEREDOC_HINT#*$'\n'}"
 DIRECT_SEND_HINT="If this direct panepals send-heredoc used an unquoted delimiter, retry only the same intended recipient and body with a quoted, noncolliding delimiter (<<'POSTMAN_BODY'). See panepals help send-heredoc. If it was already quoted and still denied, capture a redacted hook input and denial reason for diagnosis."
 
 trim_bash_fragment() {
