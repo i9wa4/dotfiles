@@ -481,6 +481,153 @@ printf -v generated_escaped_heredoc '%s\n%s\n%s' \
   "$postman_delimiter"
 assert_allowed 'generated escaped delimiter keeps body inert' "$generated_escaped_heredoc"
 
+heredoc_variant_index=0
+for heredoc_variant in \
+  $'cat <<\'A+B\'\nbody\nA+B' \
+  $'cat <<A+B\nbody\nA+B' \
+  $'cat <<\\A+B\nbody\nA+B' \
+  $'cat <<\'AB\'C\nbody\nABC' \
+  $'cat <<\'AB\nbody\nAB' \
+  $'cat <<"A B"\nbody\nA B' \
+  $'cat <<\nbody' \
+  $'cat <<$X\nbody\n$X' \
+  $'cat <<-\'A+B\'\nbody\nA+B' \
+  $'cat <<A\'B\'\nbody\nAB'; do
+  heredoc_variant_index=$((heredoc_variant_index + 1))
+  assert_denied "heredoc delimiter variant denied: $heredoc_variant_index" "$heredoc_variant"
+done
+
+heredoc_variant_index=0
+for heredoc_variant in \
+  $'cat <<\'EOF\'\nbody\nEOF' \
+  $'cat <<EOF\nbody\nEOF' \
+  $'cat <<\\EOF\nbody\nEOF' \
+  $'cat <<-EOF\n\tbody\n\tEOF' \
+  $'cat <<\'E.F-G_1\'\nbody\nE.F-G_1' \
+  $'cat <<EOF | head -n 1\nbody\nEOF' \
+  $'cat <<\'EOF\' | head -n 1\nbody\nEOF'; do
+  heredoc_variant_index=$((heredoc_variant_index + 1))
+  assert_allowed "heredoc delimiter variant allowed: $heredoc_variant_index" "$heredoc_variant"
+done
+
+heredoc_variant_index=0
+for heredoc_punct in '+' ',' ':' '=' '@' '%' '/' '~' '^' '!' '*' '?' '#' '$' '{' '}' '[' ']'; do
+  for heredoc_form in "'A${heredoc_punct}B'" "A${heredoc_punct}B" "\\A${heredoc_punct}B" "\"A${heredoc_punct}B\""; do
+    heredoc_variant_index=$((heredoc_variant_index + 1))
+    printf -v heredoc_variant '%s\n%s\n%s\n%s' \
+      "cat <<${heredoc_form}" 'body' "A${heredoc_punct}B" 'cat .env'
+    assert_denied "heredoc delimiter variant with trailing command: $heredoc_variant_index" "$heredoc_variant"
+  done
+done
+
+for heredoc_form in "'EOF'" 'EOF' '\EOF'; do
+  heredoc_variant_index=$((heredoc_variant_index + 1))
+  printf -v heredoc_variant '%s\n%s\n%s\n%s' \
+    "cat <<${heredoc_form}" 'body' 'EOF' 'cat .env'
+  assert_denied "heredoc delimiter variant with trailing command: $heredoc_variant_index" "$heredoc_variant"
+done
+
+# shellcheck disable=SC2016 # synthetic command text, not expanded here
+assert_denied 'heredoc delimiter variant: shift expression' 'echo $((1<<2))'
+
+shift_dir="$(make_hook_dir shift-forms)"
+cat >"$shift_dir/deny-bash-patterns.sh" <<'PATTERNS'
+declare -a ALLOW_PATTERNS=(
+  '^(echo|cat|a|declare)([[:space:]]|\[|$)'
+  '^\(\('
+  '^\[[[:space:]]'
+  '^:([[:space:]]|$)'
+)
+declare -a DENY_PATTERNS=()
+declare -a DENY_JUSTIFICATIONS=()
+declare -a STRIP_DATA_ARGS=('__unused__')
+PATTERNS
+
+assert_denied_in() {
+  local name="$1"
+  local dir="$2"
+  local command="$3"
+  local output
+
+  output="$(jq -n --arg command "$command" '{tool_input: {command: $command}}' |
+    "$BASH" "$dir/pretooluse-deny-bash.sh")"
+  if ! jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 <<<"$output"; then
+    printf 'not ok - %s\nexpected deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
+    return 1
+  fi
+}
+
+assert_allowed_in() {
+  local name="$1"
+  local dir="$2"
+  local command="$3"
+  local output
+
+  output="$(jq -n --arg command "$command" '{tool_input: {command: $command}}' |
+    "$BASH" "$dir/pretooluse-deny-bash.sh")"
+  if [ -n "$output" ]; then
+    printf 'not ok - %s\nexpected empty allow output, got:\n%s\n' "$name" "$output" >&2
+    return 1
+  fi
+}
+
+heredoc_variant_index=0
+for heredoc_variant in \
+  $'(( y = 1 <<\'2\' ))\ncat .env\n2' \
+  $'((y=1<<\'2\'))\ncat .env\n2' \
+  $'((y=1<<2))\ncat .env\n2' \
+  $'(( y = 1 <<"2" ))\ncat .env\n2' \
+  $'echo $((1<<\'2\'))\ncat .env\n2' \
+  $'echo $[1<<\'2\' ]\ncat .env\n2' \
+  $'echo $[1<<2]\ncat .env\n2' \
+  $'a[1 <<\'2\' ]=x\ncat .env\n2' \
+  $'declare a[1 <<\'2\' ]=x\ncat .env\n2' \
+  $'echo ${x/<<\'2\' /y}\ncat .env\n2' \
+  $'echo ${x/<<2/y}\ncat .env\n2' \
+  $'(( y = 1 +\n1 <<\'2\' ))\ncat .env\n2' \
+  $'echo "a\n<<\'2\' "\ncat .env\n2' \
+  $'echo \'a\n<<\'2\' \'\ncat .env\n2' \
+  $'echo ${x/\n<<\'2\' /y}\ncat .env\n2' \
+  $': # "\necho "a\n<<\'2\'\n"; cat .env\n2' \
+  $'echo $\'a\\\' <<\'2\'\n\'; cat .env\n2' \
+  $'echo $\'a\\\'\n<<\'2\' \'\ncat .env\n2' \
+  $'echo hi # "\necho "a\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo hi # \'\necho \'a\ncat <<\'2\'\n\'; rm marker2\n2' \
+  $': # \'\necho \'a\ncat <<\'2\'\n\'; rm marker2\n2' \
+  $'echo \\ #"\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo \\ #\'\ncat <<\'2\'\n\'; rm marker2\n2' \
+  $'echo a\\;#"\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo \\\\\\ #"\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo \\\t#"\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo \\\t#\'\ncat <<\'2\'\n\'; rm marker2\n2' \
+  $'echo "a"\\ #"\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo \\ \\ #"\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo hi\t# "\necho "a\ncat <<\'2\'\n"; rm marker2\n2' \
+  $'echo hi\t# \'\necho \'a\ncat <<\'2\'\n\'; rm marker2\n2'; do
+  heredoc_variant_index=$((heredoc_variant_index + 1))
+  assert_denied_in "heredoc delimiter variant with trailing command: shift $heredoc_variant_index" "$shift_dir" "$heredoc_variant"
+done
+
+heredoc_variant_index=0
+for heredoc_variant in \
+  $'[ x <<\'EOF\' ]\nbody\nEOF' \
+  $'(( x++ )); cat <<\'EOF\'\nbody\nEOF' \
+  $'echo ${x}; cat <<\'EOF\'\nbody\nEOF' \
+  $'a[1]=x; cat <<\'EOF\'\nbody\nEOF' \
+  $'echo "line1\nline2"' \
+  $'echo \'line1\nline2\'' \
+  $'echo "line1\nline2" "line3\nline4"' \
+  $'echo "first line\n\nsecond paragraph"' \
+  $': # it\'s fine\necho ok' \
+  $': # "\ncat <<\'EOF\'\nbody\nEOF' \
+  $'echo a#"b"\ncat <<\'EOF\'\nbody\nEOF' \
+  $'echo a#\'b\'\ncat <<\'EOF\'\nbody\nEOF' \
+  $'echo a\\\n #"\ncat <<\'EOF\'\nbody\nEOF' \
+  $'echo a#"b\necho "c\ncat <<\'2\'\n"; rm marker2\n2'; do
+  heredoc_variant_index=$((heredoc_variant_index + 1))
+  assert_allowed_in "heredoc delimiter variant allowed in context: $heredoc_variant_index" "$shift_dir" "$heredoc_variant"
+done
+
 assert_executable_deny_hint 'rg pipeline denial hint' 'rg --files help | head -n 2'
 assert_executable_deny_hint 'gh gist denial hint' 'gh gist view 00000000000000000000000000000000 --raw'
 
