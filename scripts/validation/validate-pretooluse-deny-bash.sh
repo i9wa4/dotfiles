@@ -33,6 +33,30 @@ hook_input() {
   jq -n --arg command "$1" '{tool_input: {command: $command}}'
 }
 
+# The parameter lists of the grep/rg and git checks are not written out here:
+# they are rendered from bash-commands-allowed.nix (allowParams), exactly as the
+# generated patterns file carries them. Normally rendered with nix eval; inside
+# nix flake check (no nix in the sandbox) RENDERED_DIR holds the same text,
+# rendered beforehand (see nix/flake-parts/modules/bash-hook-validators.nix).
+if [[ -n ${RENDERED_DIR:-} ]]; then
+  params_fragment=$(cat "$RENDERED_DIR/params-fragment")
+else
+  params_fragment=$(
+    nix eval --impure --raw --expr "
+      let
+        flake = builtins.getFlake \"$repo_root\";
+        pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
+        allowed = import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { };
+      in
+      allowed.mkParamsFragment pkgs.lib.escapeShellArg
+    "
+  )
+fi || {
+  printf 'not ok - the allow parameter lists do not render\n' >&2
+  exit 1
+}
+printf '%s\n' "$params_fragment" >>"$tmp_dir/deny-bash-patterns.sh"
+
 run_hook() {
   local command="$1"
   local payload
@@ -550,6 +574,7 @@ declare -a DENY_PATTERNS=()
 declare -a DENY_JUSTIFICATIONS=()
 declare -a STRIP_DATA_ARGS=('__unused__')
 PATTERNS
+printf '%s\n' "$params_fragment" >>"$shift_dir/deny-bash-patterns.sh"
 
 assert_denied_in() {
   local name="$1"
@@ -711,6 +736,50 @@ assert_allowed 'git log metadata-only secret path remains allowed' 'git log -- .
 assert_allowed 'git log patch non-secret path remains allowed' 'git log -p -- config/zsh/keybind.zsh'
 assert_allowed 'git diff non-secret path remains allowed' 'git diff -- config/zsh/keybind.zsh'
 assert_allowed 'cat non-secret keybind remains allowed' 'cat config/zsh/keybind.zsh'
+
+# Decision cases from the old-vs-new comparison that moved the grep/rg and git
+# parameters into data: the grep/rg check matches secret words as bare
+# substrings, the other checks match whole words. Both stay as they were.
+assert_denied 'grep bare-substring secret word (keybind) stays denied' 'grep keybind src'
+assert_denied 'grep bare-substring secret word (tokenizer) stays denied' 'grep -rn tokenizer src'
+assert_denied 'grep upper-case secret word stays denied' 'grep KEY src'
+assert_denied 'grep .env.local stays denied' 'grep foo .env.local'
+assert_denied 'cd path then grep with a secret word stays denied' 'cd /tmp && grep token src'
+assert_denied 'grep rejected word (rm) stays denied' 'grep -rn rm src'
+assert_denied 'grep newline-chained command stays denied' $'grep foo x\nls'
+assert_denied 'grep with two && stays denied' 'cd /a && cd /b && grep foo x'
+assert_allowed 'grep plain pattern stays allowed' 'grep -n foo file.txt'
+assert_allowed 'cd path then grep stays allowed' 'cd /tmp && grep -rn foo src'
+assert_allowed 'grep .envrc stays allowed' 'grep foo .envrc'
+assert_allowed 'grep .env.example stays allowed' 'grep foo .env.example'
+assert_denied 'cat plural secret word stays denied' 'cat tokens.txt'
+assert_allowed 'cat token_bucket identifier stays allowed' 'cat src/token_bucket.py'
+assert_denied 'cat id_ed25519 stays denied' 'cat ~/.ssh/id_ed25519'
+assert_denied 'cat .kube/config stays denied' 'cat ~/.kube/config'
+assert_denied 'cat /etc/shadow stays denied' 'cat /etc/shadow'
+assert_denied 'git alias config before status stays denied' 'git -c alias.x=status status'
+assert_denied 'git joined -c alias stays denied' 'git -calias.x=status status'
+assert_denied 'git unknown global option stays denied' 'git --foo status'
+assert_denied 'git glob character in a path stays denied' 'git diff -- "a*b"'
+assert_denied 'git non-literal pathspec magic stays denied' 'git diff -- ":(glob)a"'
+assert_allowed 'git literal pathspec magic stays allowed' 'git diff -- ":(literal)a.txt"'
+assert_allowed 'git global flag before status stays allowed' 'git --no-pager status'
+assert_allowed 'git -C path before log stays allowed' 'git -C /tmp log --oneline'
+assert_allowed 'git joined --git-dir option stays allowed' 'git --git-dir=.git status'
+assert_denied 'git push stays denied' 'git push'
+
+# A patterns file without the parameter lists leaves the grep/rg and git checks
+# without data: the hook denies instead of guessing, like a missing file.
+params_missing_dir="$(make_hook_dir params-missing)"
+printf '%s\n' 'declare -a ALLOW_PATTERNS=()' 'declare -a DENY_PATTERNS=()' >"$params_missing_dir/deny-bash-patterns.sh"
+assert_fail_closed 'patterns file without the parameter lists fails closed' "$params_missing_dir" "$PATH" 1
+params_empty_dir="$(make_hook_dir params-empty)"
+{
+  printf '%s\n' 'declare -a ALLOW_PATTERNS=()' 'declare -a DENY_PATTERNS=()'
+  sed '/^GIT_SUBCOMMANDS=(/,/^)/d' <<<"$params_fragment"
+  printf '%s\n' 'GIT_SUBCOMMANDS=()'
+} >"$params_empty_dir/deny-bash-patterns.sh"
+assert_fail_closed 'patterns file with an empty parameter list fails closed' "$params_empty_dir" "$PATH" 1
 assert_allowed 'cat .envrc remains allowed' 'cat .envrc'
 assert_allowed 'cat .env.example remains allowed' 'cat .env.example'
 

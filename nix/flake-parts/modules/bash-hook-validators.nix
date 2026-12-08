@@ -1,6 +1,7 @@
 # Runs the Bash hook validators in `nix flake check` (and so in CI).
 #
-# - validate-pretooluse-deny-bash.sh needs only bash, jq and git.
+# - validate-pretooluse-deny-bash.sh needs only bash, jq and git; it reads the
+#   rendered parameter lists (params-fragment) through RENDERED_DIR as well.
 # - validate-allowed-bash-lookup.sh normally calls `nix eval`, which cannot run
 #   inside a check sandbox. Here Nix renders the values it needs (the lookup
 #   file, the patterns file, the summary line, the entry list and escaped
@@ -36,6 +37,25 @@
         {
           name = "escaped-hostile";
           path = pkgs.writeText "escaped-hostile" (lib.escapeShellArg hostile);
+        }
+        {
+          name = "allow-fragment-hostile";
+          path = pkgs.writeText "allow-fragment-hostile" (
+            allowed.mkAllowPatternsFragmentFor lib.escapeShellArg [
+              {
+                argv = [ "it's" ];
+                note = "test entry";
+              }
+            ]
+          );
+        }
+        {
+          name = "params-json";
+          path = pkgs.writeText "params-json" (builtins.toJSON allowed.allowParams);
+        }
+        {
+          name = "params-fragment";
+          path = pkgs.writeText "params-fragment" (allowed.mkParamsFragment lib.escapeShellArg);
         }
         {
           name = "escaped-regex";

@@ -60,25 +60,36 @@ if grep -Fq 'tmux-a2a-postman' <<<"$lookup"; then
   fail "the lookup still names tmux-a2a-postman"
 fi
 
-# The hand-copied grep/rg summary and limits stay in step with the hook.
+# The fixed sentence parts of the grep/rg summary and the limits.
 for phrase in \
   'grep, rg, ripgrep: allowed as a single command' \
   'exactly one &&' \
-  'must not contain rm, sudo, curl or wget' \
   'Limits for every allowed command' \
   'Do not request approval for forms listed in section 3; follow their hint instead.' \
   'no ; or && chaining onto other commands except the grep/rg form above'; do
   grep -Fq -- "$phrase" <<<"$lookup" || fail "the lookup lacks: $phrase"
 done
 
-# Every term the summary says is rejected must appear in the hook's own check.
-rg_body=$(sed -n '/^check_grep_rg_allow() {/,/^}/p' "$hook_source")
-[[ -n $rg_body ]] || fail "check_grep_rg_allow not found in the hook"
-# shellcheck disable=SC2016 # literal text to look for, not an expansion
-for term in 'key' 'token' 'secret' 'credential' 'password' '.env' '.ssh' \
-  'rm ' 'sudo ' 'curl ' 'wget ' '$(' '<(' '>('; do
-  grep -Fq -- "$term" <<<"$rg_body" || fail "the hook's grep/rg check no longer mentions: $term"
-done
+# The lists in the lookup are rendered from allowParams, the same data the hook
+# reads from the patterns file. Check every item of every list is shown, so a
+# list cannot be edited in the data and miss the text.
+params_json=$(
+  rendered params-json --impure --json --expr "
+    (import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { }).allowParams
+  "
+) || fail "the allow parameters do not render"
+shown_items=$(jq -r '
+  [ .grepRg.commandWords, .grepRg.rejectedSubstrings, .grepRg.secretSubstrings,
+    (.grepRg.rejectedWords | map(gsub(" "; ""))),
+    .secret.words, .secret.compounds, .secret.segmentNames, .secret.absolutePaths,
+    .git.globalFlags, .git.subcommands, .git.branchListOptions, .git.unsafePathChars ]
+  | add | map(select(. != "\n" and . != "\r")) | unique[]
+' <<<"$params_json")
+while IFS= read -r item; do
+  grep -Fq -- "$item" <<<"$lookup" || fail "the lookup does not show the parameter: $item"
+done <<<"$shown_items"
+grep -Fq 'newline' <<<"$lookup" || fail "the lookup does not mention newlines"
+grep -Fq 'carriage return' <<<"$lookup" || fail "the lookup does not mention carriage returns"
 
 # The one-line allowed list in the denial message comes from the entries.
 patterns=$(
@@ -134,6 +145,19 @@ escaped_regex=$(REGEX_VALUE="$regex_literal" rendered escaped-regex --impure --r
   ") || fail "the regex escape path does not render"
 regex_round=$(bash -c "A=($escaped_regex); printf '%s' \"\${A[0]}\"") || fail "the escaped regex does not source"
 [[ $regex_round == "$regex_literal" ]] || fail "the escaped regex did not round-trip literally"
+# The same holds for an allow regex: an entry whose regex holds a single quote
+# is rendered by the real allow-fragment function as one literal array element.
+allow_fragment=$(rendered allow-fragment-hostile --impure --raw --expr "
+    let
+      flake = builtins.getFlake \"$repo_root\";
+      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
+      allowed = import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { };
+    in
+    allowed.mkAllowPatternsFragmentFor pkgs.lib.escapeShellArg [ { argv = [ \"it's\" ]; note = \"test entry\"; } ]
+  ") || fail "the allow fragment does not render"
+allow_round=$(bash -c "$allow_fragment"$'\n''printf "%s %s" "${#ALLOW_PATTERNS[@]}" "${ALLOW_PATTERNS[0]}"') ||
+  fail "the allow fragment does not source"
+[[ $allow_round == "1 $regex_literal" ]] || fail "the allow fragment did not keep the quoted regex literal: $allow_round"
 deny_lengths=$(bash -c 'source /dev/stdin; printf "%s %s" "${#DENY_PATTERNS[@]}" "${#DENY_JUSTIFICATIONS[@]}"' <<<"$patterns") ||
   fail "the deny arrays do not source"
 [[ ${deny_lengths% *} == "${deny_lengths#* }" && ${deny_lengths% *} -gt 0 ]] ||
