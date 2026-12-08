@@ -129,6 +129,7 @@ remove_legacy_npm_shim() {
 
 safe_chain_package="@aikidosec/safe-chain"
 pnpm_packages=(
+  "cf" # Cloudflare unified CLI (binaries: cf, cloudflare).
   "vde-layout"
   "vde-monitor"
 )
