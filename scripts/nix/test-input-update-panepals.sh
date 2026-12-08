@@ -27,7 +27,7 @@ JSON
 cat >"$tmp_dir/flake.nix" <<'NIX'
 {
   inputs.panepals = {
-    url = "github:i9wa4/tmux-a2a-postman/old-commit";
+    url = "github:i9wa4/tmux-panepals/old-commit";
   };
 }
 NIX
@@ -37,7 +37,7 @@ export PANEPALS_TEST_RELEASES="$tmp_dir/releases.json"
 export PANEPALS_FLAKE_FILE="$tmp_dir/flake.nix"
 
 bash "$script_dir/input-update-panepals.sh"
-grep -q 'github:i9wa4/tmux-a2a-postman/v0.11.0' "$PANEPALS_FLAKE_FILE"
+grep -q 'github:i9wa4/tmux-panepals/v0.11.0' "$PANEPALS_FLAKE_FILE"
 cp "$PANEPALS_FLAKE_FILE" "$tmp_dir/after-first-update.nix"
 bash "$script_dir/input-update-panepals.sh"
 cmp "$PANEPALS_FLAKE_FILE" "$tmp_dir/after-first-update.nix"
@@ -54,11 +54,11 @@ if bash "$script_dir/input-update-panepals.sh"; then
   exit 1
 fi
 cmp "$PANEPALS_FLAKE_FILE" "$tmp_dir/after-first-update.nix"
-# The pre-rename candidate is pinned by exact commit and must survive update.
+# A candidate pinned by exact commit must survive update.
 cat >"$PANEPALS_FLAKE_FILE" <<'NIX'
 {
   inputs.panepals = {
-    url = "github:i9wa4/tmux-a2a-postman/0123456789abcdef0123456789abcdef01234567";
+    url = "github:i9wa4/tmux-panepals/0123456789abcdef0123456789abcdef01234567";
   };
 }
 NIX
