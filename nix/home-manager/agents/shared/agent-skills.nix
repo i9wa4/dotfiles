@@ -76,6 +76,13 @@ let
     chmod u+w $out
     cp ${inputs.avoid-ai-writing}/LICENSE $out/
   '';
+  # Codex needs this upstream Skill in its implicit catalog for technical-writing.
+  avoid-ai-writing-codex = pkgs.runCommand "avoid-ai-writing-codex" { } ''
+    cp -R ${avoid-ai-writing-with-license} $out
+    chmod u+w "$out/agents" "$out/agents/openai.yaml"
+    substituteInPlace "$out/agents/openai.yaml" \
+      --replace-fail 'allow_implicit_invocation: false' 'allow_implicit_invocation: true'
+  '';
 
   activeBaseSources = {
     # Local skills from this dotfiles repository, including the active
@@ -187,7 +194,11 @@ let
     "avoid-ai-writing"
     "yomiyasu"
   ];
-  codexMinimalSources = lib.getAttrs codexMinimalSourceNames activeSources;
+  codexMinimalSources = (lib.getAttrs codexMinimalSourceNames activeSources) // {
+    avoid-ai-writing = activeSources."avoid-ai-writing" // {
+      path = avoid-ai-writing-codex;
+    };
+  };
   codexMinimalCatalog = agentLib.discoverCatalog codexMinimalSources;
   codexMinimalAllowlist = agentLib.allowlistFor {
     catalog = codexMinimalCatalog;
