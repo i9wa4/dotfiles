@@ -755,4 +755,28 @@ assert_real_git_success 'real fixture GIT-008 shell glob shape' 'git show HEAD:.
 assert_real_git_success 'real fixture GIT-008 git glob pathspec shape' 'git diff --name-only -- ":(glob).e*"'
 assert_real_git_success 'real fixture GIT-009 .ssh colon rev:path shape' 'git show HEAD:.ssh:config'
 
+# A generated ALLOWED_SUMMARY line is shown in the execution-lane denial,
+# before the lookup pointer, and the pinned last line stays last.
+summary_dir="$(make_hook_dir summary-line)"
+{
+  cat "$tmp_dir/deny-bash-patterns.sh"
+  printf '%s\n' "ALLOWED_SUMMARY='Allowed without approval: aa, bb (read-only)'"
+} >"$summary_dir/deny-bash-patterns.sh"
+summary_out="$(jq -n --arg command 'curl http://x' '{tool_input: {command: $command}}' |
+  "$BASH" "$summary_dir/pretooluse-deny-bash.sh")"
+summary_reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$summary_out")
+if [[ $(jq -r '.hookSpecificOutput.permissionDecision' <<<"$summary_out") != deny ]] ||
+  [[ $summary_reason != *$'\nAllowed without approval: aa, bb (read-only)\nTo see what runs without approval, cat '* ]] ||
+  [[ ${summary_reason##*$'\n'} != 'Replace pwd with the exact denied command' ]]; then
+  printf 'not ok - denial message lists the generated allowed commands\n%s\n' "$summary_reason" >&2
+  exit 1
+fi
+if ! summary_send="$(jq -n --arg command 'panepals send-heredoc --to x <<EOF
+body
+EOF' '{tool_input: {command: $command}}' | "$BASH" "$summary_dir/pretooluse-deny-bash.sh")" ||
+  [[ $summary_send == *'Allowed without approval'* ]]; then
+  printf 'not ok - the direct-send lane must not carry the allowed-commands line\n' >&2
+  exit 1
+fi
+
 printf 'ok - pretooluse-deny-bash heredoc and git secret-path regression checks passed\n'

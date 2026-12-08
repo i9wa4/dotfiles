@@ -28,6 +28,7 @@ let
       ln -s "$f" "$out/$(basename "$f")"
     done
     ln -s ${deniedBash.claudeCode.patternsFile} $out/${bashDenyPatternsName}
+    ln -s ${deniedBash.claudeCode.lookupFile} $out/allowed-bash-commands.txt
   '';
 
   # Transform MCP servers for claude mcp add-json (add type, filter empty attrs)

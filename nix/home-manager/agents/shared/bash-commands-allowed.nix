@@ -169,6 +169,29 @@ let
       hookRegex = "a^";
       note = "Read-only branch listing only, implemented procedurally in pretooluse-deny-bash.sh alongside the other Git allow decisions.";
     }
+    # grep, rg and ripgrep are listed as data only. hookRegex "a^" never
+    # matches, so these entries allow nothing; the allow decision stays in
+    # check_grep_rg_allow (pretooluse-deny-bash.sh). They exist so names in
+    # the denial summary come from the entries. lookupLine = false keeps them
+    # out of the per-entry lookup lines: grepRgSummary already describes them.
+    {
+      argv = [ "grep" ];
+      hookRegex = "a^";
+      lookupLine = false;
+      note = "Allowed only in the single shape that check_grep_rg_allow accepts (with its secret and pipe limits).";
+    }
+    {
+      argv = [ "rg" ];
+      hookRegex = "a^";
+      lookupLine = false;
+      note = "Allowed only in the single shape that check_grep_rg_allow accepts (with its secret and pipe limits).";
+    }
+    {
+      argv = [ "ripgrep" ];
+      hookRegex = "a^";
+      lookupLine = false;
+      note = "Allowed only in the single shape that check_grep_rg_allow accepts (with its secret and pipe limits).";
+    }
   ];
 
   # Auto-derive hookRegex from argv (same derivation as
@@ -188,9 +211,59 @@ let
         prefix + builtins.concatStringsSep ".*" cmd.argv + tail
     );
 
+  # Short reason for the agent-facing lookup: the first sentence of the
+  # review note, so the list cannot drift from the entries above.
+  shortReason =
+    note:
+    let
+      first = builtins.head (builtins.split "\\. " note);
+      stripped = builtins.match "(.*)\\." first;
+    in
+    (if stripped == null then first else builtins.head stripped) + ".";
+
 in
 {
   inherit entries;
+
+  # One "- <argv>: <reason>" line per allowlist entry, for the generated
+  # agent-facing lookup file (see bash-commands-denied.nix lookupText).
+  # Entries with hookRegex "a^" never match the generated patterns; the hook
+  # admits them procedurally (git_fragment_is_safe_allow), so say so.
+  lookupLines = map (
+    cmd:
+    "- ${builtins.concatStringsSep " " cmd.argv}: ${shortReason cmd.note}"
+    + (
+      if (cmd.hookRegex or "") == "a^" then
+        " (procedural: read-only forms only; the hook parses the options itself, see pretooluse-deny-bash.sh)"
+      else
+        ""
+    )
+  ) (builtins.filter (cmd: cmd.lookupLine or true) entries);
+
+  # Two manual links remain, both in pretooluse-deny-bash.sh: grep/rg are
+  # allowed by check_grep_rg_allow (their entries above are data only), and
+  # the git entries marked procedural above are admitted by
+  # git_fragment_is_safe_allow.
+  # Keep this summary and the "read-only forms only" wording in step with them.
+  grepRgSummary = ''
+    - grep, rg, ripgrep: allowed as a single command, or as `cd <path> && grep ...` (exactly one &&). Rejected: ; | & < > backticks, $( ), <( ), >( ), newlines, and paths or patterns that look like secrets (for example key, token, secret, credential, password, .env, .ssh). The grep/rg part itself must not contain rm, sudo, curl or wget.
+  '';
+
+  # One compact line for the hook's denial message. Every name comes from the
+  # entries above: plain commands by name, the git entries folded into one
+  # item. The closing marker is fixed text that points at the lookup file.
+  denialSummaryLine =
+    let
+      isGit = cmd: builtins.head cmd.argv == "git";
+      plain = builtins.filter (cmd: !(isGit cmd)) entries;
+      gitSubs = map (cmd: builtins.concatStringsSep " " (builtins.tail cmd.argv)) (
+        builtins.filter isGit entries
+      );
+      names =
+        (map (cmd: builtins.concatStringsSep " " cmd.argv) plain)
+        ++ (if gitSubs == [ ] then [ ] else [ "git ${builtins.concatStringsSep "/" gitSubs}" ]);
+    in
+    "Allowed without approval: ${builtins.concatStringsSep ", " names} (git, grep/rg: limits in the file)";
 
   # Generated array fragment, merged into the same generated patterns
   # file as bash-commands-denied.nix's DENY_PATTERNS by the caller (see
