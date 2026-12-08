@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check the generated allowed-command lookup (allowed-bash-commands.txt).
 # Run from anywhere inside the repository; needs nix. Renders the file with
-# nix eval, then checks that its hand-written parts agree with the deny list
+# nix eval (or reads pre-rendered files, see `rendered` below; nix flake check
+# does this), then checks that its hand-written parts agree with the deny list
 # and with the hook. It only reads files and changes no allow or deny decision.
 set -euo pipefail
 
@@ -13,8 +14,21 @@ fail() {
   exit 1
 }
 
+# Values normally come from nix eval. nix flake check cannot run nix eval in its
+# sandbox, so there RENDERED_DIR names a directory of files that Nix rendered
+# beforehand (lookup, patterns, summary, entries, escaped-hostile).
+rendered() {
+  local name=$1
+  shift
+  if [[ -n ${RENDERED_DIR:-} ]]; then
+    cat "$RENDERED_DIR/$name"
+  else
+    nix eval "$@"
+  fi
+}
+
 lookup=$(
-  nix eval --impure --raw --expr "
+  rendered lookup --impure --raw --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
       pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
@@ -68,7 +82,7 @@ done
 
 # The one-line allowed list in the denial message comes from the entries.
 patterns=$(
-  nix eval --impure --raw --expr "
+  rendered patterns --impure --raw --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
       pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
@@ -84,7 +98,7 @@ summary=$(bash -c 'source /dev/stdin; printf "%s" "${ALLOWED_SUMMARY:-}"' <<<"$p
 
 # The sourced value equals the generated line byte for byte.
 expected_summary=$(
-  nix eval --impure --raw --expr "
+  rendered summary --impure --raw --expr "
     (import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { }).denialSummaryLine
   "
 ) || fail "the allowed summary line does not render"
@@ -94,20 +108,22 @@ expected_summary=$(
 # a quote and a command substitution are neither executed nor altered.
 marker_dir=$(mktemp -d)
 hostile="it's \$(touch $marker_dir/should-not-exist) \`touch $marker_dir/should-not-exist\` x"
-escaped=$(HOSTILE_VALUE="$hostile" nix eval --impure --raw --expr "
+escaped=$(HOSTILE_VALUE="$hostile" rendered escaped-hostile --impure --raw --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
       pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
     in
     pkgs.lib.escapeShellArg (builtins.getEnv \"HOSTILE_VALUE\")
   ") || fail "the escape path does not render"
+# The pre-rendered value holds a placeholder for the temporary directory.
+escaped=${escaped//@MARKER@/$marker_dir}
 round_trip=$(bash -c "V=$escaped; printf '%s' \"\$V\"") || fail "the escaped value does not source"
 [[ $round_trip == "$hostile" ]] || fail "the escaped value did not round-trip literally"
 [[ ! -e $marker_dir/should-not-exist ]] || fail "sourcing the escaped value ran a command"
 rm -rf "$marker_dir"
 
 entries_json=$(
-  nix eval --impure --json --expr "
+  rendered entries --impure --json --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
     in
