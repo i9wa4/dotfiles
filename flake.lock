@@ -638,14 +638,14 @@
         "lastModified": 1796684664,
         "narHash": "sha256-15fSImDH1GyTiZPTiIBeGm/SlMN+ZaCII0lzJDWXVs0=",
         "owner": "i9wa4",
-        "repo": "tmux-a2a-postman",
+        "repo": "tmux-panepals",
         "rev": "2272d7b4bfe5faba65f4c229f5f9727dedec7c6c",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
         "ref": "v0.14.0",
-        "repo": "tmux-a2a-postman",
+        "repo": "tmux-panepals",
         "type": "github"
       }
     },
