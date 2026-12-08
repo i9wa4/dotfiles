@@ -188,8 +188,14 @@ hook_dir=$(mktemp -d)
 trap 'rm -rf "$hook_dir"' EXIT
 cp "$hook_source" "$hook_dir/pretooluse-deny-bash.sh"
 printf '%s\n' "$patterns" >"$hook_dir/deny-bash-patterns.sh"
-reason=$(jq -n --arg command 'curl http://x' '{tool_input: {command: $command}}' |
-  bash "$hook_dir/pretooluse-deny-bash.sh" | jq -r '.hookSpecificOutput.permissionDecisionReason')
+# The hook input is built first and fed as a here-string: a pipe into a hook
+# that exits without reading stdin breaks under jq and pipefail.
+hook_input() {
+  jq -n --arg command "$1" '{tool_input: {command: $command}}'
+}
+payload=$(hook_input 'curl http://x')
+hook_out=$(bash "$hook_dir/pretooluse-deny-bash.sh" <<<"$payload")
+reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$hook_out")
 [[ $reason == *$'\n'"$summary"$'\nTo see what runs without approval, cat '* ]] ||
   fail "the denial message does not carry the allowed line before the pointer"
 [[ ${reason##*$'\n'} == 'Replace pwd with the exact denied command' ]] || fail "the denial message last line changed"
@@ -197,9 +203,9 @@ reason=$(jq -n --arg command 'curl http://x' '{tool_input: {command: $command}}'
 # The grep, rg and ripgrep entries are data only: the real generated patterns
 # decide these commands exactly as the hook's own grep/rg check does.
 decision() {
-  local out
-  out=$(jq -n --arg command "$1" '{tool_input: {command: $command}}' |
-    bash "$hook_dir/pretooluse-deny-bash.sh")
+  local out input
+  input=$(hook_input "$1")
+  out=$(bash "$hook_dir/pretooluse-deny-bash.sh" <<<"$input")
   if [[ -z $out ]]; then
     printf 'allow'
   else
