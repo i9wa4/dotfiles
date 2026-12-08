@@ -332,10 +332,24 @@ extract_heredoc_delimiters() {
   local line="$1"
   local char index run j rest word strip_tabs opener quoted
   local single_quoted=0 double_quoted=0 escaped=0
+  local open_constructs="" carried_open=0 ansi_c=0 prev prev_escaped k
   local len=${#line}
+
+  # The second argument carries quote and construct state from earlier lines.
+  IFS=: read -r single_quoted double_quoted open_constructs ansi_c <<<"${2:-0:0::0}"
+  if [ "$single_quoted" -eq 1 ] || [ "$double_quoted" -eq 1 ] || [ -n "$open_constructs" ]; then
+    carried_open=1
+  fi
 
   for ((index = 0; index < len; index++)); do
     char="${line:index:1}"
+
+    if [ "$single_quoted" -eq 0 ] && [ "$double_quoted" -eq 0 ] && [ -z "$open_constructs" ]; then
+      carried_open=0
+    fi
+    if [ "$carried_open" -eq 1 ] && [ "$char" = "<" ] && [ "${line:index+1:1}" = "<" ]; then
+      return 1
+    fi
 
     if [ "$escaped" -eq 1 ]; then
       escaped=0
@@ -357,6 +371,75 @@ extract_heredoc_delimiters() {
       continue
     fi
 
+    if [ "$char" = "#" ]; then
+      prev=""
+      if [ "$index" -gt 0 ]; then
+        prev="${line:index-1:1}"
+      fi
+      prev_escaped=0
+      k=$((index - 2))
+      while [ "$k" -ge 0 ] && [[ ${line:k:1} == \\ ]]; do
+        prev_escaped=$((1 - prev_escaped))
+        k=$((k - 1))
+      done
+      if [ "$prev_escaped" -eq 0 ]; then
+        case "$prev" in
+        "" | " " | $'\t' | ";" | "|" | "&" | "(" | ")") break ;;
+        esac
+      fi
+    fi
+
+    # Track open (( ), $[ ], ${ } and name[ ] constructs; each entry is one letter.
+    if [ "$char" = "(" ] && [ "${line:index+1:1}" = "(" ]; then
+      open_constructs+="p"
+      index=$((index + 1))
+      continue
+    fi
+    if [ "$char" = '$' ]; then
+      case "${line:index+1:1}" in
+      "'")
+        ansi_c=1
+        ;;
+      "[")
+        open_constructs+="b"
+        index=$((index + 1))
+        continue
+        ;;
+      "{")
+        open_constructs+="c"
+        index=$((index + 1))
+        continue
+        ;;
+      esac
+    fi
+    if [ "$char" = "[" ] && [ "$index" -gt 0 ] && [[ ${line:index-1:1} =~ [A-Za-z0-9_] ]]; then
+      open_constructs+="b"
+      continue
+    fi
+    if [ -n "$open_constructs" ]; then
+      case "${open_constructs: -1}" in
+      p)
+        if [ "${line:index:2}" = "))" ]; then
+          open_constructs="${open_constructs%?}"
+          index=$((index + 1))
+          continue
+        fi
+        ;;
+      b)
+        if [ "$char" = "]" ]; then
+          open_constructs="${open_constructs%?}"
+          continue
+        fi
+        ;;
+      c)
+        if [ "$char" = "}" ]; then
+          open_constructs="${open_constructs%?}"
+          continue
+        fi
+        ;;
+      esac
+    fi
+
     if [ "$char" = "<" ] && [ "${line:index+1:1}" = "<" ]; then
       run=2
       j=$((index + 2))
@@ -365,6 +448,9 @@ extract_heredoc_delimiters() {
         j=$((j + 1))
       done
       if [ "$run" -eq 2 ]; then
+        if [ -n "$open_constructs" ] || [ "$ansi_c" -eq 1 ]; then
+          return 1
+        fi
         rest="${line:j}"
         strip_tabs=0
         if [ "${rest:0:1}" = "-" ]; then
@@ -386,13 +472,12 @@ extract_heredoc_delimiters() {
             rest="${rest:1}"
           done
           # Only genuinely quoted -- i.e. the SAME quote character closes
-          # the word -- disables expansion. An unmatched opener (malformed,
-          # or not actually a quote at all) must not be trusted as quoted.
-          if [ -n "$word" ] && [ "${rest:0:1}" = "$opener" ]; then
-            quoted=1
-          else
-            quoted=0
+          # the word -- disables expansion. Any other shape is not parsed.
+          if [ -z "$word" ] || [ "${rest:0:1}" != "$opener" ]; then
+            return 1
           fi
+          rest="${rest:1}"
+          quoted=1
           ;;
         '\')
           rest="${rest:1}"
@@ -411,13 +496,20 @@ extract_heredoc_delimiters() {
           ;;
         esac
 
-        if [ -n "$word" ]; then
-          printf '%s\t%s\t%s\n' "$word" "$strip_tabs" "$quoted"
+        # Read the delimiter word to its end; return 1 for forms not parsed here.
+        if [ -z "$word" ]; then
+          return 1
         fi
+        case "${rest:0:1}" in
+        "" | " " | $'\t' | ";" | "|" | "&" | ")" | "<" | ">") ;;
+        *) return 1 ;;
+        esac
+        printf '%s\t%s\t%s\n' "$word" "$strip_tabs" "$quoted"
       fi
       index=$((j - 1))
     fi
   done
+  printf '@%s:%s:%s:%s\n' "$single_quoted" "$double_quoted" "$open_constructs" "$ansi_c"
 }
 
 # Mask heredoc BODY lines out of a raw (possibly multi-line) command before
@@ -495,6 +587,7 @@ mask_heredoc_bodies() {
   local strip_tabs=0
   local delimiter=""
   local compare delim_word strip_flag quoted_flag
+  local scan_state="0:0::0"
   local pending="" pending_first=1
   local -a line_delims=()
   local -a fallback_queue=()
@@ -594,12 +687,21 @@ mask_heredoc_bodies() {
       first=0
     else out+=';'"$line"; fi
 
-    line_delims_raw="$(extract_heredoc_delimiters "$line")"
+    line_delims_raw="$(extract_heredoc_delimiters "$line" "$scan_state")" || return 1
+    scan_state="${line_delims_raw##*@}"
+    line_delims_raw="${line_delims_raw%@*}"
+    line_delims_raw="${line_delims_raw%$'\n'}"
     line_delims=()
     if [ -n "$line_delims_raw" ]; then
       while IFS= read -r line_delim_entry; do
         line_delims+=("$line_delim_entry")
       done <<<"$line_delims_raw"
+    fi
+    if [ "${#line_delims[@]}" -ge 1 ]; then
+      case "$scan_state" in
+      0:0::?) ;;
+      *) return 1 ;;
+      esac
     fi
     if [ "${#line_delims[@]}" -ge 2 ]; then
       fallback_queue=("${line_delims[@]}")
@@ -1831,7 +1933,10 @@ if [ "${PARSED_BASH_WORDS[subcommand_index]:-}" = send-heredoc ]; then
     ;;
   esac
 fi
-MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")"
+MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")" || {
+  emit_deny_payload "$COMMAND" "heredoc form not supported for automatic execution."
+  exit 0
+}
 
 if check_grep_rg_allow "$MASKED_COMMAND"; then
   emit_allow_success
