@@ -306,6 +306,8 @@ in
         darwinCheckConfigurations.macos-p.config.home-manager.users."flake-check".home.activation.setupMacSkkDict.data;
       otherDictionaryActivation =
         darwinCheckConfigurations.macos-w.config.home-manager.users."flake-check".home.activation.setupMacSkkDict.data;
+      pnpmActivation =
+        darwinCheckConfigurations.macos-p.config.home-manager.users."flake-check".home.activation.installPnpmPackages.data;
     in
     {
       checks = {
@@ -327,6 +329,28 @@ in
             }
             ''
               python3 ${../../../scripts/nix/test-macskk-dictionaries.py} --activation "$activationPath"
+              touch "$out"
+            '';
+        # Runs the rendered pnpm activation step under `bash -eu -o pipefail`
+        # with stub tools: a missing security guard must fail activation, any
+        # other pnpm failure must only warn.
+        pnpm-globals-activation =
+          pkgs.runCommand "pnpm-globals-activation"
+            {
+              nativeBuildInputs = [
+                pkgs.python3
+                pkgs.bash
+                pkgs.coreutils
+                pkgs.jq
+              ];
+              activation = builtins.unsafeDiscardStringContext pnpmActivation;
+              passAsFile = [ "activation" ];
+            }
+            ''
+              python3 ${../../../scripts/nix/test-pnpm-globals-activation.py} \
+                --activation "$activationPath" \
+                --script ${../../../scripts/nix/home-manager-pnpm-globals.sh} \
+                --jq ${pkgs.jq}/bin/jq
               touch "$out"
             '';
       }
