@@ -117,8 +117,8 @@ append_path() {
     find -L "$path" -type f \
       \( -name 'SKILL.md' -o -name '*.md' -o -name '*.yaml' -o -name '*.yml' -o -name '*.sh' -o -name '*.py' -o -name '*.mjs' -o -name '*.sql' \) \
       -print | while IFS= read -r file; do
-      append_scan_file "$file" "$file"
-    done
+        append_scan_file "$file" "$file"
+      done
     return 0
   fi
 
