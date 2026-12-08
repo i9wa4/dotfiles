@@ -32,7 +32,7 @@ set -o posix
 #      per-fragment split below.
 #   2. ALLOW_PATTERNS (allowed-bash-commands.nix): per-fragment regex
 #      allowlist for simple, side-effect-free commands (ls, pwd, git
-#      status, the tmux-a2a-postman entry that supersedes the old
+#      status, the panepals entry that supersedes the old
 #      ALLOW_PREFIX_BYPASS mechanism, etc.).
 #
 # denied-bash-commands.nix's DENY_PATTERNS are NOT a second enforcement
@@ -44,8 +44,8 @@ set -o posix
 # justification; anything else off the allowlist gets a generic
 # not-on-the-allowlist message. Same outcome (denied) either way.
 #
-# Every deny message also appends a hint to request the command through
-# `tmux-a2a-postman execute-heredoc` instead of retrying it directly.
+# Denials of direct message sends retain the direct send route; other denials
+# show how to request the command through `execute-heredoc`.
 #
 # Before any allow path runs, `mask_heredoc_bodies` strips heredoc BODY
 # lines out of the command text (issue #355). Heredoc bodies are literal
@@ -53,7 +53,7 @@ set -o posix
 # earlier #352/#354 fix already exempted the `<<`/`<<-`/`<<<` operator
 # marker itself from `fragment_has_risky_construct`, but left body lines
 # unprotected, so a Markdown-formatted body (backticks, `$(`, bare `<`/`>`)
-# still tripped a false deny before the `tmux-a2a-postman` allow entry was
+# still tripped a false deny before the `panepals` allow entry was
 # ever consulted.
 
 # Fail closed (issue #619). Claude Code and Codex treat a PreToolUse hook that
@@ -119,9 +119,11 @@ fi
 COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 [[ -z $COMMAND ]] && exit 0
 
-EXECUTE_HEREDOC_HINT="If this command should run, request it via 'tmux-a2a-postman execute-heredoc --reason <why> with exact source on quoted heredoc stdin' instead of retrying it directly."
-# Point at the generated allowed-command list (bash-commands-allowed.nix).
-EXECUTE_HEREDOC_HINT="${EXECUTE_HEREDOC_HINT} To see what runs without approval, cat ${SCRIPT_DIR}/allowed-bash-commands.txt"
+EXECUTE_HEREDOC_HINT=$'Run the denied command through Postman. See panepals help execute-heredoc. Choose a delimiter absent as a complete source line.\npanepals execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
+# Point at the generated allowed-command list (bash-commands-allowed.nix). The
+# line goes after the first line: the last line of the hint stays as above.
+EXECUTE_HEREDOC_HINT="${EXECUTE_HEREDOC_HINT%%$'\n'*}"$'\n'"To see what runs without approval, cat ${SCRIPT_DIR}/allowed-bash-commands.txt"$'\n'"${EXECUTE_HEREDOC_HINT#*$'\n'}"
+DIRECT_SEND_HINT="If this direct panepals send-heredoc used an unquoted delimiter, retry only the same intended recipient and body with a quoted, noncolliding delimiter (<<'POSTMAN_BODY'). See panepals help send-heredoc. If it was already quoted and still denied, capture a redacted hook input and denial reason for diagnosis."
 
 trim_bash_fragment() {
   local fragment="$1"
@@ -333,10 +335,24 @@ extract_heredoc_delimiters() {
   local line="$1"
   local char index run j rest word strip_tabs opener quoted
   local single_quoted=0 double_quoted=0 escaped=0
+  local open_constructs="" carried_open=0 ansi_c=0 prev prev_escaped k
   local len=${#line}
+
+  # The second argument carries quote and construct state from earlier lines.
+  IFS=: read -r single_quoted double_quoted open_constructs ansi_c <<<"${2:-0:0::0}"
+  if [ "$single_quoted" -eq 1 ] || [ "$double_quoted" -eq 1 ] || [ -n "$open_constructs" ]; then
+    carried_open=1
+  fi
 
   for ((index = 0; index < len; index++)); do
     char="${line:index:1}"
+
+    if [ "$single_quoted" -eq 0 ] && [ "$double_quoted" -eq 0 ] && [ -z "$open_constructs" ]; then
+      carried_open=0
+    fi
+    if [ "$carried_open" -eq 1 ] && [ "$char" = "<" ] && [ "${line:index+1:1}" = "<" ]; then
+      return 1
+    fi
 
     if [ "$escaped" -eq 1 ]; then
       escaped=0
@@ -358,6 +374,75 @@ extract_heredoc_delimiters() {
       continue
     fi
 
+    if [ "$char" = "#" ]; then
+      prev=""
+      if [ "$index" -gt 0 ]; then
+        prev="${line:index-1:1}"
+      fi
+      prev_escaped=0
+      k=$((index - 2))
+      while [ "$k" -ge 0 ] && [[ ${line:k:1} == \\ ]]; do
+        prev_escaped=$((1 - prev_escaped))
+        k=$((k - 1))
+      done
+      if [ "$prev_escaped" -eq 0 ]; then
+        case "$prev" in
+        "" | " " | $'\t' | ";" | "|" | "&" | "(" | ")") break ;;
+        esac
+      fi
+    fi
+
+    # Track open (( ), $[ ], ${ } and name[ ] constructs; each entry is one letter.
+    if [ "$char" = "(" ] && [ "${line:index+1:1}" = "(" ]; then
+      open_constructs+="p"
+      index=$((index + 1))
+      continue
+    fi
+    if [ "$char" = '$' ]; then
+      case "${line:index+1:1}" in
+      "'")
+        ansi_c=1
+        ;;
+      "[")
+        open_constructs+="b"
+        index=$((index + 1))
+        continue
+        ;;
+      "{")
+        open_constructs+="c"
+        index=$((index + 1))
+        continue
+        ;;
+      esac
+    fi
+    if [ "$char" = "[" ] && [ "$index" -gt 0 ] && [[ ${line:index-1:1} =~ [A-Za-z0-9_] ]]; then
+      open_constructs+="b"
+      continue
+    fi
+    if [ -n "$open_constructs" ]; then
+      case "${open_constructs: -1}" in
+      p)
+        if [ "${line:index:2}" = "))" ]; then
+          open_constructs="${open_constructs%?}"
+          index=$((index + 1))
+          continue
+        fi
+        ;;
+      b)
+        if [ "$char" = "]" ]; then
+          open_constructs="${open_constructs%?}"
+          continue
+        fi
+        ;;
+      c)
+        if [ "$char" = "}" ]; then
+          open_constructs="${open_constructs%?}"
+          continue
+        fi
+        ;;
+      esac
+    fi
+
     if [ "$char" = "<" ] && [ "${line:index+1:1}" = "<" ]; then
       run=2
       j=$((index + 2))
@@ -366,6 +451,9 @@ extract_heredoc_delimiters() {
         j=$((j + 1))
       done
       if [ "$run" -eq 2 ]; then
+        if [ -n "$open_constructs" ] || [ "$ansi_c" -eq 1 ]; then
+          return 1
+        fi
         rest="${line:j}"
         strip_tabs=0
         if [ "${rest:0:1}" = "-" ]; then
@@ -382,29 +470,28 @@ extract_heredoc_delimiters() {
         case "$opener" in
         "'" | '"')
           rest="${rest:1}"
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
           # Only genuinely quoted -- i.e. the SAME quote character closes
-          # the word -- disables expansion. An unmatched opener (malformed,
-          # or not actually a quote at all) must not be trusted as quoted.
-          if [ -n "$word" ] && [ "${rest:0:1}" = "$opener" ]; then
-            quoted=1
-          else
-            quoted=0
+          # the word -- disables expansion. Any other shape is not parsed.
+          if [ -z "$word" ] || [ "${rest:0:1}" != "$opener" ]; then
+            return 1
           fi
+          rest="${rest:1}"
+          quoted=1
           ;;
         '\')
           rest="${rest:1}"
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
           quoted=1
           ;;
         *)
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
@@ -412,13 +499,20 @@ extract_heredoc_delimiters() {
           ;;
         esac
 
-        if [ -n "$word" ]; then
-          printf '%s\t%s\t%s\n' "$word" "$strip_tabs" "$quoted"
+        # Read the delimiter word to its end; return 1 for forms not parsed here.
+        if [ -z "$word" ]; then
+          return 1
         fi
+        case "${rest:0:1}" in
+        "" | " " | $'\t' | ";" | "|" | "&" | ")" | "<" | ">") ;;
+        *) return 1 ;;
+        esac
+        printf '%s\t%s\t%s\n' "$word" "$strip_tabs" "$quoted"
       fi
       index=$((j - 1))
     fi
   done
+  printf '@%s:%s:%s:%s\n' "$single_quoted" "$double_quoted" "$open_constructs" "$ansi_c"
 }
 
 # Mask heredoc BODY lines out of a raw (possibly multi-line) command before
@@ -496,6 +590,7 @@ mask_heredoc_bodies() {
   local strip_tabs=0
   local delimiter=""
   local compare delim_word strip_flag quoted_flag
+  local scan_state="0:0::0"
   local pending="" pending_first=1
   local -a line_delims=()
   local -a fallback_queue=()
@@ -595,12 +690,21 @@ mask_heredoc_bodies() {
       first=0
     else out+=';'"$line"; fi
 
-    line_delims_raw="$(extract_heredoc_delimiters "$line")"
+    line_delims_raw="$(extract_heredoc_delimiters "$line" "$scan_state")" || return 1
+    scan_state="${line_delims_raw##*@}"
+    line_delims_raw="${line_delims_raw%@*}"
+    line_delims_raw="${line_delims_raw%$'\n'}"
     line_delims=()
     if [ -n "$line_delims_raw" ]; then
       while IFS= read -r line_delim_entry; do
         line_delims+=("$line_delim_entry")
       done <<<"$line_delims_raw"
+    fi
+    if [ "${#line_delims[@]}" -ge 1 ]; then
+      case "$scan_state" in
+      0:0::?) ;;
+      *) return 1 ;;
+      esac
     fi
     if [ "${#line_delims[@]}" -ge 2 ]; then
       fallback_queue=("${line_delims[@]}")
@@ -636,7 +740,7 @@ emit_deny_payload() {
   local reason="$2"
 
   jq -n \
-    --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${EXECUTE_HEREDOC_HINT}" \
+    --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${DENIAL_HINT}" \
     '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }' ||
     exit 1
 }
@@ -1529,12 +1633,12 @@ check_bash_fragment_for_allow() {
   fi
 
   if command_is_secret_argument_sensitive "$fragment" && fragment_has_secret_keyword "$fragment"; then
-    emit_deny_payload "$fragment" "secret-shaped path argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a file-reading command (cat/head/tail/wc/sort/uniq/cut). If this path is not actually secret, request it via tmux-a2a-postman execute-heredoc instead of retrying directly."
+    emit_deny_payload "$fragment" "secret-shaped path argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a file-reading command (cat/head/tail/wc/sort/uniq/cut). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
     exit 0
   fi
 
   if git_fragment_reads_secret_path_argument "$fragment"; then
-    emit_deny_payload "$fragment" "secret-shaped path/ref argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a git command that can print file contents from history or diffs (git show <rev>:<path>, git log -p/--patch, git diff). If this path is not actually secret, request it via tmux-a2a-postman execute-heredoc instead of retrying directly."
+    emit_deny_payload "$fragment" "secret-shaped path/ref argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a git command that can print file contents from history or diffs (git show <rev>:<path>, git log -p/--patch, git diff). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
     exit 0
   fi
 
@@ -1746,7 +1850,96 @@ check_bash_command_for_denials() {
 # it.  The original $COMMAND is kept for the final generic deny message so
 # the agent sees exactly what it sent.
 NORMALISED_COMMAND="$(normalise_shell_line_continuations "$COMMAND")"
-MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")"
+DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
+# Skip leading Bash assignments and the supported command/env wrapper forms,
+# then use the executable and subcommand for the diagnostic lane only. The
+# denial checks also inspect supported shell wrappers, so select their hint
+# from the same inner command rather than suggesting execute-heredoc for a
+# direct send.
+HINT_COMMAND="$NORMALISED_COMMAND"
+if inner_script="$(unwrap_shell_wrapper "$HINT_COMMAND")"; then
+  HINT_COMMAND="$inner_script"
+fi
+parse_bash_words_quote_aware "$HINT_COMMAND"
+assignment_word_regex='^[a-zA-Z_][a-zA-Z0-9_]*(\[[^]]+\])?(\+)?='
+word_index=0
+while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+  word_index=$((word_index + 1))
+done
+while :; do
+  case "${PARSED_BASH_WORDS[word_index]:-}" in
+  command)
+    word_index=$((word_index + 1))
+    if [ "${PARSED_BASH_WORDS[word_index]:-}" = -p ]; then
+      word_index=$((word_index + 1))
+    fi
+    if [ "${PARSED_BASH_WORDS[word_index]:-}" = -- ]; then
+      word_index=$((word_index + 1))
+    fi
+    ;;
+  env)
+    word_index=$((word_index + 1))
+    while :; do
+      case "${PARSED_BASH_WORDS[word_index]:-}" in
+      -i | --ignore-environment)
+        word_index=$((word_index + 1))
+        ;;
+      --)
+        word_index=$((word_index + 1))
+        while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+          word_index=$((word_index + 1))
+        done
+        break
+        ;;
+      -u | --unset)
+        word_index=$((word_index + 2))
+        ;;
+      -u?* | --unset=*)
+        word_index=$((word_index + 1))
+        ;;
+      *)
+        if [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; then
+          word_index=$((word_index + 1))
+        else
+          break
+        fi
+        ;;
+      esac
+    done
+    ;;
+  bash | sh | zsh)
+    case "${PARSED_BASH_WORDS[$((word_index + 1))]:-}" in
+    -c | -lc | -cl)
+      inner_script="${PARSED_BASH_WORDS[$((word_index + 2))]:-}"
+      if [ -n "$inner_script" ]; then
+        parse_bash_words_quote_aware "$inner_script"
+        word_index=0
+        while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+          word_index=$((word_index + 1))
+        done
+        continue
+      fi
+      ;;
+    esac
+    break
+    ;;
+  *)
+    break
+    ;;
+  esac
+done
+subcommand_index=$((word_index + 1))
+if [ "${PARSED_BASH_WORDS[subcommand_index]:-}" = send-heredoc ]; then
+  case "${PARSED_BASH_WORDS[word_index]:-}" in
+  panepals | */panepals)
+    DENIAL_HINT="$DIRECT_SEND_HINT"
+    ;;
+  esac
+fi
+MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")" || {
+  emit_deny_payload "$COMMAND" "heredoc form not supported for automatic execution."
+  exit 0
+}
 
 if check_grep_rg_allow "$MASKED_COMMAND"; then
   emit_allow_success
@@ -1763,6 +1956,6 @@ if check_bash_command_for_denials "$MASKED_COMMAND"; then
 fi
 
 jq -n \
-  --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${EXECUTE_HEREDOC_HINT}" \
+  --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${DENIAL_HINT}" \
   '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
 exit 0

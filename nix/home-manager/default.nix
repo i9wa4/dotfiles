@@ -167,30 +167,58 @@ in
   # TPM's XDG default would put plugins inside ~/.config/tmux, which is a
   # symlink to this repository. Bootstrap only TPM here; install the declared
   # tmux-resurrect plugin with TPM's prefix + I after starting tmux.
+  #
+  # This step must never abort activation: the generated activate script runs
+  # under `set -eu` and updates the current-home GC root only after the last
+  # step. Run it in a subshell, warn on every failure and continue. Clone with
+  # the user and system Git config disabled (as setupMacSkkDict does) because
+  # git.nix rewrites https://github.com/ to ssh, which the activation context
+  # cannot use. errexit is off inside the subshell (it is the left side of
+  # `||`), so every future step here must keep an explicit
+  # `|| { warn; exit 0; }` check. The revision is pinned to the v3.1.0 tag
+  # commit of https://github.com/tmux-plugins/tpm (checked with
+  # `git ls-remote` on 2026-12-06); bump it deliberately.
   home.activation.setupTmuxPluginManager = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    plugin_dir="${homeDir}/.local/share/tmux/plugins"
-    tpm_dir="$plugin_dir/tpm"
-    if [ ! -x "$tpm_dir/tpm" ]; then
+    (
+      plugin_dir="${homeDir}/.local/share/tmux/plugins"
+      tpm_dir="$plugin_dir/tpm"
+      tpm_rev=7bdb7ca33c9cc6440a600202b50142f401b6fe21
+      [ -x "$tpm_dir/tpm" ] && exit 0
       if [ -e "$tpm_dir" ]; then
-        echo "TPM checkout exists but is incomplete: $tpm_dir" >&2
-        exit 1
+        echo "warning: TPM checkout exists but tpm is not executable; leaving it for manual repair: $tpm_dir" >&2
+        exit 0
       fi
-      ${pkgs.coreutils}/bin/mkdir -p "$plugin_dir"
-      temp_dir=$(${pkgs.coreutils}/bin/mktemp -d "$plugin_dir/.tpm.XXXXXXXX")
-      if ! ${pkgs.git}/bin/git clone --quiet --depth 1 https://github.com/tmux-plugins/tpm.git "$temp_dir"; then
+      if ! ${pkgs.coreutils}/bin/mkdir -p "$plugin_dir"; then
+        echo "warning: cannot create $plugin_dir; skipping TPM bootstrap" >&2
+        exit 0
+      fi
+      if ! temp_dir=$(${pkgs.coreutils}/bin/mktemp -d "$plugin_dir/.tpm.XXXXXXXX"); then
+        echo "warning: cannot create a temporary TPM directory in $plugin_dir; skipping TPM bootstrap" >&2
+        exit 0
+      fi
+      export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+      unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
+      if ${pkgs.git}/bin/git -C "$temp_dir" init --quiet \
+        && ${pkgs.git}/bin/git -C "$temp_dir" fetch --quiet --depth 1 https://github.com/tmux-plugins/tpm.git "$tpm_rev" \
+        && ${pkgs.git}/bin/git -C "$temp_dir" checkout --quiet --detach FETCH_HEAD \
+        && [ -x "$temp_dir/tpm" ] \
+        && ${pkgs.coreutils}/bin/mv "$temp_dir" "$tpm_dir"; then
+        :
+      else
         ${pkgs.coreutils}/bin/rm -rf "$temp_dir"
-        exit 1
+        echo "warning: TPM bootstrap failed; activation continues. Retry the switch or clone tmux-plugins/tpm into $tpm_dir manually" >&2
       fi
-      ${pkgs.coreutils}/bin/mv "$temp_dir" "$tpm_dir"
-    fi
+    ) || echo "warning: TPM setup failed; activation continues" >&2
   '';
 
   xdg.configFile = {
     # symlink
     "kitty".source = symlink "${dotfilesDir}/config/kitty";
     "nvim".source = symlink "${dotfilesDir}/config/nvim/nvim";
+    # These source links change as soon as the primary checkout changes; see
+    # panepals-cutover.md before merging the renamed tmux/VDE configuration.
     "tmux".source = symlink "${dotfilesDir}/config/tmux";
-    # Postman supplies the standard team; custom postman.md is an explicit user override.
+    # PanePals supplies the standard team; custom panepals.md is an explicit user override.
     "vde".source = symlink "${dotfilesDir}/config/vde";
     "vim".source = symlink "${dotfilesDir}/config/vim";
     # Nix store

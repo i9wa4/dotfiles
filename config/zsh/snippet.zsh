@@ -27,8 +27,8 @@ __snippet_add "(ghq) update" "gup" "ghq list | ghq get --update --parallel && gh
 __snippet_add "(macOS) caffeinate" "caffeinate" "sudo pmset disablesleep" ""
 __snippet_add "(vde-layout) dev" "vd" "vde-layout dev" ""
 __snippet_add "(vde-layout) main" "vm" "vde-layout main" ""
-__snippet_add "(vde-layout) preset-p" "vp" "vde-layout preset-p" ""
-__snippet_add "(vde-layout) preset-w" "vw" "vde-layout preset-w" ""
+__snippet_add "(vde-layout) env-a" "vp" "vde-layout env-a" ""
+__snippet_add "(vde-layout) env-b" "vw" "vde-layout env-b" ""
 
 __snippet_find_index() {
   local keyword="$1"
@@ -77,7 +77,7 @@ __snippet_accept_line() {
 }
 
 __snippet_insert() {
-  local selected index
+  local selected index exit_code
 
   if ! command -v fzf &>/dev/null; then
     zle reset-prompt
@@ -101,8 +101,11 @@ __snippet_insert() {
         --preview='printf "%s\n" {3}' \
         --preview-window='down,3,wrap'
   )" || {
+    # Capture fzf's status first: zle reset-prompt would replace it with its own
+    # (130 = cancelled, 1 = no match, 2 = error), as history-fzf.zsh does.
+    exit_code=$?
     zle reset-prompt
-    return $?
+    return "$exit_code"
   }
 
   index="${selected%%$'\t'*}"
