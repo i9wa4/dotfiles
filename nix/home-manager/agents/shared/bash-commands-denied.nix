@@ -260,6 +260,21 @@ let
 
   # Agent-facing lookup of what the Bash hook allows, sends to the approver
   # or denies with a hint. Rendered from the same entries the hook consumes.
+  # Examples for section 2 of the lookup. A candidate that is also a denied
+  # command (same argv) is dropped, so section 2 cannot offer a command that
+  # section 3 lists as denied.
+  deniedArgvStrings = map (cmd: builtins.concatStringsSep " " cmd.argv) entries;
+  needsApproverExamples = builtins.concatStringsSep ", " (
+    builtins.filter (example: !(builtins.elem example deniedArgvStrings)) [
+      "gh"
+      "git fetch"
+      "git checkout"
+      "git commit"
+      "git push"
+      "nix"
+    ]
+  );
+
   lookupText = ''
     Allowed Bash commands (generated from bash-commands-allowed.nix and bash-commands-denied.nix; do not edit)
 
@@ -268,7 +283,7 @@ let
     ${allowedBash.grepRgSummary}
     Limits for every allowed command: each part of a pipeline must be on this list; no redirection (> >>), no $(...) or backticks, no ; or && chaining onto other commands; cat, head, tail, wc, sort, uniq, cut, git show and grep on secret-looking paths are blocked (for example key, token, secret, credential, password, api_key, private_key, .env, .ssh, .netrc, id_rsa, id_ed25519, .kube/config, /etc/shadow; the hook's own check is the full list). Git commands are allowed in read-only forms only.
 
-    2. Needs the approver: everything not listed above, for example gh, git fetch, git checkout, git commit, git push, nix, test runners, and anything that writes. Run it with: tmux-a2a-postman execute-heredoc --reason <why> on quoted heredoc stdin. Batch related commands into one call.
+    2. Needs the approver: everything not listed above, for example ${needsApproverExamples}, test runners, and anything that writes. Run it with: panepals execute-heredoc --reason <why> on quoted heredoc stdin. Batch related commands into one call.
 
     3. Denied with a specific hint: the hook names the fix in its message; follow it instead of retrying
     ${builtins.concatStringsSep "\n" (
