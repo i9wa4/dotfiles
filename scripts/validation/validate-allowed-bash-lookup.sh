@@ -51,7 +51,9 @@ for phrase in \
   'grep, rg, ripgrep: allowed as a single command' \
   'exactly one &&' \
   'must not contain rm, sudo, curl or wget' \
-  'Limits for every allowed command'; do
+  'Limits for every allowed command' \
+  'Forms listed in section 3 are denied even with approval.' \
+  'no ; or && chaining onto other commands except the grep/rg form above'; do
   grep -Fq -- "$phrase" <<<"$lookup" || fail "the lookup lacks: $phrase"
 done
 
