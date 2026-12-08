@@ -432,11 +432,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796005852,
-        "narHash": "sha256-6R9G3q7lePvsFFvxX70BrWa4WIbi7dR68pVAGUWLBQc=",
+        "lastModified": 1796043377,
+        "narHash": "sha256-Y1ES25sR+/H5wmFKU2RxhKkHPtB6UctkwMcNbGQDnj8=",
         "owner": "i9wa4",
         "repo": "markdown-formatter",
-        "rev": "96a6e1dc3f6f06506d4ca91c642ede6053cc89bd",
+        "rev": "06179b5b6540a0cb42c48666a0ab364a6aaa946f",
         "type": "github"
       },
       "original": {
@@ -570,11 +570,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1795959198,
-        "narHash": "sha256-HunDlGCH5bjca3BHwRWYAEysLtHazGhqteeKXWH04Pk=",
+        "lastModified": 1796020869,
+        "narHash": "sha256-jUnXp3BS27F5TjsJ9xoY1wd+FWLFX8XU2AI+4c2gSBo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d9479961b0aad699cf4ab2f6b5b4d8751dabeaea",
+        "rev": "7687e73ff4391c39d61e37f5628756e47bfb0cdf",
         "type": "github"
       },
       "original": {
@@ -635,17 +635,17 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796684664,
-        "narHash": "sha256-15fSImDH1GyTiZPTiIBeGm/SlMN+ZaCII0lzJDWXVs0=",
+        "lastModified": 1796713134,
+        "narHash": "sha256-WkhkKOIpMxfTUHFSrar39tBlaaQu+2doZ+gCvDOAPZo=",
         "owner": "i9wa4",
-        "repo": "tmux-a2a-postman",
-        "rev": "2272d7b4bfe5faba65f4c229f5f9727dedec7c6c",
+        "repo": "tmux-panepals",
+        "rev": "caded9288c83526f7642d120b4319a64bac4e08e",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.14.0",
-        "repo": "tmux-a2a-postman",
+        "ref": "v0.14.1",
+        "repo": "tmux-panepals",
         "type": "github"
       }
     },
