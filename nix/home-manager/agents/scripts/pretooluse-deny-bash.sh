@@ -44,8 +44,8 @@ set -o posix
 # justification; anything else off the allowlist gets a generic
 # not-on-the-allowlist message. Same outcome (denied) either way.
 #
-# Every deny message also appends a hint to request the command through
-# `panepals execute-heredoc` instead of retrying it directly.
+# Denials of direct message sends retain the direct send route; other denials
+# show how to request the command through `execute-heredoc`.
 #
 # Before any allow path runs, `mask_heredoc_bodies` strips heredoc BODY
 # lines out of the command text (issue #355). Heredoc bodies are literal
@@ -119,7 +119,8 @@ fi
 COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 [[ -z $COMMAND ]] && exit 0
 
-EXECUTE_HEREDOC_HINT="If this command should run, request it via 'panepals execute-heredoc --reason <why> with exact source on quoted heredoc stdin' instead of retrying it directly."
+EXECUTE_HEREDOC_HINT=$'Run the denied command through Postman. See panepals help execute-heredoc. Choose a delimiter absent as a complete source line.\npanepals execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
+DIRECT_SEND_HINT="If this direct panepals send-heredoc used an unquoted delimiter, retry only the same intended recipient and body with a quoted, noncolliding delimiter (<<'POSTMAN_BODY'). See panepals help send-heredoc. If it was already quoted and still denied, capture a redacted hook input and denial reason for diagnosis."
 
 trim_bash_fragment() {
   local fragment="$1"
@@ -380,7 +381,7 @@ extract_heredoc_delimiters() {
         case "$opener" in
         "'" | '"')
           rest="${rest:1}"
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
@@ -395,14 +396,14 @@ extract_heredoc_delimiters() {
           ;;
         '\')
           rest="${rest:1}"
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
           quoted=1
           ;;
         *)
-          while [[ ${rest:0:1} =~ [A-Za-z0-9_] ]]; do
+          while [[ ${rest:0:1} =~ [A-Za-z0-9_.-] ]]; do
             word+="${rest:0:1}"
             rest="${rest:1}"
           done
@@ -634,7 +635,7 @@ emit_deny_payload() {
   local reason="$2"
 
   jq -n \
-    --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${EXECUTE_HEREDOC_HINT}" \
+    --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${DENIAL_HINT}" \
     '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }' ||
     exit 1
 }
@@ -1744,6 +1745,92 @@ check_bash_command_for_denials() {
 # it.  The original $COMMAND is kept for the final generic deny message so
 # the agent sees exactly what it sent.
 NORMALISED_COMMAND="$(normalise_shell_line_continuations "$COMMAND")"
+DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
+# Skip leading Bash assignments and the supported command/env wrapper forms,
+# then use the executable and subcommand for the diagnostic lane only. The
+# denial checks also inspect supported shell wrappers, so select their hint
+# from the same inner command rather than suggesting execute-heredoc for a
+# direct send.
+HINT_COMMAND="$NORMALISED_COMMAND"
+if inner_script="$(unwrap_shell_wrapper "$HINT_COMMAND")"; then
+  HINT_COMMAND="$inner_script"
+fi
+parse_bash_words_quote_aware "$HINT_COMMAND"
+assignment_word_regex='^[a-zA-Z_][a-zA-Z0-9_]*(\[[^]]+\])?(\+)?='
+word_index=0
+while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+  word_index=$((word_index + 1))
+done
+while :; do
+  case "${PARSED_BASH_WORDS[word_index]:-}" in
+  command)
+    word_index=$((word_index + 1))
+    if [ "${PARSED_BASH_WORDS[word_index]:-}" = -p ]; then
+      word_index=$((word_index + 1))
+    fi
+    if [ "${PARSED_BASH_WORDS[word_index]:-}" = -- ]; then
+      word_index=$((word_index + 1))
+    fi
+    ;;
+  env)
+    word_index=$((word_index + 1))
+    while :; do
+      case "${PARSED_BASH_WORDS[word_index]:-}" in
+      -i | --ignore-environment)
+        word_index=$((word_index + 1))
+        ;;
+      --)
+        word_index=$((word_index + 1))
+        while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+          word_index=$((word_index + 1))
+        done
+        break
+        ;;
+      -u | --unset)
+        word_index=$((word_index + 2))
+        ;;
+      -u?* | --unset=*)
+        word_index=$((word_index + 1))
+        ;;
+      *)
+        if [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; then
+          word_index=$((word_index + 1))
+        else
+          break
+        fi
+        ;;
+      esac
+    done
+    ;;
+  bash | sh | zsh)
+    case "${PARSED_BASH_WORDS[$((word_index + 1))]:-}" in
+    -c | -lc | -cl)
+      inner_script="${PARSED_BASH_WORDS[$((word_index + 2))]:-}"
+      if [ -n "$inner_script" ]; then
+        parse_bash_words_quote_aware "$inner_script"
+        word_index=0
+        while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
+          word_index=$((word_index + 1))
+        done
+        continue
+      fi
+      ;;
+    esac
+    break
+    ;;
+  *)
+    break
+    ;;
+  esac
+done
+subcommand_index=$((word_index + 1))
+if [ "${PARSED_BASH_WORDS[subcommand_index]:-}" = send-heredoc ]; then
+  case "${PARSED_BASH_WORDS[word_index]:-}" in
+  panepals | */panepals)
+    DENIAL_HINT="$DIRECT_SEND_HINT"
+    ;;
+  esac
+fi
 MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")"
 
 if check_grep_rg_allow "$MASKED_COMMAND"; then
@@ -1761,6 +1848,6 @@ if check_bash_command_for_denials "$MASKED_COMMAND"; then
 fi
 
 jq -n \
-  --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${EXECUTE_HEREDOC_HINT}" \
+  --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${DENIAL_HINT}" \
   '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }'
 exit 0
