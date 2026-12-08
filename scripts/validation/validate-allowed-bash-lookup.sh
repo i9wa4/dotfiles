@@ -122,6 +122,23 @@ round_trip=$(bash -c "V=$escaped; printf '%s' \"\$V\"") || fail "the escaped val
 [[ ! -e $marker_dir/should-not-exist ]] || fail "sourcing the escaped value ran a command"
 rm -rf "$marker_dir"
 
+# A deny regex that holds a single quote survives the same escaping as one
+# array element, and the generated deny arrays stay the same length.
+regex_literal="^it's([[:space:]]|\$)"
+escaped_regex=$(REGEX_VALUE="$regex_literal" rendered escaped-regex --impure --raw --expr "
+    let
+      flake = builtins.getFlake \"$repo_root\";
+      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
+    in
+    pkgs.lib.escapeShellArg (builtins.getEnv \"REGEX_VALUE\")
+  ") || fail "the regex escape path does not render"
+regex_round=$(bash -c "A=($escaped_regex); printf '%s' \"\${A[0]}\"") || fail "the escaped regex does not source"
+[[ $regex_round == "$regex_literal" ]] || fail "the escaped regex did not round-trip literally"
+deny_lengths=$(bash -c 'source /dev/stdin; printf "%s %s" "${#DENY_PATTERNS[@]}" "${#DENY_JUSTIFICATIONS[@]}"' <<<"$patterns") ||
+  fail "the deny arrays do not source"
+[[ ${deny_lengths% *} == "${deny_lengths#* }" && ${deny_lengths% *} -gt 0 ]] ||
+  fail "DENY_PATTERNS and DENY_JUSTIFICATIONS differ in length ($deny_lengths)"
+
 entries_json=$(
   rendered entries --impure --json --expr "
     let

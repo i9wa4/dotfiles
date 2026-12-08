@@ -3,8 +3,8 @@
 # - validate-pretooluse-deny-bash.sh needs only bash, jq and git.
 # - validate-allowed-bash-lookup.sh normally calls `nix eval`, which cannot run
 #   inside a check sandbox. Here Nix renders the values it needs (the lookup
-#   file, the patterns file, the summary line, the entry list and an escaped
-#   hostile value) and passes them in through RENDERED_DIR.
+#   file, the patterns file, the summary line, the entry list and escaped
+#   hostile values) and passes them in through RENDERED_DIR.
 { lib, ... }:
 {
   perSystem =
@@ -36,6 +36,10 @@
         {
           name = "escaped-hostile";
           path = pkgs.writeText "escaped-hostile" (lib.escapeShellArg hostile);
+        }
+        {
+          name = "escaped-regex";
+          path = pkgs.writeText "escaped-regex" (lib.escapeShellArg "^it's([[:space:]]|$)");
         }
       ];
     in

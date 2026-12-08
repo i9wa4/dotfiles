@@ -317,7 +317,9 @@ in
       ${allowedBash.allowPatternsFragment}
       ALLOWED_SUMMARY=${pkgs.lib.escapeShellArg allowedBash.denialSummaryLine}
       DENY_PATTERNS=(
-      ${builtins.concatStringsSep "\n" (map (cmd: "  '${mkHookRegex cmd}'") entries)}
+      ${builtins.concatStringsSep "\n" (
+        map (cmd: "  ${pkgs.lib.escapeShellArg (mkHookRegex cmd)}") entries
+      )}
       )
       DENY_JUSTIFICATIONS=(
       ${builtins.concatStringsSep "\n" (
