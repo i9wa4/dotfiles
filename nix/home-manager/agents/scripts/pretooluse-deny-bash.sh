@@ -1738,12 +1738,12 @@ check_bash_fragment_for_allow() {
   fi
 
   if command_is_secret_argument_sensitive "$fragment" && fragment_has_secret_keyword "$fragment"; then
-    emit_deny_payload "$fragment" "secret-shaped path argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a file-reading command (cat/head/tail/wc/sort/uniq/cut). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
+    emit_deny_payload "$fragment" "secret-looking path argument to a file-reading command. If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
     exit 0
   fi
 
   if git_fragment_reads_secret_path_argument "$fragment"; then
-    emit_deny_payload "$fragment" "secret-shaped path/ref argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a git command that can print file contents from history or diffs (git show <rev>:<path>, git log -p/--patch, git diff). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
+    emit_deny_payload "$fragment" "secret-looking path/ref argument to a git command that can print file contents from history or diffs (git show <rev>:<path>, git log -p/--patch, git diff). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
     exit 0
   fi
 
