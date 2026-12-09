@@ -46,7 +46,7 @@ jobs:
       - name: Cache Nix store
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          primary-key: nix-gc6g-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}
+          primary-key: nix-gc6g-daemon-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}
           gc-max-store-size-linux: 6G
 
       - name: Verify GitHub Actions lockfile provenance
