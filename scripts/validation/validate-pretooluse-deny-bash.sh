@@ -62,7 +62,7 @@ run_hook() {
   local payload
 
   payload="$(hook_input "$command")"
-  "$hook" <<<"$payload"
+  "$BASH" "$hook" <<<"$payload"
 }
 
 assert_denied() {
