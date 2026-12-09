@@ -221,6 +221,19 @@ join_ere() {
   printf '%s' "$out"
 }
 
+# join_plain SEPARATOR ITEM...: items joined by SEPARATOR, unescaped (message text only).
+join_plain() {
+  local separator="$1"
+  local out=""
+  local item
+  shift
+  for item in "$@"; do
+    [[ -n $out ]] && out+="$separator"
+    out+="$item"
+  done
+  printf '%s' "$out"
+}
+
 # The word-based secret regex, assembled once from the lists. The `.env`
 # path-segment rule is fixed here because of its own suffix rule.
 SECRET_KEYWORD_REGEX='(^|[^[:alnum:]_])('"$(join_ere '|' 's?' "${SECRET_WORDS[@]}")"')([^[:alnum:]_]|$)'
@@ -228,6 +241,19 @@ SECRET_KEYWORD_REGEX+='|(^|[^[:alnum:]_])('"$(join_ere '|' '' "${SECRET_COMPOUND
 SECRET_KEYWORD_REGEX+='|(^|[[:space:]/:])\.env([[:space:]/:]|$|\.[^[:space:]/:]*)'
 SECRET_KEYWORD_REGEX+='|(^|[[:space:]/:])('"$(join_ere '|' '' "${SECRET_SEGMENT_NAMES[@]}")"')([[:space:]/:]|$)'
 SECRET_KEYWORD_REGEX+='|(^|[[:space:]:])('"$(join_ere '|' '' "${SECRET_ABSOLUTE_PATHS[@]}")"')([[:space:]:]|$)'
+
+# Deny-message text for the secret screens, from the same lists as the regex.
+SECRET_SHAPE_TEXT="$(
+  join_plain ', ' "${SECRET_WORDS[@]}"
+  printf ', '
+  join_plain ', ' "${SECRET_COMPOUNDS[@]}"
+  printf ', '
+  join_plain ', ' "${SECRET_SEGMENT_NAMES[@]}"
+  printf ', '
+  join_plain ', ' "${SECRET_ABSOLUTE_PATHS[@]}"
+  printf ', .env'
+)"
+SECRET_READER_TEXT="$(join_plain ', ' "${SECRET_ARGUMENT_SENSITIVE_COMMANDS[@]}")"
 
 # No `|| true`: if jq is installed but broken, or stdin is not valid JSON, jq
 # exits non-zero, errexit fires and the EXIT guard denies. Only a successful jq
@@ -1738,12 +1764,12 @@ check_bash_fragment_for_allow() {
   fi
 
   if command_is_secret_argument_sensitive "$fragment" && fragment_has_secret_keyword "$fragment"; then
-    emit_deny_payload "$fragment" "secret-shaped path argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a file-reading command (cat/head/tail/wc/sort/uniq/cut). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
+    emit_deny_payload "$fragment" "secret-shaped path argument (${SECRET_SHAPE_TEXT}) to a file-reading command (${SECRET_READER_TEXT}). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
     exit 0
   fi
 
   if git_fragment_reads_secret_path_argument "$fragment"; then
-    emit_deny_payload "$fragment" "secret-shaped path/ref argument (key/token/secret(s)/credential(s)/password/.env/.ssh) to a git command that can print file contents from history or diffs (git show <rev>:<path>, git log -p/--patch, git diff). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
+    emit_deny_payload "$fragment" "secret-shaped path/ref argument (${SECRET_SHAPE_TEXT}) to a git command that can print file contents from history or diffs (git show <rev>:<path>, git log -p/--patch, git diff). If this path is not actually secret, request it via panepals execute-heredoc instead of retrying directly."
     exit 0
   fi
 

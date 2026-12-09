@@ -497,7 +497,7 @@ in
     let
       s = allowParams.secret;
     in
-    "cat, head, tail, wc, sort, uniq, cut, git show and grep on secret-looking paths are blocked. Blocked words (a trailing s also counts): ${showList s.words}. Blocked names: ${showList s.compounds}, ${showList s.segmentNames}, ${showList s.absolutePaths}, and .env files (.envrc and .env.example are not blocked).";
+    "${showList s.sensitiveCommands} and git show on secret-looking paths are blocked. Blocked words (a trailing s also counts): ${showList s.words}. Blocked names: ${showList s.compounds}, ${showList s.segmentNames}, ${showList s.absolutePaths}, and .env files (.envrc and .env.example are not blocked).";
 
   # Allowed git forms, from the same lists.
   gitLimitsText =
