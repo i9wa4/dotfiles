@@ -79,9 +79,8 @@ params_json=$(
   "
 ) || fail "the allow parameters do not render"
 shown_items=$(jq -r '
-  [ .grepRg.commandWords, .grepRg.rejectedSubstrings, .grepRg.secretSubstrings,
+  [ .grepRg.commandWords, .grepRg.rejectedSubstrings,
     (.grepRg.rejectedWords | map(gsub(" "; ""))),
-    .secret.words, .secret.compounds, .secret.segmentNames, .secret.absolutePaths,
     .git.globalFlags, .git.subcommands, .git.branchListOptions, .git.unsafePathChars ]
   | add | map(select(. != "\n" and . != "\r")) | unique[]
 ' <<<"$params_json")

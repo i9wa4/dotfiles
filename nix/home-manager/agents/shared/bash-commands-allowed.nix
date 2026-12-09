@@ -489,15 +489,12 @@ in
       untrailing = map (s: builtins.replaceStrings [ " " ] [ "" ] s) p.rejectedWords;
     in
     ''
-      - ${words}: allowed as a single command, or as `cd <path> && ${builtins.head p.commandWords} ...` (exactly one &&). Rejected anywhere in the command: ${showList p.rejectedSubstrings}, and any & other than that one &&. Also rejected when the command contains any of these (any letter case): ${showList p.secretSubstrings}. The ${builtins.head p.commandWords} part itself must not contain ${showList untrailing}.
+      - ${words}: allowed as a single command, or as `cd <path> && ${builtins.head p.commandWords} ...` (exactly one &&). Rejected anywhere in the command: ${showList p.rejectedSubstrings}, and any & other than that one &&. Also rejected when it looks like it reads secrets. The ${builtins.head p.commandWords} part itself must not contain ${showList untrailing}.
     '';
 
-  # The secret-path limits sentence of the lookup, from the same lists.
-  secretLimitsText =
-    let
-      s = allowParams.secret;
-    in
-    "${showList s.sensitiveCommands} and git show on secret-looking paths are blocked. Blocked words (a trailing s also counts): ${showList s.words}. Blocked names: ${showList s.compounds}, ${showList s.segmentNames}, ${showList s.absolutePaths}, and .env files (.envrc and .env.example are not blocked).";
+  # The secret-path limits sentence of the lookup. Generic on purpose: the
+  # blocked words and names are not listed.
+  secretLimitsText = "Secret-looking paths are blocked for the commands above and for git show, log and diff.";
 
   # Allowed git forms, from the same lists.
   gitLimitsText =
