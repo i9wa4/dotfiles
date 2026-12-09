@@ -211,6 +211,243 @@ let
         prefix + builtins.concatStringsSep ".*" cmd.argv + tail
     );
 
+  # Parameters of the two procedural allow checks in pretooluse-deny-bash.sh
+  # (check_grep_rg_allow and git_fragment_is_safe_allow). They are data only:
+  # the hook reads them as bash arrays from the generated patterns file, and
+  # the lookup text below is rendered from the same lists. The control flow
+  # (for example the single `cd <path> && ...` form) stays in the script.
+  # Changing a list changes what the hook allows or denies; review it as such.
+  allowParams = {
+    grepRg = {
+      # Command words the grep/rg check accepts (bare or followed by a space).
+      commandWords = [
+        "grep"
+        "rg"
+        "ripgrep"
+      ];
+      # A command containing any of these anywhere is rejected outright
+      # (the last two are a newline and a carriage return).
+      rejectedSubstrings = [
+        ";"
+        "|"
+        "`"
+        "$("
+        "<("
+        ">("
+        "<"
+        ">"
+        "\n"
+        "\r"
+      ];
+      # Bare, case-insensitive substrings that look like secrets. Kept apart
+      # from secret.words below on purpose: this list is substring-based, that
+      # one is word-based, and merging them would change decisions.
+      secretSubstrings = [
+        "key"
+        "token"
+        "secret"
+        ".env"
+        ".ssh"
+        "credential"
+        "password"
+      ];
+      # The command part must not contain these (note the trailing space).
+      rejectedWords = [
+        "rm "
+        "sudo "
+        "curl "
+        "wget "
+      ];
+    };
+    # File names removed from the text before any secret check runs: they are
+    # configuration or templates, not secret stores.
+    harmlessNames = [
+      ".envrc"
+      ".env.example"
+    ];
+    secret = {
+      # Whole words (a trailing "s" is accepted by the hook).
+      words = [
+        "key"
+        "token"
+        "secret"
+        "credential"
+        "password"
+      ];
+      compounds = [
+        "api_key"
+        "secret_key"
+        "private_key"
+        "access_token"
+      ];
+      # Path segments or file names, bounded by space, "/" or ":".
+      segmentNames = [
+        ".ssh"
+        "id_rsa"
+        "id_ed25519"
+        ".netrc"
+        ".pgpass"
+        ".npmrc"
+        "server.pem"
+        ".kube/config"
+      ];
+      # Absolute paths, bounded by space or ":".
+      absolutePaths = [ "/etc/shadow" ];
+      # Commands whose path arguments get the word-based secret check.
+      sensitiveCommands = [
+        "cat"
+        "head"
+        "tail"
+        "wc"
+        "sort"
+        "uniq"
+        "cut"
+        "grep"
+        "rg"
+        "ripgrep"
+      ];
+    };
+    git = {
+      subcommands = [
+        "status"
+        "show"
+        "log"
+        "diff"
+      ];
+      # `git branch` is allowed bare, or with exactly this one argument.
+      branchListOptions = [ "--list" ];
+      # Global options skipped without a value.
+      globalFlags = [
+        "--no-pager"
+        "--paginate"
+        "-p"
+        "--no-replace-objects"
+        "--no-optional-locks"
+        "--bare"
+      ];
+      # Global options that take the next word as a value.
+      globalValueOptions = [
+        "-C"
+        "-c"
+        "--git-dir"
+        "--work-tree"
+        "--namespace"
+        "--config-env"
+        "--exec-path"
+      ];
+      # Global options accepted in the joined `--name=value` form.
+      globalJoinedOptions = [
+        "--git-dir"
+        "--work-tree"
+        "--namespace"
+        "--config-env"
+        "--exec-path"
+      ];
+      # Options that turn on patch output (exact match, then prefix match).
+      patchOptions = [
+        "-p"
+        "-u"
+        "-U"
+        "--patch"
+        "--unified"
+      ];
+      patchOptionPrefixes = [
+        "-U"
+        "--patch="
+        "--patch-with-"
+        "--unified="
+      ];
+      showMetadataOptions = [
+        "--no-patch"
+        "-s"
+        "--stat"
+        "--shortstat"
+        "--numstat"
+        "--name-only"
+        "--name-status"
+        "--summary"
+        "--raw"
+      ];
+      diffMetadataOptions = [
+        "--name-only"
+        "--name-status"
+        "--stat"
+        "--shortstat"
+        "--numstat"
+        "--summary"
+        "--raw"
+        "--quiet"
+      ];
+      # Pathspec magic that still means a literal path.
+      literalPathspecMagic = [
+        "literal"
+        "top,literal"
+        "literal,top"
+      ];
+      # A path argument containing any of these is treated as a pattern.
+      unsafePathChars = [
+        "*"
+        "?"
+        "["
+        "]"
+        "{"
+        "}"
+      ];
+    };
+  };
+
+  # Bash array lines for the parameters above. `escape` is
+  # lib.escapeShellArg, passed in by the caller (this file takes no lib).
+  mkParamsFragment =
+    escape:
+    let
+      arr = name: list: "${name}=(\n${builtins.concatStringsSep "\n" (map (s: "  ${escape s}") list)}\n)";
+      p = allowParams;
+    in
+    builtins.concatStringsSep "\n" [
+      (arr "GREP_RG_COMMAND_WORDS" p.grepRg.commandWords)
+      (arr "GREP_RG_REJECTED_SUBSTRINGS" p.grepRg.rejectedSubstrings)
+      (arr "GREP_RG_SECRET_SUBSTRINGS" p.grepRg.secretSubstrings)
+      (arr "GREP_RG_REJECTED_WORDS" p.grepRg.rejectedWords)
+      (arr "HARMLESS_NAMES" p.harmlessNames)
+      (arr "SECRET_WORDS" p.secret.words)
+      (arr "SECRET_COMPOUNDS" p.secret.compounds)
+      (arr "SECRET_SEGMENT_NAMES" p.secret.segmentNames)
+      (arr "SECRET_ABSOLUTE_PATHS" p.secret.absolutePaths)
+      (arr "SECRET_ARGUMENT_SENSITIVE_COMMANDS" p.secret.sensitiveCommands)
+      (arr "GIT_SUBCOMMANDS" p.git.subcommands)
+      (arr "GIT_BRANCH_LIST_OPTIONS" p.git.branchListOptions)
+      (arr "GIT_GLOBAL_FLAGS" p.git.globalFlags)
+      (arr "GIT_GLOBAL_VALUE_OPTIONS" p.git.globalValueOptions)
+      (arr "GIT_GLOBAL_JOINED_OPTIONS" p.git.globalJoinedOptions)
+      (arr "GIT_PATCH_OPTIONS" p.git.patchOptions)
+      (arr "GIT_PATCH_OPTION_PREFIXES" p.git.patchOptionPrefixes)
+      (arr "GIT_SHOW_METADATA_OPTIONS" p.git.showMetadataOptions)
+      (arr "GIT_DIFF_METADATA_OPTIONS" p.git.diffMetadataOptions)
+      (arr "GIT_LITERAL_PATHSPEC_MAGIC" p.git.literalPathspecMagic)
+      (arr "GIT_UNSAFE_PATH_CHARS" p.git.unsafePathChars)
+    ]
+    + "\n";
+
+  # Human-readable form of a list for the lookup text: control characters
+  # are shown as words, everything else as it is.
+  showItem =
+    s:
+    if s == "\n" then
+      "newline"
+    else if s == "\r" then
+      "carriage return"
+    else
+      s;
+  showList = list: builtins.concatStringsSep ", " (map showItem list);
+
+  # ALLOW_PATTERNS array text for a list of entries; see mkAllowPatternsFragment.
+  mkAllowPatternsFragmentFor = escape: list: ''
+    ALLOW_PATTERNS=(
+    ${builtins.concatStringsSep "\n" (map (cmd: "  ${escape (mkHookRegex cmd)}") list)}
+    )
+  '';
+
   # Short reason for the agent-facing lookup: the first sentence of the
   # review note, so the list cannot drift from the entries above.
   shortReason =
@@ -240,14 +477,34 @@ in
     )
   ) (builtins.filter (cmd: cmd.lookupLine or true) entries);
 
-  # Two manual links remain, both in pretooluse-deny-bash.sh: grep/rg are
-  # allowed by check_grep_rg_allow (their entries above are data only), and
-  # the git entries marked procedural above are admitted by
-  # git_fragment_is_safe_allow.
-  # Keep this summary and the "read-only forms only" wording in step with them.
-  grepRgSummary = ''
-    - grep, rg, ripgrep: allowed as a single command, or as `cd <path> && grep ...` (exactly one &&). Rejected: ; | & < > backticks, $( ), <( ), >( ), newlines, and paths or patterns that look like secrets (for example key, token, secret, credential, password, .env, .ssh). The grep/rg part itself must not contain rm, sudo, curl or wget.
-  '';
+  inherit allowParams mkParamsFragment;
+
+  # Lists shown in the lookup, rendered from allowParams above so the text
+  # and the hook cannot drift apart. Only the sentence structure is typed here;
+  # it must stay in step with check_grep_rg_allow's control flow.
+  grepRgSummary =
+    let
+      p = allowParams.grepRg;
+      words = showList p.commandWords;
+      untrailing = map (s: builtins.replaceStrings [ " " ] [ "" ] s) p.rejectedWords;
+    in
+    ''
+      - ${words}: allowed as a single command, or as `cd <path> && ${builtins.head p.commandWords} ...` (exactly one &&). Rejected anywhere in the command: ${showList p.rejectedSubstrings}, and any & other than that one &&. Also rejected when the command contains any of these (any letter case): ${showList p.secretSubstrings}. The ${builtins.head p.commandWords} part itself must not contain ${showList untrailing}.
+    '';
+
+  # The secret-path limits sentence of the lookup, from the same lists.
+  secretLimitsText =
+    let
+      s = allowParams.secret;
+    in
+    "cat, head, tail, wc, sort, uniq, cut, git show and grep on secret-looking paths are blocked. Blocked words (a trailing s also counts): ${showList s.words}. Blocked names: ${showList s.compounds}, ${showList s.segmentNames}, ${showList s.absolutePaths}, and .env files (.envrc and .env.example are not blocked).";
+
+  # Allowed git forms, from the same lists.
+  gitLimitsText =
+    let
+      g = allowParams.git;
+    in
+    "Git is allowed only as: git [${showList g.globalFlags}] ${showList g.subcommands}, or git branch / git branch ${showList g.branchListOptions}. Paths that look like secrets or patterns (${showList g.unsafePathChars}) are blocked in git show, log and diff.";
 
   # One compact line for the hook's denial message. Every name comes from the
   # entries above: plain commands by name, the git entries folded into one
@@ -269,9 +526,10 @@ in
   # file as bash-commands-denied.nix's DENY_PATTERNS by the caller (see
   # claude/default.nix and codex/default.nix), so the shared hook script
   # sources one file with both ALLOW_PATTERNS and DENY_PATTERNS defined.
-  allowPatternsFragment = ''
-    ALLOW_PATTERNS=(
-    ${builtins.concatStringsSep "\n" (map (cmd: "  '${mkHookRegex cmd}'") entries)}
-    )
-  '';
+  # `escape` is lib.escapeShellArg, passed in by the caller (this file takes no
+  # lib). A regex that holds a single quote stays one literal array element.
+  # mkAllowPatternsFragmentFor takes the entries as an argument so a check can
+  # render a hostile entry; mkAllowPatternsFragment uses the real ones.
+  inherit mkAllowPatternsFragmentFor;
+  mkAllowPatternsFragment = escape: mkAllowPatternsFragmentFor escape entries;
 }

@@ -113,6 +113,122 @@ if ! declare -p ALLOW_PATTERNS DENY_PATTERNS >/dev/null 2>&1; then
   deny_patterns_unavailable
 fi
 
+# The parameters of the grep/rg and git allow checks come from the same file.
+# An unset or empty list would make a check accept or reject everything, so a
+# missing list is treated like a missing patterns file: deny.
+for param_array in \
+  GREP_RG_COMMAND_WORDS GREP_RG_REJECTED_SUBSTRINGS GREP_RG_SECRET_SUBSTRINGS \
+  GREP_RG_REJECTED_WORDS HARMLESS_NAMES SECRET_WORDS SECRET_COMPOUNDS \
+  SECRET_SEGMENT_NAMES SECRET_ABSOLUTE_PATHS SECRET_ARGUMENT_SENSITIVE_COMMANDS \
+  GIT_SUBCOMMANDS GIT_BRANCH_LIST_OPTIONS GIT_GLOBAL_FLAGS GIT_GLOBAL_VALUE_OPTIONS \
+  GIT_GLOBAL_JOINED_OPTIONS GIT_PATCH_OPTIONS GIT_PATCH_OPTION_PREFIXES \
+  GIT_SHOW_METADATA_OPTIONS GIT_DIFF_METADATA_OPTIONS GIT_LITERAL_PATHSPEC_MAGIC \
+  GIT_UNSAFE_PATH_CHARS; do
+  # `declare -p` prints `declare -a NAME=(...)`; an empty array ends in `=()`
+  # (bash 3.2 prints `='()'`). No eval: the names above are fixed.
+  if ! param_decl=$(declare -p "$param_array" 2>/dev/null) ||
+    [[ $param_decl != 'declare -a '* ]] ||
+    [[ $param_decl == *'=()' || $param_decl == *"='()'" ]]; then
+    deny_patterns_unavailable
+  fi
+done
+
+# Small list helpers. All comparisons are literal: the quoted expansion keeps
+# glob characters in a list entry from acting as a pattern.
+# in_list WORD ITEM...: WORD equals one of the items.
+# shellcheck disable=SC2329 # invoked indirectly through the allow checks below
+in_list() {
+  local needle="$1"
+  local item
+  shift
+  for item in "$@"; do
+    [[ $needle == "$item" ]] && return 0
+  done
+  return 1
+}
+# has_prefix_in WORD ITEM...: WORD starts with one of the items.
+# shellcheck disable=SC2329 # invoked indirectly through the allow checks below
+has_prefix_in() {
+  local needle="$1"
+  local item
+  shift
+  for item in "$@"; do
+    [[ $needle == "$item"* ]] && return 0
+  done
+  return 1
+}
+# contains_any TEXT ITEM...: TEXT contains one of the items.
+contains_any() {
+  local text="$1"
+  local item
+  shift
+  for item in "$@"; do
+    [[ $text == *"$item"* ]] && return 0
+  done
+  return 1
+}
+# joined_option_matches WORD: WORD is a listed global git option in the joined
+# `--name=value` form.
+# shellcheck disable=SC2329 # invoked indirectly through parse_git_effective_argv
+joined_option_matches() {
+  local word="$1"
+  local item
+  for item in "${GIT_GLOBAL_JOINED_OPTIONS[@]}"; do
+    [[ $word == "$item="* ]] && return 0
+  done
+  return 1
+}
+# strip_all TEXT ITEM...: TEXT with every occurrence of each item removed, in order.
+strip_all() {
+  local text="$1"
+  local item
+  shift
+  for item in "$@"; do
+    text="${text//"$item"/}"
+  done
+  printf '%s' "$text"
+}
+# ere_escape TEXT: TEXT with extended-regex metacharacters escaped.
+ere_escape() {
+  local text="$1"
+  local out=""
+  local char
+  local index
+  for ((index = 0; index < ${#text}; index++)); do
+    char="${text:index:1}"
+    case "$char" in
+    '.' | '[' | ']' | '(' | ')' | '*' | '+' | '?' | '{' | '}' | '|' | '^' | '$' | \\)
+      out+="\\$char"
+      ;;
+    *)
+      out+="$char"
+      ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+# join_ere SEPARATOR SUFFIX ITEM...: escaped items, each followed by SUFFIX, joined by SEPARATOR.
+join_ere() {
+  local separator="$1"
+  local suffix="$2"
+  local out=""
+  local item
+  shift 2
+  for item in "$@"; do
+    [[ -n $out ]] && out+="$separator"
+    out+="$(ere_escape "$item")${suffix}"
+  done
+  printf '%s' "$out"
+}
+
+# The word-based secret regex, assembled once from the lists. The `.env`
+# path-segment rule is fixed here because of its own suffix rule.
+SECRET_KEYWORD_REGEX='(^|[^[:alnum:]_])('"$(join_ere '|' 's?' "${SECRET_WORDS[@]}")"')([^[:alnum:]_]|$)'
+SECRET_KEYWORD_REGEX+='|(^|[^[:alnum:]_])('"$(join_ere '|' '' "${SECRET_COMPOUNDS[@]}")"')([^[:alnum:]_]|$)'
+SECRET_KEYWORD_REGEX+='|(^|[[:space:]/:])\.env([[:space:]/:]|$|\.[^[:space:]/:]*)'
+SECRET_KEYWORD_REGEX+='|(^|[[:space:]/:])('"$(join_ere '|' '' "${SECRET_SEGMENT_NAMES[@]}")"')([[:space:]/:]|$)'
+SECRET_KEYWORD_REGEX+='|(^|[[:space:]:])('"$(join_ere '|' '' "${SECRET_ABSOLUTE_PATHS[@]}")"')([[:space:]:]|$)'
+
 # No `|| true`: if jq is installed but broken, or stdin is not valid JSON, jq
 # exits non-zero, errexit fires and the EXIT guard denies. Only a successful jq
 # with no command (empty tool input) still exits 0.
@@ -770,12 +886,9 @@ check_grep_rg_allow() {
   local rest
   local lc
 
-  # shellcheck disable=SC2016 # case pattern, not variable expansion
-  case "$c" in
-  *';'* | *'|'* | *'`'* | *'$('* | *'<('* | *'>('* | *'<'* | *'>'* | *$'\n'* | *$'\r'*)
+  if contains_any "$c" "${GREP_RG_REJECTED_SUBSTRINGS[@]}"; then
     return 1
-    ;;
-  esac
+  fi
 
   tmp="${c//&&/}"
   case "$tmp" in
@@ -793,30 +906,36 @@ check_grep_rg_allow() {
     return 1
   fi
 
-  case "$rest" in
-  grep\ * | grep | rg\ * | rg | ripgrep\ * | ripgrep) : ;;
-  *) return 1 ;;
-  esac
+  local command_word
+  local command_accepted=1
+  for command_word in "${GREP_RG_COMMAND_WORDS[@]}"; do
+    if [[ $rest == "$command_word" || $rest == "$command_word "* ]]; then
+      command_accepted=0
+      break
+    fi
+  done
+  if [ "$command_accepted" -ne 0 ]; then
+    return 1
+  fi
 
   # Use the same quote-aware shell-word boundary as the general file-reader
   # screen.  In particular, do not remove backslashes blindly: a backslash
   # inside double quotes is literal unless it quotes one of Bash's special
   # characters.  Safe filename exceptions are applied by that boundary too.
   lc="$(normalise_shell_words "$c" | tr '[:upper:]' '[:lower:]')" || exit 1
-  lc="${lc//.envrc/}"
-  lc="${lc//.env.example/}"
+  # `|| exit 1`, as for the substitution above: a failed substitution inside an
+  # `if` condition must not leave an empty string that reads as "no secret".
+  lc="$(strip_all "$lc" "${HARMLESS_NAMES[@]}")" || exit 1
   if fragment_has_secret_keyword "$c"; then
     return 1
   fi
-  case "$lc" in
-  *key* | *token* | *secret* | *.env* | *.ssh* | *credential* | *password*)
+  if contains_any "$lc" "${GREP_RG_SECRET_SUBSTRINGS[@]}"; then
     return 1
-    ;;
-  esac
+  fi
 
-  case "$rest" in
-  *'rm '* | *'sudo '* | *'curl '* | *'wget '*) return 1 ;;
-  esac
+  if contains_any "$rest" "${GREP_RG_REJECTED_WORDS[@]}"; then
+    return 1
+  fi
 
   return 0
 }
@@ -829,7 +948,7 @@ check_grep_rg_allow() {
 # otherwise be allowed through unconditionally (issue #365). Intentionally
 # excludes `ls` (lists filenames only, does not dump file content) and
 # `echo`/`date`/`whoami`/`which` (do not read files at all).
-SECRET_ARGUMENT_SENSITIVE_COMMANDS=(cat head tail wc sort uniq cut grep rg ripgrep)
+# The list is SECRET_ARGUMENT_SENSITIVE_COMMANDS in the generated patterns file.
 
 # Duplicated, not shared with check_grep_rg_allow's keyword case statement:
 # that function is already approver-reviewed (twice, issue #342) and is kept
@@ -868,15 +987,11 @@ fragment_has_secret_keyword() {
   # Known non-secret filenames that would otherwise match the `.env`
   # path-segment check below; strip them so their mere presence cannot
   # trigger a false positive.
-  lc="${lc//.envrc/}"
-  lc="${lc//.env.example/}"
-  regex='(^|[^[:alnum:]_])(keys?|tokens?|secrets?|credentials?|passwords?)([^[:alnum:]_]|$)'
-  regex+='|(^|[^[:alnum:]_])(api_key|secret_key|private_key|access_token)([^[:alnum:]_]|$)'
-  regex+='|(^|[[:space:]/:])\.env([[:space:]/:]|$|\.[^[:space:]/:]*)'
-  regex+='|(^|[[:space:]/:])\.ssh([[:space:]/:]|$)'
-  regex+='|(^|[[:space:]/:])(id_rsa|id_ed25519|\.netrc|\.pgpass|\.npmrc|server\.pem)([[:space:]/:]|$)'
-  regex+='|(^|[[:space:]:])/etc/shadow([[:space:]:]|$)'
-  regex+='|(^|[[:space:]/:])\.kube/config([[:space:]/:]|$)'
+  # Same `|| exit 1` rule as above.
+  lc="$(strip_all "$lc" "${HARMLESS_NAMES[@]}")" || exit 1
+  # The regex is assembled once at start-up from the generated lists
+  # (SECRET_KEYWORD_REGEX); its text is not written here any more.
+  regex="$SECRET_KEYWORD_REGEX"
 
   [[ $lc =~ $regex ]]
 }
@@ -1143,11 +1258,9 @@ git_token_has_nonliteral_pathspec_magic() {
   fi
 
   magic="${BASH_REMATCH[1]}"
-  case "$magic" in
-  literal | top,literal | literal,top)
+  if in_list "$magic" "${GIT_LITERAL_PATHSPEC_MAGIC[@]}"; then
     return 1
-    ;;
-  esac
+  fi
 
   return 0
 }
@@ -1160,11 +1273,9 @@ git_token_has_unsafe_path_pattern() {
     return 0
   fi
 
-  case "$token" in
-  *'*'* | *'?'* | *'['* | *']'* | *'{'* | *'}'*)
+  if contains_any "$token" "${GIT_UNSAFE_PATH_CHARS[@]}"; then
     return 0
-    ;;
-  esac
+  fi
 
   return 1
 }
@@ -1229,11 +1340,9 @@ git_token_has_secret_path() {
 git_patch_option() {
   local token="$1"
 
-  case "$token" in
-  -p | -u | -U | -U* | --patch | --patch=* | --patch-with-* | --unified | --unified=*)
+  if in_list "$token" "${GIT_PATCH_OPTIONS[@]}" || has_prefix_in "$token" "${GIT_PATCH_OPTION_PREFIXES[@]}"; then
     return 0
-    ;;
-  esac
+  fi
 
   return 1
 }
@@ -1242,11 +1351,9 @@ git_patch_option() {
 git_show_metadata_only_option() {
   local token="$1"
 
-  case "$token" in
-  --no-patch | -s | --stat | --shortstat | --numstat | --name-only | --name-status | --summary | --raw)
+  if in_list "$token" "${GIT_SHOW_METADATA_OPTIONS[@]}"; then
     return 0
-    ;;
-  esac
+  fi
 
   return 1
 }
@@ -1255,11 +1362,9 @@ git_show_metadata_only_option() {
 git_diff_metadata_only_option() {
   local token="$1"
 
-  case "$token" in
-  --name-only | --name-status | --stat | --shortstat | --numstat | --summary | --raw | --quiet)
+  if in_list "$token" "${GIT_DIFF_METADATA_OPTIONS[@]}"; then
     return 0
-    ;;
-  esac
+  fi
 
   return 1
 }
@@ -1299,11 +1404,11 @@ parse_git_effective_argv() {
   index=1
   while [ "$index" -lt "$argc" ]; do
     token="${PARSED_BASH_WORDS[$index]}"
-    case "$token" in
-    --no-pager | --paginate | -p | --no-replace-objects | --no-optional-locks | --bare)
+    # Same order as the case statement this replaced: the first rule that
+    # matches decides. The option lists are GIT_GLOBAL_* in the patterns file.
+    if in_list "$token" "${GIT_GLOBAL_FLAGS[@]}"; then
       index=$((index + 1))
-      ;;
-    -C | -c | --git-dir | --work-tree | --namespace | --config-env | --exec-path)
+    elif in_list "$token" "${GIT_GLOBAL_VALUE_OPTIONS[@]}"; then
       if [ "$((index + 1))" -ge "$argc" ]; then
         return 2
       fi
@@ -1312,27 +1417,20 @@ parse_git_effective_argv() {
         return 2
       fi
       index=$((index + 2))
-      ;;
-    -c*)
+    elif [[ $token == -c* ]]; then
       value="${token#-c}"
       if [ -z "$value" ] || git_config_value_rejects_allow "$value"; then
         return 2
       fi
       index=$((index + 1))
-      ;;
-    --git-dir=* | --work-tree=* | --namespace=* | --config-env=* | --exec-path=*)
+    elif joined_option_matches "$token"; then
       index=$((index + 1))
-      ;;
-    --)
+    elif [[ $token == -* ]]; then
+      # Includes `--`: an option that is not listed denies the allow.
       return 2
-      ;;
-    -*)
-      return 2
-      ;;
-    *)
+    else
       break
-      ;;
-    esac
+    fi
   done
 
   if [ "$index" -ge "$argc" ]; then
@@ -1455,22 +1553,23 @@ git_fragment_is_safe_allow() {
   subcommand="$GIT_SUBCOMMAND"
   index=$((GIT_SUBCOMMAND_INDEX + 1))
 
-  case "$subcommand" in
-  status | show | log | diff)
+  # The read-only subcommands are GIT_SUBCOMMANDS in the patterns file; `branch`
+  # has its own rule below (bare, or exactly one listed option).
+  # shellcheck disable=SC2153 # GIT_SUBCOMMANDS is the generated list, not GIT_SUBCOMMAND
+  if in_list "$subcommand" "${GIT_SUBCOMMANDS[@]}"; then
     if git_fragment_reads_secret_path_argument "$fragment"; then
       return 1
     fi
     return 0
-    ;;
-  branch)
+  fi
+  if [ "$subcommand" = "branch" ]; then
     if [ "$index" -ge "$argc" ]; then
       return 0
     fi
     token="${PARSED_BASH_WORDS[$index]}"
-    [ "$token" = "--list" ] && [ "$((index + 1))" -ge "$argc" ]
+    in_list "$token" "${GIT_BRANCH_LIST_OPTIONS[@]}" && [ "$((index + 1))" -ge "$argc" ]
     return
-    ;;
-  esac
+  fi
 
   return 1
 }
