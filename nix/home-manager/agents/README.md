@@ -3,16 +3,16 @@
 This tree defines the shared Claude Code and Codex environment. Edit checked-in
 sources and verify the build; installed home directories are outputs.
 
-| Concern                                   | Source                                                           | Installed behavior                                                                                             |
-| ----------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Standard team, roles and generic workflow | Pinned PanePals binary and its generated thin Skill entries      | Full archive policy plus on-demand Skill bodies/HelpDocs from one revision                                     |
-| Notification bootstrap                    | `shared/AGENTS.md`                                               | Small shared Claude/Codex notification and POP guidance                                                        |
-| Personal/global Skills                    | Top-level `skills/`                                              | Three authored entries in both clients: `create-pr-review-comment`, `external-references`, `technical-writing` |
-| Repository maintenance                    | `.agents/skills/dotfiles/` and `.claude/skills/dotfiles` pointer | Local discovery only in this repository                                                                        |
-| Active/reference provider packs           | `shared/agent-skills.nix`                                        | Curated active client paths and separate flat reference-only inventory                                         |
-| Hook and deny data                        | `shared/bash-commands-denied.nix`, `scripts/`                    | Shared Bash deny intent in both clients                                                                        |
-| Claude/Codex settings                     | `claude/default.nix`, `codex/default.nix`                        | Product-specific runtime files                                                                                 |
-| Skill destinations                        | `shared/install-manifest.nix`                                    | Declarative target paths                                                                                       |
+| Concern                                   | Source                                                           | Installed behavior                                                                                                                                      |
+| ----------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard team, roles and generic workflow | Pinned PanePals binary and its generated thin Skill entries      | Full archive policy plus on-demand Skill bodies/HelpDocs from one revision                                                                              |
+| Notification bootstrap                    | `shared/AGENTS.md`                                               | Small shared Claude/Codex notification and POP guidance                                                                                                 |
+| Personal/global Skills                    | Top-level `skills/`                                              | Two authored entries in both clients: `external-references`, `technical-writing` (`create-pr-review-comment` now comes from the PanePals `dist/skills`) |
+| Repository maintenance                    | `.agents/skills/dotfiles/` and `.claude/skills/dotfiles` pointer | Local discovery only in this repository                                                                                                                 |
+| Active/reference provider packs           | `shared/agent-skills.nix`                                        | Curated active client paths and separate flat reference-only inventory                                                                                  |
+| Hook and deny data                        | `shared/bash-commands-denied.nix`, `scripts/`                    | Shared Bash deny intent in both clients                                                                                                                 |
+| Claude/Codex settings                     | `claude/default.nix`, `codex/default.nix`                        | Product-specific runtime files                                                                                                                          |
+| Skill destinations                        | `shared/install-manifest.nix`                                    | Declarative target paths                                                                                                                                |
 
 `shared/agent-skills.nix` validates local global Skills and selects the pinned
 PanePals source. Claude receives the active source graph. Codex receives its

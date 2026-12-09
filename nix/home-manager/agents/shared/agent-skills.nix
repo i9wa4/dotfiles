@@ -1,5 +1,5 @@
 # Agent skills declarative management via agent-skills-nix.
-# Top-level skills/ holds three global dotfiles-authored Skills; repo-local
+# Top-level skills/ holds two global dotfiles-authored Skills; repo-local
 # maintenance lives under .agents/skills/dotfiles. Generic workflows and
 # review procedures come from the pinned Postman Skills and binary resources.
 # This file consumes install-manifest.nix for shared installation targets.
