@@ -65,7 +65,7 @@
     };
 
     tmux-a2a-postman = {
-      url = "github:i9wa4/tmux-panepals/v0.15.0";
+      url = "github:i9wa4/tmux-panepals/v0.16.0";
     };
 
     # Non-flake sources

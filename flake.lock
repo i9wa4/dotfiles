@@ -635,16 +635,16 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796797372,
-        "narHash": "sha256-WFwsidePIouC83FnGorRq0FJvm/zlYlypxkWSp3UKHc=",
+        "lastModified": 1796807264,
+        "narHash": "sha256-ftijdQ6UuF9639ll1z4hSrU9C4o7CCL7SdaNVVo9JLA=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "5b4cc12228c6df31751c66eab8da5cb07a1bb3ff",
+        "rev": "61706019029a4c1d44baa9d259936c45086c8185",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.15.0",
+        "ref": "v0.16.0",
         "repo": "tmux-panepals",
         "type": "github"
       }
