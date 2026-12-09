@@ -26,15 +26,22 @@ SENTINEL = "NEXT_ACTIVATION_STEP_REACHED"
 WARNING = "warning: pnpm globals step failed"
 GUARD_ERROR = "error: pnpm security guard missing; failing activation"
 
+# Stub scripts need an absolute interpreter path: a build sandbox has no
+# /usr/bin/env, so `#!/usr/bin/env bash` fails there with "bad interpreter".
+BASH = shutil.which("bash")
+if BASH is None:
+    sys.exit("error: bash not found on PATH; the stub scripts need its absolute path")
+
 # One stub serves pnpm and the guard binaries; the scenario picks its behaviour.
-STUB = r"""#!/usr/bin/env bash
+# @BASH@ is replaced with the absolute bash path when the stub is written.
+STUB = r"""#!@BASH@
 set -eu
 tool=${TOOL_NAME:-$(basename "$0")}
 printf '%s %s\n' "$tool" "$*" >>"$TEST_ROOT/calls.log"
 bin="$HOME/.local/bin"
 # A shebang script sees its own path as $0, so wrappers pass the tool name in.
 make_tool() {
-  printf '#!/usr/bin/env bash\nTOOL_NAME=%s exec "%s" "$@"\n' "$1" "$TEST_ROOT/stub" >"$bin/$1"
+  printf '#!@BASH@\nTOOL_NAME=%s exec "%s" "$@"\n' "$1" "$TEST_ROOT/stub" >"$bin/$1"
   chmod +x "$bin/$1"
 }
 case "$tool" in
@@ -85,7 +92,7 @@ class PnpmActivationTest(unittest.TestCase):
         tools = self.root / "tools"
         tools.mkdir()
         stub = self.root / "stub"
-        stub.write_text(STUB)
+        stub.write_text(STUB.replace("@BASH@", BASH))
         stub.chmod(0o755)
         for name in ("pnpm", "node"):
             (tools / name).symlink_to(stub)
@@ -116,7 +123,7 @@ class PnpmActivationTest(unittest.TestCase):
         """Leave a safe-chain shim from an earlier switch in ~/.local/bin."""
         shim = self.home / ".local/bin/safe-chain"
         shim.write_text(
-            f'#!/usr/bin/env bash\nTOOL_NAME=safe-chain exec "{self.root}/stub" "$@"\n'
+            f'#!{BASH}\nTOOL_NAME=safe-chain exec "{self.root}/stub" "$@"\n'
         )
         shim.chmod(0o755)
 
