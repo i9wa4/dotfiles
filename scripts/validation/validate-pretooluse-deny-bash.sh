@@ -26,12 +26,19 @@ declare -a DENY_JUSTIFICATIONS=()
 declare -a STRIP_DATA_ARGS=('__issue_373_unused_strip_arg__')
 PATTERNS
 
+# Hook input is built first and passed as a here-string, not piped: a hook that
+# exits without reading stdin would otherwise break the pipe under jq (SIGPIPE
+# or "writing output failed"), which fails under pipefail depending on timing.
+hook_input() {
+  jq -n --arg command "$1" '{tool_input: {command: $command}}'
+}
+
 run_hook() {
   local command="$1"
+  local payload
 
-  jq -n --arg command "$command" \
-    '{tool_input: {command: $command}}' |
-    "$hook"
+  payload="$(hook_input "$command")"
+  "$hook" <<<"$payload"
 }
 
 assert_denied() {
@@ -105,9 +112,10 @@ assert_executable_deny_hint() {
 run_hook_in() {
   local dir="$1"
   local path_value="$2"
+  local payload
 
-  jq -n --arg command 'cat README.md' '{tool_input: {command: $command}}' |
-    PATH="$path_value" "$BASH" "$dir/pretooluse-deny-bash.sh"
+  payload="$(hook_input 'cat README.md')"
+  PATH="$path_value" "$BASH" "$dir/pretooluse-deny-bash.sh" <<<"$payload"
 }
 
 assert_fail_closed() {
@@ -217,7 +225,7 @@ assert_static_deny 'broken jq fails closed' \
 not_json_dir="$(make_hook_dir stdin-not-json)"
 cp "$tmp_dir/deny-bash-patterns.sh" "$not_json_dir/deny-bash-patterns.sh"
 assert_static_deny 'non-JSON stdin fails closed' \
-  "$(printf 'this is not json' | "$BASH" "$not_json_dir/pretooluse-deny-bash.sh")"
+  "$("$BASH" "$not_json_dir/pretooluse-deny-bash.sh" <<<'this is not json')"
 
 # jq works for reading the command but fails when emitting a deny payload.
 emit_dir="$(make_hook_dir emit-deny-fails)"
@@ -226,9 +234,9 @@ emit_bin="$tmp_dir/emit-fails-bin"
 mkdir "$emit_bin"
 printf '#!/bin/sh\ncase " $* " in *" -n "*) exit 1 ;; esac\nexec "%s" "$@"\n' "$real_jq" >"$emit_bin/jq"
 chmod +x "$emit_bin/jq"
+emit_payload="$(hook_input 'cat .env')"
 assert_static_deny 'failing jq in emit_deny_payload fails closed' \
-  "$(jq -n --arg command 'cat .env' '{tool_input: {command: $command}}' |
-    PATH="$emit_bin:$PATH" "$BASH" "$emit_dir/pretooluse-deny-bash.sh")"
+  "$(PATH="$emit_bin:$PATH" "$BASH" "$emit_dir/pretooluse-deny-bash.sh" <<<"$emit_payload")"
 
 # Failed command substitutions inside conditions must not read as "no secret"
 # (issue #624): with tr failing, secret-path and git-alias checks used to see an
@@ -240,9 +248,9 @@ mkdir "$tr_bin"
 printf '#!/bin/sh\nexit 1\n' >"$tr_bin/tr"
 chmod +x "$tr_bin/tr"
 for c in 'cat .env' 'cat ~/.ssh/id_rsa' 'git show HEAD:.env' 'git -c alias.x=show x HEAD:README.md' 'cat README.md'; do
+  tr_payload="$(hook_input "$c")"
   assert_static_deny "failing tr fails closed: $c" \
-    "$(jq -n --arg command "$c" '{tool_input: {command: $command}}' |
-      PATH="$tr_bin:$PATH" "$BASH" "$tr_dir/pretooluse-deny-bash.sh")"
+    "$(PATH="$tr_bin:$PATH" "$BASH" "$tr_dir/pretooluse-deny-bash.sh" <<<"$tr_payload")"
 done
 
 # unwrap_shell_wrapper must fail, not return an empty script with success, when a
@@ -547,10 +555,10 @@ assert_denied_in() {
   local name="$1"
   local dir="$2"
   local command="$3"
-  local output
+  local output payload
 
-  output="$(jq -n --arg command "$command" '{tool_input: {command: $command}}' |
-    "$BASH" "$dir/pretooluse-deny-bash.sh")"
+  payload="$(hook_input "$command")"
+  output="$("$BASH" "$dir/pretooluse-deny-bash.sh" <<<"$payload")"
   if ! jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 <<<"$output"; then
     printf 'not ok - %s\nexpected deny JSON, got:\n%s\n' "$name" "${output:-<empty>}" >&2
     return 1
@@ -561,10 +569,10 @@ assert_allowed_in() {
   local name="$1"
   local dir="$2"
   local command="$3"
-  local output
+  local output payload
 
-  output="$(jq -n --arg command "$command" '{tool_input: {command: $command}}' |
-    "$BASH" "$dir/pretooluse-deny-bash.sh")"
+  payload="$(hook_input "$command")"
+  output="$("$BASH" "$dir/pretooluse-deny-bash.sh" <<<"$payload")"
   if [ -n "$output" ]; then
     printf 'not ok - %s\nexpected empty allow output, got:\n%s\n' "$name" "$output" >&2
     return 1
@@ -762,8 +770,8 @@ summary_dir="$(make_hook_dir summary-line)"
   cat "$tmp_dir/deny-bash-patterns.sh"
   printf '%s\n' "ALLOWED_SUMMARY='Allowed without approval: aa, bb (read-only)'"
 } >"$summary_dir/deny-bash-patterns.sh"
-summary_out="$(jq -n --arg command 'curl http://x' '{tool_input: {command: $command}}' |
-  "$BASH" "$summary_dir/pretooluse-deny-bash.sh")"
+summary_payload="$(hook_input 'curl http://x')"
+summary_out="$("$BASH" "$summary_dir/pretooluse-deny-bash.sh" <<<"$summary_payload")"
 summary_reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$summary_out")
 if [[ $(jq -r '.hookSpecificOutput.permissionDecision' <<<"$summary_out") != deny ]] ||
   [[ $summary_reason != *$'\nAllowed without approval: aa, bb (read-only)\nTo see what runs without approval, cat '* ]] ||
@@ -771,9 +779,10 @@ if [[ $(jq -r '.hookSpecificOutput.permissionDecision' <<<"$summary_out") != den
   printf 'not ok - denial message lists the generated allowed commands\n%s\n' "$summary_reason" >&2
   exit 1
 fi
-if ! summary_send="$(jq -n --arg command 'panepals send-heredoc --to x <<EOF
+summary_send_payload="$(hook_input 'panepals send-heredoc --to x <<EOF
 body
-EOF' '{tool_input: {command: $command}}' | "$BASH" "$summary_dir/pretooluse-deny-bash.sh")" ||
+EOF')"
+if ! summary_send="$("$BASH" "$summary_dir/pretooluse-deny-bash.sh" <<<"$summary_send_payload")" ||
   [[ $summary_send == *'Allowed without approval'* ]]; then
   printf 'not ok - the direct-send lane must not carry the allowed-commands line\n' >&2
   exit 1

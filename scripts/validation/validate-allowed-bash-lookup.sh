@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check the generated allowed-command lookup (allowed-bash-commands.txt).
 # Run from anywhere inside the repository; needs nix. Renders the file with
-# nix eval, then checks that its hand-written parts agree with the deny list
+# nix eval (or reads pre-rendered files, see `rendered` below; nix flake check
+# does this), then checks that its hand-written parts agree with the deny list
 # and with the hook. It only reads files and changes no allow or deny decision.
 set -euo pipefail
 
@@ -13,8 +14,21 @@ fail() {
   exit 1
 }
 
+# Values normally come from nix eval. nix flake check cannot run nix eval in its
+# sandbox, so there RENDERED_DIR names a directory of files that Nix rendered
+# beforehand (lookup, patterns, summary, entries, escaped-hostile).
+rendered() {
+  local name=$1
+  shift
+  if [[ -n ${RENDERED_DIR:-} ]]; then
+    cat "$RENDERED_DIR/$name"
+  else
+    nix eval "$@"
+  fi
+}
+
 lookup=$(
-  nix eval --impure --raw --expr "
+  rendered lookup --impure --raw --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
       pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
@@ -52,7 +66,7 @@ for phrase in \
   'exactly one &&' \
   'must not contain rm, sudo, curl or wget' \
   'Limits for every allowed command' \
-  'Forms listed in section 3 are denied even with approval.' \
+  'Do not request approval for forms listed in section 3; follow their hint instead.' \
   'no ; or && chaining onto other commands except the grep/rg form above'; do
   grep -Fq -- "$phrase" <<<"$lookup" || fail "the lookup lacks: $phrase"
 done
@@ -68,7 +82,7 @@ done
 
 # The one-line allowed list in the denial message comes from the entries.
 patterns=$(
-  nix eval --impure --raw --expr "
+  rendered patterns --impure --raw --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
       pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
@@ -84,7 +98,7 @@ summary=$(bash -c 'source /dev/stdin; printf "%s" "${ALLOWED_SUMMARY:-}"' <<<"$p
 
 # The sourced value equals the generated line byte for byte.
 expected_summary=$(
-  nix eval --impure --raw --expr "
+  rendered summary --impure --raw --expr "
     (import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { }).denialSummaryLine
   "
 ) || fail "the allowed summary line does not render"
@@ -94,20 +108,39 @@ expected_summary=$(
 # a quote and a command substitution are neither executed nor altered.
 marker_dir=$(mktemp -d)
 hostile="it's \$(touch $marker_dir/should-not-exist) \`touch $marker_dir/should-not-exist\` x"
-escaped=$(HOSTILE_VALUE="$hostile" nix eval --impure --raw --expr "
+escaped=$(HOSTILE_VALUE="$hostile" rendered escaped-hostile --impure --raw --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
       pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
     in
     pkgs.lib.escapeShellArg (builtins.getEnv \"HOSTILE_VALUE\")
   ") || fail "the escape path does not render"
+# The pre-rendered value holds a placeholder for the temporary directory.
+escaped=${escaped//@MARKER@/$marker_dir}
 round_trip=$(bash -c "V=$escaped; printf '%s' \"\$V\"") || fail "the escaped value does not source"
 [[ $round_trip == "$hostile" ]] || fail "the escaped value did not round-trip literally"
 [[ ! -e $marker_dir/should-not-exist ]] || fail "sourcing the escaped value ran a command"
 rm -rf "$marker_dir"
 
+# A deny regex that holds a single quote survives the same escaping as one
+# array element, and the generated deny arrays stay the same length.
+regex_literal="^it's([[:space:]]|\$)"
+escaped_regex=$(REGEX_VALUE="$regex_literal" rendered escaped-regex --impure --raw --expr "
+    let
+      flake = builtins.getFlake \"$repo_root\";
+      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
+    in
+    pkgs.lib.escapeShellArg (builtins.getEnv \"REGEX_VALUE\")
+  ") || fail "the regex escape path does not render"
+regex_round=$(bash -c "A=($escaped_regex); printf '%s' \"\${A[0]}\"") || fail "the escaped regex does not source"
+[[ $regex_round == "$regex_literal" ]] || fail "the escaped regex did not round-trip literally"
+deny_lengths=$(bash -c 'source /dev/stdin; printf "%s %s" "${#DENY_PATTERNS[@]}" "${#DENY_JUSTIFICATIONS[@]}"' <<<"$patterns") ||
+  fail "the deny arrays do not source"
+[[ ${deny_lengths% *} == "${deny_lengths#* }" && ${deny_lengths% *} -gt 0 ]] ||
+  fail "DENY_PATTERNS and DENY_JUSTIFICATIONS differ in length ($deny_lengths)"
+
 entries_json=$(
-  nix eval --impure --json --expr "
+  rendered entries --impure --json --expr "
     let
       flake = builtins.getFlake \"$repo_root\";
     in
@@ -155,8 +188,14 @@ hook_dir=$(mktemp -d)
 trap 'rm -rf "$hook_dir"' EXIT
 cp "$hook_source" "$hook_dir/pretooluse-deny-bash.sh"
 printf '%s\n' "$patterns" >"$hook_dir/deny-bash-patterns.sh"
-reason=$(jq -n --arg command 'curl http://x' '{tool_input: {command: $command}}' |
-  bash "$hook_dir/pretooluse-deny-bash.sh" | jq -r '.hookSpecificOutput.permissionDecisionReason')
+# The hook input is built first and fed as a here-string: a pipe into a hook
+# that exits without reading stdin breaks under jq and pipefail.
+hook_input() {
+  jq -n --arg command "$1" '{tool_input: {command: $command}}'
+}
+payload=$(hook_input 'curl http://x')
+hook_out=$(bash "$hook_dir/pretooluse-deny-bash.sh" <<<"$payload")
+reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$hook_out")
 [[ $reason == *$'\n'"$summary"$'\nTo see what runs without approval, cat '* ]] ||
   fail "the denial message does not carry the allowed line before the pointer"
 [[ ${reason##*$'\n'} == 'Replace pwd with the exact denied command' ]] || fail "the denial message last line changed"
@@ -164,9 +203,9 @@ reason=$(jq -n --arg command 'curl http://x' '{tool_input: {command: $command}}'
 # The grep, rg and ripgrep entries are data only: the real generated patterns
 # decide these commands exactly as the hook's own grep/rg check does.
 decision() {
-  local out
-  out=$(jq -n --arg command "$1" '{tool_input: {command: $command}}' |
-    bash "$hook_dir/pretooluse-deny-bash.sh")
+  local out input
+  input=$(hook_input "$1")
+  out=$(bash "$hook_dir/pretooluse-deny-bash.sh" <<<"$input")
   if [[ -z $out ]]; then
     printf 'allow'
   else
@@ -195,5 +234,15 @@ rg -n foo .
 ripgrep foo src
 cd /tmp && grep foo file.txt
 ALLOW_CASES
+# Shell shapes and risky words inside grep/rg arguments stay denied.
+# shellcheck disable=SC2016 # literal command text, not an expansion
+for c in \
+  'grep foo `id`' \
+  'grep foo <(ls)' \
+  $'grep foo\nls' \
+  'grep sudo file' 'grep curl file' 'rg wget src' \
+  'grep -r key .' 'grep secret file' 'rg credential src'; do
+  [[ $(decision "$c") == deny ]] || fail "expected deny: $c"
+done
 
 printf 'ok - allowed-command lookup renders and agrees with the deny list and the hook\n'

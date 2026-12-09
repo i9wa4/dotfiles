@@ -283,7 +283,7 @@ let
     ${allowedBash.grepRgSummary}
     Limits for every allowed command: each part of a pipeline must be on this list; no redirection (> >>), no $(...) or backticks, no ; or && chaining onto other commands except the grep/rg form above; cat, head, tail, wc, sort, uniq, cut, git show and grep on secret-looking paths are blocked (for example key, token, secret, credential, password, api_key, private_key, .env, .ssh, .netrc, id_rsa, id_ed25519, .kube/config, /etc/shadow; the hook's own check is the full list). Git commands are allowed in read-only forms only.
 
-    2. Needs the approver: everything not listed above, for example ${needsApproverExamples}, test runners, and anything that writes. Forms listed in section 3 are denied even with approval. Run it with: panepals execute-heredoc --reason <why> on quoted heredoc stdin. Batch related commands into one call.
+    2. Needs the approver: everything not listed above, for example ${needsApproverExamples}, test runners, and anything that writes. Do not request approval for forms listed in section 3; follow their hint instead. Run it with: panepals execute-heredoc --reason <why> on quoted heredoc stdin. Batch related commands into one call.
 
     3. Denied with a specific hint: the hook names the fix in its message; follow it instead of retrying
     ${builtins.concatStringsSep "\n" (
@@ -317,7 +317,9 @@ in
       ${allowedBash.allowPatternsFragment}
       ALLOWED_SUMMARY=${pkgs.lib.escapeShellArg allowedBash.denialSummaryLine}
       DENY_PATTERNS=(
-      ${builtins.concatStringsSep "\n" (map (cmd: "  '${mkHookRegex cmd}'") entries)}
+      ${builtins.concatStringsSep "\n" (
+        map (cmd: "  ${pkgs.lib.escapeShellArg (mkHookRegex cmd)}") entries
+      )}
       )
       DENY_JUSTIFICATIONS=(
       ${builtins.concatStringsSep "\n" (

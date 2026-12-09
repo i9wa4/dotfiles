@@ -165,6 +165,13 @@ similar tools all take it as a textual message argument. The strip
 preserves the rest of the command, so `git commit -m "msg" --amend` still
 receives the `--amend`-specific denial explanation.
 
+### 5.4. Validating Changes
+
+`nix flake check` (check `bash-hook-validators`) runs
+`scripts/validation/validate-pretooluse-deny-bash.sh` and
+`scripts/validation/validate-allowed-bash-lookup.sh`. After changing the hook
+or either entry list, run both scripts and keep their pinned cases in step.
+
 ## 6. Known Limits
 
 The hook checks command text with bounded shell-shape, secret-path and
