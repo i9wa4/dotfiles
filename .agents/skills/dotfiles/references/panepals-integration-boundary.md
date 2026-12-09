@@ -93,9 +93,7 @@ cannot claim the top-level external binding.
 
 Keep output until explicit user cleanup. Scan/reconnect catches up retained
 reports; local outbox publication is not proof of human/application receipt.
-The separate Issue Mailbox producer, if used, owns its GitHub delivery and
-activation, not PanePals's role/approval authority. Concurrent direct human
-typing has no draft-protection guarantee.
+Concurrent direct human typing has no draft-protection guarantee.
 
 Perform source/fixture verification in owned isolated resources using upstream
 terminal actors. Record exact selected binary/config, receiver-owned full reads,
