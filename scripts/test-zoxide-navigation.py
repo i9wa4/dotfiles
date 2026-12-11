@@ -172,7 +172,7 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertTrue(result.stdout)
 
-    def test_ctrl_g_quotes_worktree_and_renames_only_fake_tmux(self):
+    def test_ctrl_g_quotes_worktree_without_renaming(self):
         result = self.run_zsh(
             'function zle() { [[ $1 == accept-line ]] && print -r -- "ACCEPT:$BUFFER"; }; '
             'BUFFER=branch; __zoxide_zi_widget; print -r -- "BUFFER:$BUFFER"',
@@ -183,10 +183,7 @@ if [ "$FZF_CANCEL" = 1 ]; then exit 130; fi
         quoted = str(self.worktree).replace(" ", "\\ ")
         self.assertIn(f"ACCEPT:cd {quoted}", result.stdout)
         self.assertIn(f"BUFFER:cd {quoted}", result.stdout)
-        self.assertEqual(
-            (self.root / "tmux.log").read_text().strip(),
-            "rename-session known repo-branch-one",
-        )
+        self.assertFalse((self.root / "tmux.log").exists())
 
 
 if __name__ == "__main__":

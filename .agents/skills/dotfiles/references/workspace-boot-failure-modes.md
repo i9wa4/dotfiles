@@ -3,34 +3,13 @@
 Failure modes, root causes, and mitigations for agent-driven workspace boot.
 Source context: empirical 2026-05-08 observation.
 
-## 1. Timing Race: zsh Not Ready When `z` Injected
+## 1. Shell Not Ready When `z` Is Injected
 
-**Root cause:** `__z_tmux_rename_for_dir` is defined in `config/zsh/zoxide.zsh`,
-sourced via `nix/home-manager/modules/zsh.nix`, near the end of interactive zsh
-initialization. A fresh tmux pane needs more time than a 2s wait for zsh init
-and zoxide.zsh sourcing.
-
-**Symptom:** Session retains its numeric default name (e.g., `4`). `z` command
-executes but `__z_tmux_rename_for_dir` is not yet defined, so the session rename
-does not fire. Interactive snippet widgets can fail for the same reason if they
-have not been sourced yet.
-
-**Empirical evidence:** A 2s wait before injecting `z i9wa4.github.io` failed to
-trigger `__z_tmux_rename_for_dir`; session remained numbered. After full zsh
-init completed, `type __z_tmux_rename_for_dir` confirmed the function was
-available from `dotfiles/config/zsh/zoxide.zsh`.
-
-**Mitigation:** Use a minimum 5s sleep after `tmux new-session` before sending
-`z <dir>`. Verify session rename with
-`tmux display-message -t <pane> -p '#{session_name}'` before proceeding. If
-rename has not fired, wait an additional 3-5s and recheck.
-
-**Example diagnostic command:**
-
-```bash
-tmux send-keys -t "$PANE_ID" "type __z_tmux_rename_for_dir" Enter
-sleep 2 && tmux capture-pane -t "$PANE_ID" -p | tail -5
-```
+A fresh tmux pane may still be initializing zsh when commands are injected.
+The historical 2026-05 check observed that a 2s wait did not load the old
+navigation wrapper. A numeric session name is now expected after navigation;
+it cannot signal shell readiness. Verify `type z` before relying on the command,
+then verify `pwd` in the target pane after navigation.
 
 ## 2. Interactive Snippet Injection Failure
 
@@ -53,20 +32,7 @@ tmux send-keys -t "$PANE_ID" 'vde-layout env-a' Enter
 
 This produces identical end state to the interactive snippet path.
 
-## 3. Delayed Session Rename
-
-**Root cause:** `__z_tmux_rename_for_dir` fires asynchronously as part of the
-chpwd hook chain. In a freshly-initialized pane, even after a `z <dir>` that
-succeeds in cd-ing to the directory, the rename may arrive a few seconds later
-as the hook completes.
-
-**Symptom:** `tmux display-message -p '#{session_name}'` immediately after
-`z <dir>` still shows the old name; checking again 4-5s later shows the correct
-renamed session.
-
-**Mitigation:** Wait 3-4s after sending `z <dir>` before checking session name.
-
-## 4. WAL Bloat from Codex Multi-Pane Sessions
+## 3. WAL Bloat from Codex Multi-Pane Sessions
 
 **Root cause:** Each codex pane appends to
 `$HOME/.codex/logs_2.sqlite-wal`. With

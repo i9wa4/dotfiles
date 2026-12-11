@@ -55,9 +55,8 @@ After resolving the snippet, boot the session:
    PANE_ID=$(tmux new-session -d -P -F '#{pane_id}' -s <session-name>)
    ```
 
-2. Wait 5s minimum for zsh init, zoxide.zsh, and snippet widgets to fully
-   initialize in the new pane. (Empirically confirmed: 2s is insufficient; see
-   `workspace-boot-failure-modes.md`)
+2. Wait for zsh initialization. Start with 5s, then verify `type z` in the
+   target pane; elapsed time alone does not prove readiness.
 
 3. Navigate to the target directory:
 
@@ -65,7 +64,7 @@ After resolving the snippet, boot the session:
    tmux send-keys -t "$PANE_ID" "z <repo-basename-or-dir>" Enter
    ```
 
-4. Wait 3-4s for the chpwd hook and `__z_tmux_rename_for_dir` to fire.
+4. Wait for navigation to finish; `z` does not rename the tmux session.
 
 5. Verify pwd:
 
@@ -74,7 +73,7 @@ After resolving the snippet, boot the session:
    sleep 1 && tmux capture-pane -t "$PANE_ID" -p | tail -5
    ```
 
-6. Verify session rename:
+6. Verify the session retained its chosen name:
 
    ```bash
    tmux display-message -t "$PANE_ID" -p '#{session_name}'
@@ -126,24 +125,9 @@ boot time instead of trusting any snapshot here. Zsh snippets:
 
 ## 4. Session Naming
 
-`__z_tmux_rename_for_dir` is defined in `config/zsh/zoxide.zsh`.
-
-Trigger paths:
-
-- `z <dir>` calls `__z_cd()` which calls `__z_tmux_rename_for_dir()`
-- `^g` (`__zoxide_zi_widget`) calls `__z_tmux_rename_for_dir()` directly,
-  bypassing `__z_cd()`
-
-Rename rules:
-
-- Normal repo: session renamed to repo basename (e.g., `dotfiles`)
-- Worktree path (`/.worktrees/` detected): renamed to `<repo>-<worktree>` (e.g.,
-  `dotfiles-feature-foo`)
-- Dots replaced with dashes: `i9wa4.github.io` becomes `i9wa4-github-io`
-- Only fires when `$TMUX` is set
-
-Note for agent callers: use the dash form (not dot form) when referencing a
-session by name in tmux commands.
+`z`, `zi`, and Ctrl-G leave the tmux session name unchanged, including numeric
+and manually chosen names. To label a repository or worktree, rename the
+session explicitly after checking for a name collision.
 
 ## 5. Worktree Lifecycle
 
@@ -155,10 +139,10 @@ separate operation.
 
 ## 6. Navigation Primitives
 
-- `z <keyword>` — zoxide wrapper (`config/zsh/zoxide.zsh`); triggers session
-  rename on cd
-- `^g` / `__zoxide_zi_widget` — fzf picker merging zoxide + ghq sources; calls
-  `__z_tmux_rename_for_dir` directly
+- `z <keyword>` — zoxide wrapper (`config/zsh/zoxide.zsh`); changes directory
+  without renaming the tmux session
+- `^g` / `__zoxide_zi_widget` — fzf picker merging zoxide + ghq sources;
+  accepts a quoted `cd` without renaming the tmux session
 - `zi [keywords...]` — interactive fzf version of `z`
 - `git worktree list --porcelain` — native inventory of registered checkouts;
   combine with `git status`, `git rev-list` and `gh` when needed.
@@ -167,8 +151,8 @@ separate operation.
 switch sessions. `zi` merges zoxide order with missing `ghq list -p` paths into
 plain fzf rows. `z` without arguments opens `zi`; `z -` is `cd -`; a directory
 argument jumps directly, otherwise keyword lookup falls back to `zi` when
-needed. Ctrl-G runs the same picker and directory/session-name path. Raw zoxide
-is not the outer navigation command.
+needed. Ctrl-G runs the same picker and directory path. Raw zoxide is not the
+outer navigation command.
 
 ## 7. Common tmux Pane Operations
 
