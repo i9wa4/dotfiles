@@ -28,6 +28,7 @@ let
   # AI agent CLIs from llm-agents.nix flake input
   # (uses upstream nixpkgs pin to match cache.numtide.com binaries)
   llmAgents = inputs.llm-agents.packages.${system};
+  backlogMd = inputs.backlog-md.packages.${system}.default;
   markdownFormatter = inputs.markdown-formatter.packages.${system}.default;
   tmuxA2aPostman = inputs.tmux-a2a-postman.packages.${system}.default;
   wazaPackage = pkgs.callPackage ../packages/waza.nix {
@@ -123,6 +124,7 @@ in
       pkgs.vim
       pkgs.zoxide
       # Other Tools
+      backlogMd
       markdownFormatter
       pnpmPackage
       tmuxA2aPostman

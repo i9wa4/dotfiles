@@ -68,6 +68,11 @@
       url = "github:i9wa4/tmux-panepals/v0.16.0";
     };
 
+    # Pinned to a commit; no follows (keeps upstream's nixpkgs/bun2nix pin)
+    backlog-md = {
+      url = "github:MrLesk/Backlog.md/3f6349bae5c26abdf5ac528c3a9fdde723a9ab6c";
+    };
+
     # Non-flake sources
     avoid-ai-writing = {
       url = "github:conorbronsdon/avoid-ai-writing";
