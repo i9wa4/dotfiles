@@ -281,7 +281,7 @@ let
     1. Allowed without approval: run these directly
     ${builtins.concatStringsSep "\n" allowedBash.lookupLines}
     ${allowedBash.grepRgSummary}
-    Limits for every allowed command: each part of a pipeline must be on this list; no redirection (> >>), no $(...) or backticks, no ; or && chaining onto other commands except the grep/rg form above; ${allowedBash.secretLimitsText} ${allowedBash.gitLimitsText}
+    Limits for every allowed command: each part of a pipeline must be on this list; no redirection (> >>), no $(...) or backticks, no ; or && chaining onto other commands except the grep/rg form above; ${allowedBash.secretLimitsText} ${allowedBash.gitLimitsText} ${allowedBash.backlogLimitsText}
 
     2. Needs the approver: everything not listed above, for example ${needsApproverExamples}, test runners, and anything that writes. Do not request approval for forms listed in section 3; follow their hint instead. Run it with: panepals execute-heredoc --reason <why> on quoted heredoc stdin. Batch related commands into one call.
 

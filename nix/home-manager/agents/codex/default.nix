@@ -12,6 +12,8 @@
 let
   homeDir = config.home.homeDirectory;
   ghqRoot = "${homeDir}/ghq";
+  # Points Backlog.md at the shared board for this agent only (see the file).
+  backlogEnv = import ../shared/backlog-env.nix { inherit homeDir; };
 
   mcpServers = import ../shared/mcp-servers.nix {
     inherit
@@ -108,6 +110,9 @@ let
     };
 
     mcp_servers = mcpServers;
+
+    # Variables added to the commands Codex runs (not to the interactive shell).
+    shell_environment_policy.set = backlogEnv.env;
 
     tui = {
       status_line = [

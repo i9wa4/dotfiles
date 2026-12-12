@@ -169,6 +169,12 @@ let
       hookRegex = "a^";
       note = "Read-only branch listing only, implemented procedurally in pretooluse-deny-bash.sh alongside the other Git allow decisions.";
     }
+    {
+      argv = [ "backlog" ];
+      hookRegex = "a^";
+      proceduralText = "procedural: only the subcommands and forms listed in the limits line; the hook parses the subcommand itself, see pretooluse-deny-bash.sh";
+      note = "Backlog.md task reads, task writes (create and edit) and the board on screen. Allowed only as the exact paths that backlog_fragment_is_safe_allow in pretooluse-deny-bash.sh accepts; every other subcommand keeps the normal prompt.";
+    }
     # grep, rg and ripgrep are listed as data only. hookRegex "a^" never
     # matches, so these entries allow nothing; the allow decision stays in
     # check_grep_rg_allow (pretooluse-deny-bash.sh). They exist so names in
@@ -394,6 +400,37 @@ let
         "}"
       ];
     };
+    # Backlog.md (the `backlog` command), as an allow-list of exact paths.
+    # The hook looks only at the first one or two words after `backlog`;
+    # Backlog.md has no options before the subcommand, so any other first word
+    # is not allowed, and neither is `backlog` with nothing after it. To widen
+    # the rule later, add a subcommand to `subcommands`, or a
+    # "<subcommand> <action>" pair to `actions`. The agents' environment points
+    # Backlog.md at the shared board (shared/backlog-env.nix), and a command
+    # that starts with anything but `backlog` is not allowed.
+    backlog = {
+      # First word allowed with any further arguments: task search.
+      subcommands = [ "search" ];
+      # "<first word> <second word>" allowed with any further arguments:
+      # task reads and writes, and the board view.
+      actions = [
+        "task list"
+        "task view"
+        "task create"
+        "task edit"
+        "board view"
+      ];
+      # First word allowed only when nothing follows it (the board on screen).
+      alone = [ "board" ];
+      # An allowed path keeps the prompt when any word is one of these, or one
+      # of these followed by `=`. --watch keeps the command running instead of
+      # returning (task list --json --watch); --cwd chooses another board.
+      # Upstream has no short form of either.
+      promptedOptions = [
+        "--watch"
+        "--cwd"
+      ];
+    };
   };
 
   # Bash array lines for the parameters above. `escape` is
@@ -426,6 +463,10 @@ let
       (arr "GIT_DIFF_METADATA_OPTIONS" p.git.diffMetadataOptions)
       (arr "GIT_LITERAL_PATHSPEC_MAGIC" p.git.literalPathspecMagic)
       (arr "GIT_UNSAFE_PATH_CHARS" p.git.unsafePathChars)
+      (arr "BACKLOG_SUBCOMMANDS" p.backlog.subcommands)
+      (arr "BACKLOG_ACTIONS" p.backlog.actions)
+      (arr "BACKLOG_ALONE" p.backlog.alone)
+      (arr "BACKLOG_PROMPTED_OPTIONS" p.backlog.promptedOptions)
     ]
     + "\n";
 
@@ -471,7 +512,10 @@ in
     "- ${builtins.concatStringsSep " " cmd.argv}: ${shortReason cmd.note}"
     + (
       if (cmd.hookRegex or "") == "a^" then
-        " (procedural: read-only forms only; the hook parses the options itself, see pretooluse-deny-bash.sh)"
+        " (${
+           cmd.proceduralText
+             or "procedural: read-only forms only; the hook parses the options itself, see pretooluse-deny-bash.sh"
+         })"
       else
         ""
     )
@@ -503,6 +547,13 @@ in
     in
     "Git is allowed only as: git [${showList g.globalFlags}] ${showList g.subcommands}, or git branch / git branch ${showList g.branchListOptions}. Paths that look like secrets or patterns (${showList g.unsafePathChars}) are blocked in git show, log and diff.";
 
+  # Allowed Backlog.md forms, from the same lists. Other forms keep the prompt.
+  backlogLimitsText =
+    let
+      b = allowParams.backlog;
+    in
+    "Backlog.md is allowed only as: backlog [${showList b.actions}] ..., backlog [${showList b.subcommands}] ..., or backlog [${showList b.alone}] with nothing after it. Any word that selects ${showList b.promptedOptions} keeps the prompt, and so does every other backlog form, including backlog alone.";
+
   # One compact line for the hook's denial message. Every name comes from the
   # entries above: plain commands by name, the git entries folded into one
   # item. The closing marker is fixed text that points at the lookup file.
@@ -517,7 +568,7 @@ in
         (map (cmd: builtins.concatStringsSep " " cmd.argv) plain)
         ++ (if gitSubs == [ ] then [ ] else [ "git ${builtins.concatStringsSep "/" gitSubs}" ]);
     in
-    "Allowed without approval: ${builtins.concatStringsSep ", " names} (git, grep/rg: limits in the file)";
+    "Allowed without approval: ${builtins.concatStringsSep ", " names} (git, grep/rg, backlog: limits in the file)";
 
   # Generated array fragment, merged into the same generated patterns
   # file as bash-commands-denied.nix's DENY_PATTERNS by the caller (see

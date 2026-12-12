@@ -14,6 +14,7 @@ in
   imports = [
     inputs.git-hooks.flakeModule
     inputs.treefmt-nix.flakeModule
+    ./modules/agent-backlog-env.nix
     ./modules/apps.nix
     ./modules/bash-hook-validators.nix
     ./modules/pre-commit.nix

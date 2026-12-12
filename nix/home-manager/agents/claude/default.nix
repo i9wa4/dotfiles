@@ -6,9 +6,13 @@
   pkgs,
   inputs,
   lib,
+  config,
   ...
 }:
 let
+  # Points Backlog.md at the shared board for this agent only (see the file).
+  backlogEnv = import ../shared/backlog-env.nix { homeDir = config.home.homeDirectory; };
+
   mcpServers = import ../shared/mcp-servers.nix {
     inherit
       pkgs
@@ -71,7 +75,8 @@ let
       # CLAUDE_CODE_ENTRYPOINT=="local-agent" before setting this again.
       ENABLE_TOOL_SEARCH = "auto";
       IS_DEMO = "true";
-    };
+    }
+    // backlogEnv.env;
     hooks = {
       PreToolUse = [
         {

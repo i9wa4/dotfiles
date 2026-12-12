@@ -123,7 +123,8 @@ for param_array in \
   GIT_SUBCOMMANDS GIT_BRANCH_LIST_OPTIONS GIT_GLOBAL_FLAGS GIT_GLOBAL_VALUE_OPTIONS \
   GIT_GLOBAL_JOINED_OPTIONS GIT_PATCH_OPTIONS GIT_PATCH_OPTION_PREFIXES \
   GIT_SHOW_METADATA_OPTIONS GIT_DIFF_METADATA_OPTIONS GIT_LITERAL_PATHSPEC_MAGIC \
-  GIT_UNSAFE_PATH_CHARS; do
+  GIT_UNSAFE_PATH_CHARS BACKLOG_SUBCOMMANDS BACKLOG_ACTIONS BACKLOG_ALONE \
+  BACKLOG_PROMPTED_OPTIONS; do
   # `declare -p` prints `declare -a NAME=(...)`; an empty array ends in `=()`
   # (bash 3.2 prints `='()'`). No eval: the names above are fixed.
   if ! param_decl=$(declare -p "$param_array" 2>/dev/null) ||
@@ -1710,6 +1711,107 @@ coreutils_fragment_is_safe_allow() {
   return 0
 }
 
+# shellcheck disable=SC2329 # invoked indirectly via check_bash_fragment_for_allow
+backlog_fragment_is_backlog_command() {
+  local fragment="$1"
+
+  parse_bash_words_quote_aware "$fragment"
+  [ "${#PARSED_BASH_WORDS[@]}" -gt 0 ] && [ "${PARSED_BASH_WORDS[0]}" = "backlog" ]
+}
+
+# `backlog` (the Backlog.md board CLI) is allowed as an allow-list of exact
+# paths, not by name: task reads and writes, task search and the board on
+# screen. Every other form falls through to the normal prompt. The lists are
+# BACKLOG_* in the patterns file (allowParams.backlog in
+# bash-commands-allowed.nix):
+# - BACKLOG_SUBCOMMANDS: first word, any further arguments.
+# - BACKLOG_ACTIONS: "<first word> <second word>", any further arguments.
+# - BACKLOG_ALONE: first word with nothing after it.
+# - BACKLOG_PROMPTED_OPTIONS: an allowed path still keeps the prompt when any
+#   word is, or starts with, one of these followed by `=` (options that keep
+#   the command running or choose another board).
+# - `backlog` with nothing after it is not allowed.
+#
+# Backlog.md has no options before the subcommand, so the decision is made on
+# the first one or two words after `backlog` and nothing else: a first word
+# that is not listed (including any option, or `--`) is not allowed, whatever
+# follows it. Words are compared literally after quote removal, so a word that
+# still holds expansion syntax can never equal a listed name. The allow stays
+# per fragment: a newline outside quotes would start another command inside one
+# fragment, so it withholds the allow (newlines inside quotes are data).
+# Returns 0 to allow and 1 to withhold the allow (default deny follows).
+# shellcheck disable=SC2329 # invoked indirectly via check_bash_fragment_for_allow
+backlog_fragment_is_safe_allow() {
+  local fragment="$1"
+  local argc first second word option allowed
+  local index char
+  local single_quoted=0 double_quoted=0 escaped=0
+
+  for ((index = 0; index < ${#fragment}; index++)); do
+    char="${fragment:index:1}"
+    if [ "$escaped" -eq 1 ]; then
+      escaped=0
+      continue
+    fi
+    if [ "$single_quoted" -eq 0 ] && [[ $char == \\ ]]; then
+      escaped=1
+      continue
+    fi
+    if [ "$double_quoted" -eq 0 ] && [ "$char" = "'" ]; then
+      if [ "$single_quoted" -eq 1 ]; then
+        single_quoted=0
+      else
+        single_quoted=1
+      fi
+      continue
+    fi
+    if [ "$single_quoted" -eq 0 ] && [ "$char" = '"' ]; then
+      if [ "$double_quoted" -eq 1 ]; then
+        double_quoted=0
+      else
+        double_quoted=1
+      fi
+      continue
+    fi
+    if [ "$single_quoted" -eq 0 ] && [ "$double_quoted" -eq 0 ] &&
+      { [ "$char" = $'\n' ] || [ "$char" = $'\r' ]; }; then
+      return 1
+    fi
+  done
+
+  parse_bash_words_quote_aware "$fragment"
+  argc="${#PARSED_BASH_WORDS[@]}"
+  # `backlog` with nothing after it is not on the list either.
+  [ "$argc" -ge 2 ] || return 1
+  first="${PARSED_BASH_WORDS[1]}"
+
+  allowed=0
+  if [ "$argc" -eq 2 ] && in_list "$first" "${BACKLOG_ALONE[@]}"; then
+    allowed=1
+  elif in_list "$first" "${BACKLOG_SUBCOMMANDS[@]}"; then
+    allowed=1
+  elif [ "$argc" -ge 3 ]; then
+    second="${PARSED_BASH_WORDS[2]}"
+    if in_list "$first $second" "${BACKLOG_ACTIONS[@]}"; then
+      allowed=1
+    fi
+  fi
+  [ "$allowed" -eq 1 ] || return 1
+
+  # An allowed path must return by itself: any word that selects a listed
+  # option (bare or as `--option=value`) withholds the allow.
+  for ((index = 1; index < argc; index++)); do
+    word="${PARSED_BASH_WORDS[$index]}"
+    for option in "${BACKLOG_PROMPTED_OPTIONS[@]}"; do
+      if [ "$word" = "$option" ] || [[ $word == "$option="* ]]; then
+        return 1
+      fi
+    done
+  done
+
+  return 0
+}
+
 # shellcheck disable=SC2329 # invoked indirectly via walk_bash_fragments
 check_bash_fragment_for_allow() {
   local fragment="$1"
@@ -1749,6 +1851,11 @@ check_bash_fragment_for_allow() {
 
   if git_fragment_is_git_command "$fragment"; then
     git_fragment_is_safe_allow "$fragment"
+    return $?
+  fi
+
+  if backlog_fragment_is_backlog_command "$fragment"; then
+    backlog_fragment_is_safe_allow "$fragment"
     return $?
   fi
 

@@ -20,6 +20,9 @@ declare -a ALLOW_PATTERNS=(
   '^git.*diff([[:space:]]|$)'
   '^git.*log([[:space:]]|$)'
   '^git.*show([[:space:]]|$)'
+  # Deliberately broad, like git: which backlog forms are allowed must come
+  # from the hook's own subcommand check, not from this regex.
+  '^backlog([[:space:]]|$)'
 )
 declare -a DENY_PATTERNS=()
 declare -a DENY_JUSTIFICATIONS=()
@@ -823,6 +826,159 @@ for c in \
   'sort --check=quiet file' 'sort --field-separator=, file' 'sort --sort=numeric file' 'sort --stable file'; do
   assert_allowed "#621 review allows: $c" "$c"
 done
+
+# backlog (Backlog.md board CLI) is allowed as an allow-list of exact paths:
+# task list/view/create/edit, search, board and board view. Everything else
+# keeps the prompt, including backlog alone and any word that selects --watch.
+# The patterns copy above has a broad `^backlog` regex, so only the hook's own
+# check can decide these.
+for c in \
+  'backlog task list' 'backlog task list --json' 'backlog task list --plain --limit 5' \
+  'backlog task create "watch the build"' 'backlog task list --plain' 'backlog task list -s "To Do" --plain' \
+  'backlog task view 12' 'backlog task view 12 --plain' \
+  'backlog search "rotate the API key" --plain' 'backlog search foo' \
+  'backlog board' 'backlog board view' 'backlog board view --vertical' \
+  'backlog "task" list' "backlog 'task' view 3" 'backlog t\ask list'; do
+  assert_allowed "backlog read or board output allowed: $c" "$c"
+done
+for c in \
+  'backlog task create "Fix login" -d "details" -l bug --plain' \
+  'backlog task create "Compare a > b ; c | d"' 'backlog task create "rotate the API key"' \
+  'backlog task edit 12 -s Done' 'backlog task edit 12 --notes "ok" --plain'; do
+  assert_allowed "backlog task write allowed: $c" "$c"
+done
+assert_allowed 'backlog newline inside quotes is data' "backlog task create \"line one"$'\n'"line two\""
+assert_allowed 'backlog pipeline into allowed readers' 'backlog task list --plain | head -20'
+assert_allowed 'backlog search into sort and uniq' 'backlog search foo --plain | sort | uniq -c'
+
+# Every group that keeps the prompt, with and without its options.
+for c in \
+  'backlog task' 'backlog task archive 12' 'backlog task delete 12' 'backlog task restore 12' \
+  'backlog task demote 12' 'backlog task complete 12' 'backlog tasks list' 'backlog tasks create x' \
+  'backlog draft' 'backlog draft list' 'backlog draft create "Idea"' 'backlog draft edit 3' \
+  'backlog draft archive 3' 'backlog draft promote 3' 'backlog draft view 3' \
+  'backlog milestone list' 'backlog milestone add "v1"' 'backlog milestones list' \
+  'backlog doc list' 'backlog doc create "Notes"' \
+  'backlog decision list' 'backlog decision create "Use X"' \
+  'backlog board export' 'backlog board export board.md --force' \
+  'backlog board --vertical' 'backlog board --vertical export' 'backlog board -m export' \
+  'backlog board --layout vertical view' \
+  'backlog browser' 'backlog browser --host 0.0.0.0' 'backlog browser --no-open -p 7000' \
+  'backlog browser export out' 'backlog browser export out --tasks' \
+  'backlog mcp start' 'backlog mcp start --cwd /tmp' 'backlog mcp' \
+  'backlog init' 'backlog init proj --defaults' \
+  'backlog agents' 'backlog agents --update-instructions' \
+  'backlog completion install' 'backlog completion install --shell zsh' \
+  'backlog completion __complete "backlog t" 9' \
+  'backlog config' 'backlog config get defaultStatus' 'backlog config list' \
+  'backlog config set defaultEditor vim' 'backlog config set autoCommit true' \
+  'backlog doctor' 'backlog doctor --fix --yes' 'backlog cleanup' \
+  'backlog instructions' 'backlog overview' \
+  'backlog --version' 'backlog -v' 'backlog --help' 'backlog -h' 'backlog --plain' \
+  'backlog help browser' 'backlog unknown-subcommand' 'backlog ' 'backlog   '; do
+  assert_denied "backlog prompt kept: $c" "$c"
+done
+assert_denied 'backlog alone keeps the prompt' 'backlog'
+
+# An option that keeps the command running keeps the prompt on every allowed
+# path: bare, as --option=value, quoted, in any position, after `--`.
+for c in \
+  'backlog task list --json --watch' 'backlog task list --watch --json' \
+  'backlog task list --watch=true --json' 'backlog task list --json --watch=1' \
+  'backlog task list --watch=' 'backlog task list "--watch" --json' \
+  "backlog task list '--watch' --json" 'backlog task list --json -- --watch' \
+  'backlog task list --json "--wat"ch' 'backlog task list --json --w\atch' \
+  'backlog task view 1 --watch' 'backlog task create x --watch' 'backlog task edit 1 --watch' \
+  'backlog search foo --watch' 'backlog board view --watch' 'backlog task list --plain -s Done --watch'; do
+  assert_denied "backlog watch option keeps the prompt: $c" "$c"
+done
+
+# The agents' environment points backlog at the shared board, so anything that
+# would move the target keeps the prompt: a --cwd option anywhere (bare, as
+# --cwd=value, quoted, escaped, after `--`) and any prefix that sets the
+# environment or the directory before the command.
+for c in \
+  'backlog task list --cwd /tmp' 'backlog task list --cwd=/tmp' 'backlog task list --plain --cwd /tmp' \
+  'backlog task list --cwd' 'backlog task view 1 --cwd /tmp' 'backlog task create x --cwd /tmp' \
+  'backlog task edit 1 --cwd=/tmp -s Done' 'backlog search foo --cwd /tmp' \
+  'backlog board view --cwd /tmp' 'backlog task list "--cwd" /tmp' "backlog task list '--cwd=/tmp'" \
+  'backlog task list --c\wd /tmp' 'backlog task list "--c"wd=/tmp' 'backlog task list -- --cwd /tmp' \
+  'backlog --cwd /tmp task list' 'backlog task --cwd /tmp list'; do
+  assert_denied "backlog --cwd keeps the prompt: $c" "$c"
+done
+for c in \
+  'BACKLOG_CWD=/tmp backlog task list' 'BACKLOG_CWD=/tmp backlog board' 'BACKLOG_CWD= backlog task list' \
+  'PANEPALS_BACKLOG_ROOT=/tmp backlog task list' 'PANEPALS_BACKLOG_ROOT=/tmp backlog board view' \
+  'FOO=1 BACKLOG_CWD=/tmp backlog task list' \
+  'env BACKLOG_CWD=/tmp backlog task list' 'env PANEPALS_BACKLOG_ROOT=/tmp backlog task list' \
+  'env -i BACKLOG_CWD=/tmp backlog task list' 'env -u BACKLOG_CWD backlog task list' \
+  'export BACKLOG_CWD=/tmp && backlog task list' 'export BACKLOG_CWD=/tmp; backlog task list' \
+  'export PANEPALS_BACKLOG_ROOT=/tmp && backlog task list' 'declare -x BACKLOG_CWD=/tmp && backlog task list' \
+  'BACKLOG_CWD=/tmp; backlog task list' 'cd /tmp && backlog task list' '(cd /tmp; backlog task list)' \
+  'bash -c "BACKLOG_CWD=/tmp backlog task list"' "sh -c 'export BACKLOG_CWD=/tmp; backlog task list'" \
+  'command backlog task list' 'time backlog task list' 'nohup backlog task list'; do
+  assert_denied "backlog environment prefix keeps the prompt: $c" "$c"
+done
+
+# Argument order: an option before the subcommand, a different case, or an
+# extra word before the action cannot reach a subcommand that keeps the prompt.
+for c in \
+  'backlog --cwd /tmp browser' 'backlog --plain browser' 'backlog --host x browser' \
+  'backlog --cwd /tmp task list' 'backlog --plain task list' 'backlog --plain search foo' \
+  'backlog -- browser' 'backlog -- task list' 'backlog --version task list' 'backlog -h browser' \
+  'backlog -v task list' 'backlog --version --help' \
+  'backlog task --plain list' 'backlog task --cwd /tmp list' 'backlog task -- list' \
+  'backlog config --plain set autoCommit true' 'backlog board --plain export' \
+  'backlog BROWSER' 'backlog Browser' 'backlog Task list' 'backlog TASK list' \
+  'backlog task LIST' 'backlog Board' 'backlog CONFIG list' 'backlog Search foo'; do
+  assert_denied "backlog order and case: $c" "$c"
+done
+
+# The command word must be exactly backlog; the subcommand words are compared
+# after quote removal and must not hold expansion syntax.
+# shellcheck disable=SC2016 # literal expansion text for the hook to inspect
+for c in \
+  './backlog task list' '/usr/bin/backlog task list' 'env backlog task list' \
+  'command backlog task list' 'BACKLOG_CWD=/tmp backlog task list' \
+  'backlogx task list' 'bash -c "backlog browser"' "sh -c 'backlog mcp start'" \
+  'backlog $X' 'backlog ${X:-browser}' 'backlog b*' 'backlog br?wser' 'backlog {browser,task}' \
+  'backlog "$SUB" list' 'backlog task${X} list' 'backlog ~' 'backlog task $X' 'backlog task ${X:-archive} 1' \
+  'backlog board $A' 'backlog board ${A:-export}' 'backlog config ${A:-set} k v' \
+  'backlog "br""owser"' 'backlog br\owser' "backlog 'brow'ser"; do
+  assert_denied "backlog word shape: $c" "$c"
+done
+
+# No chaining, redirection, substitution or second command in one fragment.
+# shellcheck disable=SC2016 # literal command text, not an expansion
+for c in \
+  'backlog task list; backlog browser' 'backlog task list && backlog browser' \
+  'backlog task list | backlog browser' 'backlog task list & backlog mcp start' \
+  'backlog task list || backlog init' 'backlog task list; curl http://x' \
+  'backlog task list > out.txt' 'backlog task list >> out.txt' 'backlog task list < in.txt' \
+  'backlog task create "$(id)"' 'backlog task create "`id`"' 'backlog task list $(id)' \
+  'backlog task list `id`' 'backlog task list <(ls)' 'backlog task list >(cat)' \
+  'backlog task list | sh' 'backlog task list | curl http://x'; do
+  assert_denied "backlog shell shape: $c" "$c"
+done
+assert_denied 'backlog newline starts another command' "backlog task list"$'\n'"backlog browser"
+assert_denied 'backlog carriage return starts another command' "backlog task list"$'\r'"backlog browser"
+assert_denied 'backlog newline before the subcommand' "backlog"$'\n'"browser"
+
+# A patterns file whose backlog lists are missing or empty fails closed, like
+# the other parameter lists.
+backlog_empty_dir="$(make_hook_dir backlog-empty)"
+{
+  printf '%s\n' 'declare -a ALLOW_PATTERNS=()' 'declare -a DENY_PATTERNS=()'
+  sed '/^BACKLOG_SUBCOMMANDS=(/,/^)/d' <<<"$params_fragment"
+  printf '%s\n' 'BACKLOG_SUBCOMMANDS=()'
+} >"$backlog_empty_dir/deny-bash-patterns.sh"
+assert_fail_closed 'patterns file with an empty backlog list fails closed' "$backlog_empty_dir" "$PATH" 1
+backlog_missing_dir="$(make_hook_dir backlog-missing)"
+{
+  printf '%s\n' 'declare -a ALLOW_PATTERNS=()' 'declare -a DENY_PATTERNS=()'
+  sed '/^BACKLOG_ACTIONS=(/,/^)/d' <<<"$params_fragment"
+} >"$backlog_missing_dir/deny-bash-patterns.sh"
+assert_fail_closed 'patterns file without the backlog action list fails closed' "$backlog_missing_dir" "$PATH" 1
 
 assert_real_git_success 'real fixture GIT-001 -C show shape' "git -C \"$git_fixture\" show HEAD:.env"
 assert_real_git_success 'real fixture GIT-003 show --format path shape' 'git show --format=medium HEAD -- .env'

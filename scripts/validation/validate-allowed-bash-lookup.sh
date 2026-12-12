@@ -81,7 +81,8 @@ params_json=$(
 shown_items=$(jq -r '
   [ .grepRg.commandWords, .grepRg.rejectedSubstrings,
     (.grepRg.rejectedWords | map(gsub(" "; ""))),
-    .git.globalFlags, .git.subcommands, .git.branchListOptions, .git.unsafePathChars ]
+    .git.globalFlags, .git.subcommands, .git.branchListOptions, .git.unsafePathChars,
+    .backlog.subcommands, .backlog.actions, .backlog.alone, .backlog.promptedOptions ]
   | add | map(select(. != "\n" and . != "\r")) | unique[]
 ' <<<"$params_json")
 while IFS= read -r item; do
@@ -171,7 +172,7 @@ entries_json=$(
   "
 ) || fail "the allowed entries do not render"
 
-marker=' (git, grep/rg: limits in the file)'
+marker=' (git, grep/rg, backlog: limits in the file)'
 [[ $summary == *"$marker" ]] || fail "the allowed line does not end with the fixed marker"
 names=${summary#Allowed without approval: }
 names=${names%"$marker"}
