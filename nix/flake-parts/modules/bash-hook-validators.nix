@@ -4,8 +4,8 @@
 #   rendered parameter lists (params-fragment) through RENDERED_DIR as well.
 # - validate-allowed-bash-lookup.sh normally calls `nix eval`, which cannot run
 #   inside a check sandbox. Here Nix renders the values it needs (the lookup
-#   file, the patterns file, the summary line, the entry list and escaped
-#   hostile values) and passes them in through RENDERED_DIR.
+#   file, the patterns file and escaped hostile values) and passes them in
+#   through RENDERED_DIR.
 { lib, ... }:
 {
   perSystem =
@@ -27,14 +27,6 @@
           path = denied.claudeCode.patternsFile;
         }
         {
-          name = "summary";
-          path = pkgs.writeText "summary" allowed.denialSummaryLine;
-        }
-        {
-          name = "entries";
-          path = pkgs.writeText "entries" (builtins.toJSON (map (cmd: cmd.argv) allowed.entries));
-        }
-        {
           name = "escaped-hostile";
           path = pkgs.writeText "escaped-hostile" (lib.escapeShellArg hostile);
         }
@@ -48,10 +40,6 @@
               }
             ]
           );
-        }
-        {
-          name = "params-json";
-          path = pkgs.writeText "params-json" (builtins.toJSON allowed.allowParams);
         }
         {
           name = "params-fragment";
