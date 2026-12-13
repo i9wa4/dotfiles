@@ -98,26 +98,9 @@ version-specific evidence. Codex confirmation and sandbox behavior is
 configured through Codex approval/sandbox settings, not through duplicated
 command-deny entries.
 
-## 4. Hook Processing Pipeline
+## 4. Adding New Entries
 
-The shared hook normalizes line continuations and masks literal quoted
-heredoc bodies before checking the command. It then applies these stages:
-
-1. The dedicated grep/rg/ripgrep check may allow its narrow read-only shape.
-2. `check_bash_command_for_allow` splits top-level shell fragments and requires
-   every fragment to pass its risk, secret-path and allowlist checks. A matching
-   `ALLOW_PATTERNS` entry or the dedicated safe Git check permits that fragment.
-3. If no allow path accepts the command, `check_bash_command_for_denials`
-   matches known-bad patterns to choose a specific explanation. It may unwrap
-   shell wrappers and strip quoted message arguments before matching, but it
-   cannot turn a rejected command into an allowed one.
-4. A remaining unmatched command receives the generic not-on-the-allowlist
-   denial. Both denial paths point to `panepals execute-heredoc` for an
-   exact, separately reviewed invocation.
-
-## 5. Adding New Entries
-
-### 5.1. New Deny Rule
+### 4.1. New Deny Rule
 
 Add to the denied module's `entries`. Set `claudeSettingsJson = true` only when
 the command is truly dangerous and Claude should not even attempt it;
@@ -137,7 +120,7 @@ Provide a `hookRegex` override only when the auto-derived regex is too broad
 or too narrow for a specific case (see the existing `rm` and `git -C`
 overrides for examples).
 
-### 5.2. New Allowlist Entry
+### 4.2. New Allowlist Entry
 
 Add to `bash-commands-allowed.nix` only after checking the full command and
 argument shape. An allowlist match admits automatic hook continuation, so
@@ -151,7 +134,7 @@ circular hook denial; it is not a claim that every PanePals invocation is inert
 or that command approval replaces human/runtime authority. See installed
 `panepals help execute-heredoc` for the current workflow.
 
-### 5.3. New Strip Arg
+### 4.3. New Strip Arg
 
 Add to `stripDataArgs`, which the hook applies before both allowlist and
 denial-message pattern matching. The bar for adding an arg:
@@ -165,14 +148,14 @@ similar tools all take it as a textual message argument. The strip
 preserves the rest of the command, so `git commit -m "msg" --amend` still
 receives the `--amend`-specific denial explanation.
 
-### 5.4. Validating Changes
+### 4.4. Validating Changes
 
 `nix flake check` (check `bash-hook-validators`) runs
 `scripts/validation/validate-pretooluse-deny-bash.sh` and
 `scripts/validation/validate-allowed-bash-lookup.sh`. After changing the hook
 or either entry list, run both scripts and keep their pinned cases in step.
 
-## 6. Known Limits
+## 5. Known Limits
 
 The hook checks command text with bounded shell-shape, secret-path and
 allowlist rules; it does not prove the behavior of an allowed process. Quoted
@@ -187,7 +170,7 @@ of that explanation, but an off-allowlist command still receives the generic
 denial. Separately approved PanePals execution has its own decision and
 human/runtime gates; it is not confined by this direct-Bash allowlist.
 
-## 7. References
+## 6. References
 
 - `.agents/skills/dotfiles/references/agent-config-philosophy.md` — the design
   principles this hook system follows (prompt-first, shared SSOT,
