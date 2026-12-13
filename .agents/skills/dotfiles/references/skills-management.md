@@ -44,9 +44,6 @@ the process exit alone as readiness.
 Commands and fallbacks live in
 [Waza and Publishing](waza-publishing.md).
 
-Skill catalog lookup and description recovery live in
-[Skill Description Index](skill-description-index.md).
-
 ## 3. Validation Stages
 
 | Stage                             | Gate                                                                                     | What it enforces                                                      |
@@ -88,4 +85,3 @@ the suite is the enforced record of the skill's trigger surface.
 ## 5. Reference Index
 
 - [Waza and Publishing](waza-publishing.md)
-- [Skill Description Index](skill-description-index.md)
