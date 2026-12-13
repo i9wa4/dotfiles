@@ -86,6 +86,11 @@ let
       fast_mode = false;
     };
 
+    # Every backlog command an agent runs uses the backlog folder in the home
+    # directory, whatever repository the agent works in. Key reference:
+    # https://learn.chatgpt.com/docs/config-file/config-reference
+    shell_environment_policy.set.BACKLOG_CWD = "${homeDir}/backlog";
+
     apps = {
       _default = {
         enabled = false;

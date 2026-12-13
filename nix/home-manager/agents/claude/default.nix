@@ -6,6 +6,7 @@
   pkgs,
   inputs,
   lib,
+  config,
   ...
 }:
 let
@@ -47,6 +48,9 @@ let
     # bounds stale state without turning it into safe_cache.
     cleanupPeriodDays = 50;
     env = {
+      # Every backlog command an agent runs uses the backlog folder in the
+      # home directory, whatever repository the agent works in.
+      BACKLOG_CWD = "${config.home.homeDirectory}/backlog";
       BASH_DEFAULT_TIMEOUT_MS = "3000000";
       BASH_MAX_TIMEOUT_MS = "3000000";
       CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "70";
