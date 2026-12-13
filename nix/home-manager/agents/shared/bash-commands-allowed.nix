@@ -169,6 +169,12 @@ let
       hookRegex = "a^";
       note = "Read-only branch listing only, implemented procedurally in pretooluse-deny-bash.sh alongside the other Git allow decisions.";
     }
+    {
+      argv = [ "backlog" ];
+      # Lists the allowed backlog forms explicitly.
+      hookRegex = "^backlog (task (list|view|create|edit)|search|board view)([[:space:]]|$)";
+      note = "Backlog.md task list, view, create and edit, search, and board view. Other backlog subcommands are not on the allow list.";
+    }
     # grep, rg and ripgrep are listed as data only. hookRegex "a^" never
     # matches, so these entries allow nothing; the allow decision stays in
     # check_grep_rg_allow (pretooluse-deny-bash.sh). They exist so names in
