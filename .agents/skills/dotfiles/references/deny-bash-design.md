@@ -117,8 +117,8 @@ trailing word boundary prevents substring matches like `merge` inside
 `--no-merges`.
 
 Provide a `hookRegex` override only when the auto-derived regex is too broad
-or too narrow for a specific case (see the existing `rm` and `git -C`
-overrides for examples).
+or too narrow for a specific case (see the existing `rm` override for an
+example).
 
 ### 4.2. New Allowlist Entry
 
