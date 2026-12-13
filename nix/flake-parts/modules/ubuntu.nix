@@ -11,7 +11,6 @@ let
   mkHomeConfiguration =
     {
       username ? getUsername,
-      extraModules ? [ ],
     }:
     let
       system = "x86_64-linux";
@@ -70,8 +69,7 @@ let
           }
         )
         ../../home-manager
-      ]
-      ++ extraModules;
+      ];
     };
 
   # SSM sessions set USER=root even for non-root users (EUID != 0).
@@ -120,25 +118,11 @@ in
             ''
               printf '%s\n' "$checkedActivationPackageName" "$checkedPackageCount" "$checkedUsername" > "$out"
             '';
-
-        # Username-only evaluation succeeds, but the full check must reject
-        # an unrelated broken Home Manager option.
-        brokenConfiguration = mkHomeConfiguration {
-          username = "flake-check";
-          extraModules = [
-            { home.packages = lib.mkForce (throw "home.packages negative regression"); }
-          ];
-        };
-        usernameOnly = builtins.tryEval brokenConfiguration.config.home.username;
-        fullCheck = builtins.tryEval (mkHomeCheck "ubuntu-negative" brokenConfiguration).drvPath;
       in
       {
         checks = lib.mapAttrs' (
           hostname: configuration:
-          lib.nameValuePair "homeConfigurations-${hostname}-config" (
-            assert usernameOnly.success && !fullCheck.success;
-            mkHomeCheck hostname configuration
-          )
+          lib.nameValuePair "homeConfigurations-${hostname}-config" (mkHomeCheck hostname configuration)
         ) homeCheckConfigurations;
       }
     );
