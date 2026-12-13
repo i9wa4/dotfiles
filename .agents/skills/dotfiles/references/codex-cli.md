@@ -52,7 +52,7 @@ are drawn from `nix/home-manager/agents/scripts/`; the active Codex hook surface
 currently consumes the runtime-agnostic shared Bash deny hook and generated deny
 patterns. All consumed scripts are listed explicitly in `codexScriptsDir` so the
 consumed surface is self-documenting; see
-`.agents/skills/dotfiles/references/agent-hooks-architecture.md` §5 for the
+`.agents/skills/dotfiles/references/agent-hooks-architecture.md` §3 for the
 prefix convention. Scripts are materialized into the Codex scripts directory at
 switch time.
 
@@ -144,7 +144,7 @@ Ignore any release entries for versions newer than `codex --version`.
   dotfiles-local override need
 - YOU MUST: Place hook scripts under `nix/home-manager/agents/scripts/` using
   the prefix convention from
-  `.agents/skills/dotfiles/references/agent-hooks-architecture.md` §5:
+  `.agents/skills/dotfiles/references/agent-hooks-architecture.md` §3:
   - `<no prefix>` for runtime-agnostic shared scripts (e.g.
     `pretooluse-deny-bash.sh`, invoked by both Claude and Codex)
   - `common-*` for shared scripts that take a runtime arg
@@ -175,7 +175,7 @@ Ignore any release entries for versions newer than `codex --version`.
   repo currently uses only `PreToolUse`. The others were
   removed because their consumers (handoff persistence,
   deterministic-command feedback decoration) were not load-bearing -- see
-  `.agents/skills/dotfiles/references/agent-hooks-architecture.md` §3 for the
+  `.agents/skills/dotfiles/references/agent-hooks-architecture.md` §1 for the
   rationale.
 - NOTE: Official docs say matching hooks from multiple `hooks.json` files all
   run, and matching command hooks for the same event launch concurrently
