@@ -85,9 +85,6 @@
     pkgs.tailscale
   ];
 
-  # WORKAROUND: nix-darwin a1fa429 still passes the removed --toc-depth flag to
-  # nixos-render-docs from current nixpkgs when building the manual.
-  documentation.enable = false;
   system.tools.darwin-uninstaller.enable = false;
 
   # Fonts

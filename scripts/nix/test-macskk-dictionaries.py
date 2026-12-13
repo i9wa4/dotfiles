@@ -121,14 +121,28 @@ class DictionaryActivationTest(unittest.TestCase):
         self.script.write_text(source)
 
     def run_activation(self, scenario):
+        # Home Manager runs the activation text under `set -eu`; source it the
+        # same way and report whether the next activation step is reached.
         return subprocess.run(
-            ["bash", str(self.script)],
+            [
+                "bash",
+                "-eu",
+                "-o",
+                "pipefail",
+                "-c",
+                f". {shlex.quote(str(self.script))}; echo REACHED_NEXT_STEP",
+            ],
             env=self.env | {"TEST_SCENARIO": scenario},
             capture_output=True,
             text=True,
             timeout=15,
             check=False,
         )
+
+    def assert_warns_and_continues(self, result):
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("REACHED_NEXT_STEP", result.stdout)
+        self.assertIn("warning: macSKK", result.stderr)
 
     def assert_clean(self):
         self.assertEqual(list(self.tmp.iterdir()), [])
@@ -143,7 +157,7 @@ class DictionaryActivationTest(unittest.TestCase):
         ):
             with self.subTest(scenario=scenario):
                 failed = self.run_activation(scenario)
-                self.assertNotEqual(failed.returncode, 0)
+                self.assert_warns_and_continues(failed)
                 self.assertEqual(list(self.dest.iterdir()), [])
                 self.assert_clean()
                 retried = self.run_activation("success")
@@ -178,15 +192,33 @@ class DictionaryActivationTest(unittest.TestCase):
         self.assertEqual(calls.read_bytes(), previous)
         self.assert_clean()
 
-    def test_cleanup_errors_are_reported_and_fail_activation(self):
+    def test_cleanup_errors_are_reported_and_activation_continues(self):
         result = self.run_activation("stage-cleanup-error")
-        self.assertNotEqual(result.returncode, 0)
+        self.assert_warns_and_continues(result)
         self.assertIn("failed to remove staged dictionary", result.stderr)
         self.assertEqual(list(self.tmp.iterdir()), [])
         self.assertEqual(len(list(self.dest.glob(".macskk-dict.*"))), 1)
         result = self.run_activation("clone-cleanup-error")
-        self.assertNotEqual(result.returncode, 0)
+        self.assert_warns_and_continues(result)
         self.assertIn("failed to remove temporary clone directory", result.stderr)
+
+    def test_dangling_symlink_dictionary_warns_and_never_clobbers(self):
+        link = self.dest / DICTIONARIES[0]
+        link.symlink_to(self.root / "does-not-exist")
+        result = self.run_activation("success")
+        self.assert_warns_and_continues(result)
+        self.assertTrue(link.is_symlink() and not link.exists())
+        self.assertEqual(os.readlink(link), str(self.root / "does-not-exist"))
+        self.assertEqual(list(self.dest.glob(".macskk-dict.*")), [])
+        self.assertEqual(list(self.tmp.iterdir()), [])
+
+    def test_unwritable_destination_warns_and_continues(self):
+        shutil.rmtree(self.home / "Library")
+        (self.home / "Library").write_text("a file, not a directory\n")
+        result = self.run_activation("success")
+        self.assert_warns_and_continues(result)
+        self.assertIn("cannot create", result.stderr)
+        self.assertFalse((self.root / "calls.jsonl").exists())
 
 
 if __name__ == "__main__":

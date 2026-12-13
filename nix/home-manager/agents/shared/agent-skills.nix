@@ -1,5 +1,5 @@
 # Agent skills declarative management via agent-skills-nix.
-# Top-level skills/ holds three global dotfiles-authored Skills; repo-local
+# Top-level skills/ holds two global dotfiles-authored Skills; repo-local
 # maintenance lives under .agents/skills/dotfiles. Generic workflows and
 # review procedures come from the pinned Postman Skills and binary resources.
 # This file consumes install-manifest.nix for shared installation targets.
@@ -75,6 +75,13 @@ let
     cp -R ${inputs.avoid-ai-writing}/skills/avoid-ai-writing $out
     chmod u+w $out
     cp ${inputs.avoid-ai-writing}/LICENSE $out/
+  '';
+  # Codex needs this upstream Skill in its implicit catalog for technical-writing.
+  avoid-ai-writing-codex = pkgs.runCommand "avoid-ai-writing-codex" { } ''
+    cp -R ${avoid-ai-writing-with-license} $out
+    chmod u+w "$out/agents" "$out/agents/openai.yaml"
+    substituteInPlace "$out/agents/openai.yaml" \
+      --replace-fail 'allow_implicit_invocation: false' 'allow_implicit_invocation: true'
   '';
 
   activeBaseSources = {
@@ -187,7 +194,11 @@ let
     "avoid-ai-writing"
     "yomiyasu"
   ];
-  codexMinimalSources = lib.getAttrs codexMinimalSourceNames activeSources;
+  codexMinimalSources = (lib.getAttrs codexMinimalSourceNames activeSources) // {
+    avoid-ai-writing = activeSources."avoid-ai-writing" // {
+      path = avoid-ai-writing-codex;
+    };
+  };
   codexMinimalCatalog = agentLib.discoverCatalog codexMinimalSources;
   codexMinimalAllowlist = agentLib.allowlistFor {
     catalog = codexMinimalCatalog;
