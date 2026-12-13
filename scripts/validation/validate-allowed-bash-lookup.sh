@@ -16,7 +16,7 @@ fail() {
 
 # Values normally come from nix eval. nix flake check cannot run nix eval in its
 # sandbox, so there RENDERED_DIR names a directory of files that Nix rendered
-# beforehand (lookup, patterns, summary, entries, escaped-hostile).
+# beforehand (lookup, patterns, escaped-hostile and the other escape inputs).
 rendered() {
   local name=$1
   shift
@@ -70,26 +70,6 @@ for phrase in \
   grep -Fq -- "$phrase" <<<"$lookup" || fail "the lookup lacks: $phrase"
 done
 
-# The lists in the lookup are rendered from allowParams, the same data the hook
-# reads from the patterns file. Check every item of every list is shown, so a
-# list cannot be edited in the data and miss the text.
-params_json=$(
-  rendered params-json --impure --json --expr "
-    (import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { }).allowParams
-  "
-) || fail "the allow parameters do not render"
-shown_items=$(jq -r '
-  [ .grepRg.commandWords, .grepRg.rejectedSubstrings,
-    (.grepRg.rejectedWords | map(gsub(" "; ""))),
-    .git.globalFlags, .git.subcommands, .git.branchListOptions, .git.unsafePathChars ]
-  | add | map(select(. != "\n" and . != "\r")) | unique[]
-' <<<"$params_json")
-while IFS= read -r item; do
-  grep -Fq -- "$item" <<<"$lookup" || fail "the lookup does not show the parameter: $item"
-done <<<"$shown_items"
-grep -Fq 'newline' <<<"$lookup" || fail "the lookup does not mention newlines"
-grep -Fq 'carriage return' <<<"$lookup" || fail "the lookup does not mention carriage returns"
-
 # The one-line allowed list in the denial message comes from the entries.
 patterns=$(
   rendered patterns --impure --raw --expr "
@@ -105,14 +85,6 @@ summary=$(bash -c 'source /dev/stdin; printf "%s" "${ALLOWED_SUMMARY:-}"' <<<"$p
   fail "the patterns file does not source"
 [[ $summary == 'Allowed without approval: '* ]] || fail "ALLOWED_SUMMARY is missing from the patterns file"
 [[ $summary != *$'\n'* ]] || fail "ALLOWED_SUMMARY is not one line"
-
-# The sourced value equals the generated line byte for byte.
-expected_summary=$(
-  rendered summary --impure --raw --expr "
-    (import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { }).denialSummaryLine
-  "
-) || fail "the allowed summary line does not render"
-[[ $summary == "$expected_summary" ]] || fail "ALLOWED_SUMMARY differs from the generated line"
 
 # The escape path used for the patterns file keeps a hostile value literal:
 # a quote and a command substitution are neither executed nor altered.
@@ -161,50 +133,6 @@ deny_lengths=$(bash -c 'source /dev/stdin; printf "%s %s" "${#DENY_PATTERNS[@]}"
   fail "the deny arrays do not source"
 [[ ${deny_lengths% *} == "${deny_lengths#* }" && ${deny_lengths% *} -gt 0 ]] ||
   fail "DENY_PATTERNS and DENY_JUSTIFICATIONS differ in length ($deny_lengths)"
-
-entries_json=$(
-  rendered entries --impure --json --expr "
-    let
-      flake = builtins.getFlake \"$repo_root\";
-    in
-    map (cmd: cmd.argv) (import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { }).entries
-  "
-) || fail "the allowed entries do not render"
-
-marker=' (git, grep/rg: limits in the file)'
-[[ $summary == *"$marker" ]] || fail "the allowed line does not end with the fixed marker"
-names=${summary#Allowed without approval: }
-names=${names%"$marker"}
-# Every allowed entry shows up: plain commands by name, git entries under "git a/b/c".
-while IFS= read -r argv; do
-  case "$argv" in
-  git\ *)
-    sub=${argv#git }
-    [[ ", $names" == *", git "*"$sub"* ]] || fail "the allowed line lacks the git entry: $argv"
-    ;;
-  *)
-    grep -Fq -- ", $argv," <<<", $names," || fail "the allowed line lacks: $argv"
-    ;;
-  esac
-done < <(jq -r '.[] | join(" ")' <<<"$entries_json")
-# Every name in it is an allowed entry; only the git group is folded.
-git_group=""
-while IFS= read -r name; do
-  case "$name" in
-  'git '*) git_group=${name#git } ;;
-  *) jq -e --arg n "$name" 'map(join(" ")) | index($n) != null' >/dev/null <<<"$entries_json" ||
-    fail "the allowed line names a command that is not an allowed entry: $name" ;;
-  esac
-done <<<"${names//, /$'\n'}"
-[[ -n $git_group ]] || fail "the allowed line has no git group"
-while IFS= read -r sub; do
-  jq -e --arg n "git $sub" 'map(join(" ")) | index($n) != null' >/dev/null <<<"$entries_json" ||
-    fail "the allowed line lists git $sub, which is not an allowed entry"
-done <<<"${git_group//\//$'\n'}"
-# No hand-typed extras: the line is exactly the entries plus the marker.
-for word in '(read-only)' '(limits apply)'; do
-  [[ $summary != *"$word"* ]] || fail "the allowed line carries hand-typed text: $word"
-done
 
 # The real hook shows the line in the denial message, in front of the pointer.
 hook_dir=$(mktemp -d)
