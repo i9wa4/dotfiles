@@ -65,7 +65,7 @@
     };
 
     tmux-a2a-postman = {
-      url = "github:i9wa4/tmux-panepals/v0.16.0";
+      url = "github:i9wa4/tmux-panepals/v0.17.0";
     };
 
     # Pinned to a commit; no follows (keeps upstream's nixpkgs/bun2nix pin)

@@ -672,11 +672,11 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1796020869,
-        "narHash": "sha256-jUnXp3BS27F5TjsJ9xoY1wd+FWLFX8XU2AI+4c2gSBo=",
+        "lastModified": 1796878850,
+        "narHash": "sha256-TlmpqH6o1ciXoNPdBIHY8RT2AiH9EOpE5wBr7PCz4eI=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "7687e73ff4391c39d61e37f5628756e47bfb0cdf",
+        "rev": "aa994752b26810444f71141fd14eb427c0748824",
         "type": "github"
       },
       "original": {
@@ -768,16 +768,16 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1796807264,
-        "narHash": "sha256-ftijdQ6UuF9639ll1z4hSrU9C4o7CCL7SdaNVVo9JLA=",
+        "lastModified": 1797168062,
+        "narHash": "sha256-7s9xjTPqCfPk/Z2SsWuhvNT9O5S622XKs5KM4tXdgik=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "61706019029a4c1d44baa9d259936c45086c8185",
+        "rev": "c1337c4111ded0358475ea54f30c560c7f0478fc",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.16.0",
+        "ref": "v0.17.0",
         "repo": "tmux-panepals",
         "type": "github"
       }
