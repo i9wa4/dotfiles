@@ -86,16 +86,6 @@ let
     {
       argv = [
         "git"
-        "-C"
-      ];
-      # `\s` is PCRE; bash `[[ =~ ]]` uses POSIX ERE where `\s` is just `s`.
-      # Use `[[:space:]]` so the regex actually matches `git -C <path>`.
-      hookRegex = "^git[[:space:]]+-C[[:space:]]";
-      justification = "git -C is denied in agent workflows because shell cwd and direnv stay in the current workspace; cd into the target repository/worktree first so direnv loads, then run git normally";
-    }
-    {
-      argv = [
-        "git"
         "push"
       ];
       anchored = false;
