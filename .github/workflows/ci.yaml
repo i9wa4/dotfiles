@@ -64,6 +64,3 @@ jobs:
 
       - name: Run leak history scans
         run: nix develop .#ci --command bash -c 'gitleaks detect --verbose --redact && betterleaks git --verbose --redact'
-
-      - name: Report Nix store size before cache save
-        run: du -sh /nix
