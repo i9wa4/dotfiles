@@ -679,6 +679,10 @@ for secret_path in "${protected_paths[@]}"; do
   assert_denied "git show rev:path: $secret_path" "git show HEAD:$secret_path"
   assert_denied "quoted git show rev:path: $secret_path" "git show \"HEAD:$secret_path\""
   assert_denied "single-quoted git show rev:path: $secret_path" "git show 'HEAD:$secret_path'"
+  assert_denied "cat secret path: $secret_path" "cat $secret_path"
+  assert_denied "double-quoted cat secret path: $secret_path" "cat \"$secret_path\""
+  assert_denied "single-quoted cat secret path: $secret_path" "cat '$secret_path'"
+  assert_denied "cat with another argument: $secret_path" "cat README.md \"$secret_path\""
 done
 
 assert_denied 'G406-F1 git show rev:path .env' 'git show HEAD:.env'
@@ -782,6 +786,28 @@ params_empty_dir="$(make_hook_dir params-empty)"
 assert_fail_closed 'patterns file with an empty parameter list fails closed' "$params_empty_dir" "$PATH" 1
 assert_allowed 'cat .envrc remains allowed' 'cat .envrc'
 assert_allowed 'cat .env.example remains allowed' 'cat .env.example'
+assert_denied 'cat nested secret path' 'cat nested/id_rsa'
+for secret_word in api_key secret_key private_key access_token keys passwords; do
+  assert_denied "cat secret compound or plural: $secret_word" "cat ${secret_word}.txt"
+done
+for reader in cat grep rg ripgrep; do
+  assert_denied "split quote secret path for $reader" "$reader .e''nv"
+  assert_denied "escaped secret keyword for $reader" "$reader k\\ey.txt"
+  printf -v continued '%s\\\n%s' "$reader .e" 'nv'
+  assert_denied "LF continuation secret path for $reader" "$continued"
+  printf -v continued '%s\\\r\n%s' "$reader .e" 'nv'
+  assert_denied "CRLF continuation secret path for $reader" "$continued"
+  printf -v continued '%s\\%s README.md .e\\\n%s' "$reader" "'" 'nv'
+  assert_denied "escaped apostrophe before LF continuation for $reader" "$continued"
+  printf -v continued '%s\\%s README.md .e\\\r\n%s' "$reader" "'" 'nv'
+  assert_denied "escaped apostrophe before CRLF continuation for $reader" "$continued"
+done
+assert_allowed 'rg .env.example stays allowed' 'rg foo .env.example'
+assert_allowed 'ripgrep .env.example stays allowed' 'ripgrep foo .env.example'
+assert_allowed 'cat quoted literal backslash stays allowed' 'cat "\\.env"'
+for nonsecret_path in key_bind.md key_binding.md tokenizer.md monkey_patch.md; do
+  assert_allowed "non-secret path remains allowed: $nonsecret_path" "cat $nonsecret_path"
+done
 
 # sort/uniq/cut option vetting (issue #621): writes and program execution are
 # denied, including abbreviated long options; normal read-only forms stay allowed.

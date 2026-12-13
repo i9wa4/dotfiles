@@ -51,13 +51,6 @@ thermal state or system load, does not estimate tail latency from seven samples,
 and does not establish tmux's per-client refresh scheduling under a controlled
 multi-client workload.
 
-The existing `python3 scripts/tmux/test-system-load.py --verbose` suite
-exercises the Darwin and Linux fixtures, including missing/failed macmon and
-pmset, missing temperature or battery information, charging output, and
-malformed or unavailable Linux CPU, memory, temperature, and disk sources.
-These fixture checks establish parsing behavior, not native macOS/Linux
-hardware coverage.
-
 ## 4. Remaining acceptance
 
 - Human tmux trial: readability, freshness, normal/high load, one/two clients,
