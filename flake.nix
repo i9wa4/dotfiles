@@ -146,6 +146,8 @@
             default = pkgs.mkShell {
               shellHook = ''
                 ${config.pre-commit.installationScript}
+                # git then uses its default hooks folder, which linked worktrees share
+                git config --local --unset-all core.hooksPath || true
               '';
             };
             # CI environment (no pre-commit hooks needed; gitleaks for history
