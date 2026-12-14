@@ -23,11 +23,11 @@
     "avoid-ai-writing": {
       "flake": false,
       "locked": {
-        "lastModified": 1797154887,
-        "narHash": "sha256-JAS2P5n4TYswa0LVXc4VRc/4ex/1DFQjEKp+Yc3hwhk=",
+        "lastModified": 1797202337,
+        "narHash": "sha256-hCfYSQf/tAdg5sYpPfwrVGTxb+kGEUhRk91+ltXv5lo=",
         "owner": "conorbronsdon",
         "repo": "avoid-ai-writing",
-        "rev": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
+        "rev": "9dec4d1b394303d75fc9281fd0fa132c8b8c7b5f",
         "type": "github"
       },
       "original": {
@@ -382,11 +382,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797174331,
-        "narHash": "sha256-RLZFzgVjIZextcEERe7sTE+OGfX0/s/TgEx2ObxDfmE=",
+        "lastModified": 1797190074,
+        "narHash": "sha256-9pZPPtIwJsIF05PYOTnzaSNiXKtaNZJ+/9aqK6d3mZg=",
         "owner": "google",
         "repo": "skills",
-        "rev": "d5ed5688df08e230961657a6d1886e1df2f1d8ff",
+        "rev": "72f55229d7eab28c4b0cfdee983396e6e9e0bc0d",
         "type": "github"
       },
       "original": {
@@ -579,11 +579,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796554698,
-        "narHash": "sha256-HD+gzu9E9NDrh3T5CaZiCwP5JRKhu3PpNLgGcw9EtDk=",
+        "lastModified": 1797180189,
+        "narHash": "sha256-hhm/mu8BU4J3NYffSz8I7B/NChaKE8M5kbU0f/xFMGY=",
         "owner": "Mic92",
         "repo": "nix-index-database",
-        "rev": "8b44a868d76dad6f757029e918541b3803a3539d",
+        "rev": "994c41041a6b4f1e58d01fe07f69a881553678e7",
         "type": "github"
       },
       "original": {
