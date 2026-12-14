@@ -21,7 +21,6 @@ let
   ];
   commonHomebrewCasks = [
     "drawio"
-    "google-chrome"
     "kitty"
     {
       name = "macskk";
@@ -102,6 +101,12 @@ let
               # during `nix run '.#switch'`.
               cleanup = "uninstall";
             };
+            # Google Chrome updates itself, so Homebrew keeps it pinned and
+            # skips it during upgrades. The pinned nix-darwin revision has no
+            # per-cask pin option, so declare the cask here.
+            extraConfig = ''
+              cask "google-chrome", pin: true
+            '';
           };
 
           # Homebrew requires explicit trust for non-official taps when tap
