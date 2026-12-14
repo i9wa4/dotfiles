@@ -86,7 +86,7 @@ assert_denied() {
       printf 'not ok - %s: direct-send denial must stay on the direct-send lane\n' "$name" >&2
       return 1
     fi
-  elif [[ $reason != *$'\nRun the denied command through Postman. See panepals help execute-heredoc.'* ]] ||
+  elif [[ $reason != *$'\nRun the denied command through PanePals. See panepals help execute-heredoc.'* ]] ||
     [[ $hint_tail != 'Replace pwd with the exact denied command' ]]; then
     printf 'not ok - %s: denial must describe the current execution lane\n' "$name" >&2
     return 1
@@ -371,61 +371,61 @@ assert_allowed \
   'quoted heredoc body keeps literal metacharacters inert' \
   "$quoted_heredoc_with_literal_metacharacters"
 
-# Postman reply guidance uses message IDs containing both '-' and '.' in its
+# PanePals reply guidance uses message IDs containing both '-' and '.' in its
 # quoted delimiter. Keep the body synthetic so this test never sends mail.
-postman_delimiter='POSTMAN_BODY_m-20261202T164428.660213000Z-5cqOCu'
+panepals_delimiter='POSTMAN_BODY_m-20261202T164428.660213000Z-5cqOCu'
 # shellcheck disable=SC2016 # literal substitutions are data inside the fixture
 printf -v generated_quoted_heredoc '%s\n%s\n%s' \
-  "panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'A literal `code` word and $(literal)' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 assert_allowed 'generated quoted direct-send delimiter' "$generated_quoted_heredoc"
 
 # shellcheck disable=SC2016 # literal substitution must remain unsafe when unquoted
 printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
-  "panepals send-heredoc --to m-REDACTED <<$postman_delimiter" \
+  "panepals send-heredoc --to m-REDACTED <<$panepals_delimiter" \
   '$(whoami)' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 assert_denied 'generated unquoted delimiter still expands' "$generated_unquoted_heredoc" send
 
 # Quoting the subcommand or using an absolute CLI path still invokes a direct
 # send. Keep these independent of the plain-spelling assertion above.
 # shellcheck disable=SC2016 # literal command substitution is unsafe fixture data
 printf -v quoted_subcommand_unquoted '%s\n%s\n%s' \
-  "panepals 'send-heredoc' --to m-REDACTED <<$postman_delimiter" \
+  "panepals 'send-heredoc' --to m-REDACTED <<$panepals_delimiter" \
   '$(whoami)' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 # shellcheck disable=SC2016 # literal command substitution is unsafe fixture data
 printf -v absolute_cli_unquoted '%s\n%s\n%s' \
-  "/opt/postman/bin/panepals send-heredoc --to m-REDACTED <<$postman_delimiter" \
+  "/opt/postman/bin/panepals send-heredoc --to m-REDACTED <<$panepals_delimiter" \
   '$(whoami)' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 assert_denied 'quoted direct-send subcommand stays on send lane' "$quoted_subcommand_unquoted" send
 assert_denied 'absolute CLI direct send stays on send lane' "$absolute_cli_unquoted" send
 
 # A leading assignment is part of the same Bash simple command. Even with a
 # safe quoted body, this spelling misses the current allow path and is denied.
 printf -v assignment_direct_send '%s\n%s\n%s' \
-  "FOO=bar panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "FOO=bar panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 assert_denied 'assignment-prefixed direct send stays on send lane' "$assignment_direct_send" send
 assert_denied 'assignment-prefixed ordinary command keeps execute hint' 'FOO=bar printf hello'
 
 # These wrappers still invoke a direct send. Their quoted bodies are inert,
 # but the current allow path denies each wrapped spelling.
 printf -v command_direct_send '%s\n%s\n%s' \
-  "command panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 printf -v command_dashdash_direct_send '%s\n%s\n%s' \
-  "command -- panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command -- panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 printf -v env_direct_send '%s\n%s\n%s' \
-  "env NAME=value panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "env NAME=value panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 assert_denied 'command-wrapped direct send stays on send lane' "$command_direct_send" send
 assert_denied 'command -- direct send stays on send lane' "$command_dashdash_direct_send" send
 assert_denied 'env assignment direct send stays on send lane' "$env_direct_send" send
@@ -435,17 +435,17 @@ assert_denied 'env-wrapped ordinary command keeps execute hint' 'env NAME=value 
 # A second supported wrapper still reaches the same direct send. Each fixture
 # checks the appended hint rather than text echoed from its Fragment.
 printf -v command_env_direct_send '%s\n%s\n%s' \
-  "command env NAME=value panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command env NAME=value panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 printf -v command_dashdash_env_direct_send '%s\n%s\n%s' \
-  "command -- env NAME=value panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "command -- env NAME=value panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 printf -v env_command_direct_send '%s\n%s\n%s' \
-  "env NAME=value command panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "env NAME=value command panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 assert_denied 'command env direct send stays on send lane' "$command_env_direct_send" send
 assert_denied 'command -- env direct send stays on send lane' "$command_dashdash_env_direct_send" send
 assert_denied 'env command direct send stays on send lane' "$env_command_direct_send" send
@@ -453,27 +453,27 @@ assert_denied 'nested ordinary command keeps execute hint' 'command env NAME=val
 
 # Option-bearing wrappers are denied by policy but still execute the direct
 # send they wrap. Assert the appended diagnostic for inert, quoted bodies;
-# these strings are passed only to the hook and never invoke Postman.
+# these strings are passed only to the hook and never invoke PanePals.
 for option_prefix in 'command -p' 'env -i PATH=/usr/bin' 'env -u NAME' \
   'env -uNAME' 'command -p env -i PATH=/usr/bin'; do
   printf -v option_direct_send '%s\n%s\n%s' \
-    "$option_prefix panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+    "$option_prefix panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
     'safe literal body' \
-    "$postman_delimiter"
+    "$panepals_delimiter"
   assert_denied "$option_prefix direct send stays on send lane" "$option_direct_send" send
   assert_denied "$option_prefix ordinary command keeps execute hint" \
     "$option_prefix printf hello"
 done
 assert_denied 'env option parsing stops after double dash' \
-  "env -- -u NAME panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'"
+  "env -- -u NAME panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'"
 
 # The denial walker unwraps these shell commands. Their direct send must keep
 # the send-only hint even though the quoted heredoc body is inert. The hook
-# receives synthetic command text; this fixture never invokes Postman.
+# receives synthetic command text; this fixture never invokes PanePals.
 printf -v shell_wrapped_quoted_send_script '%s\n%s\n%s' \
-  "panepals send-heredoc --to m-REDACTED <<'$postman_delimiter'" \
+  "panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'safe literal body' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 for shell_name in bash sh zsh; do
   for shell_flag in c lc cl; do
     wrapped_send="$shell_name -$shell_flag \"$shell_wrapped_quoted_send_script\""
@@ -495,9 +495,9 @@ done
 # A Bash line continuation between the CLI and subcommand must not change
 # the diagnostic lane. The raw prefix does not match either split command.
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data
-split_lf_unquoted="panepals \\"$'\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
+split_lf_unquoted="panepals \\"$'\n'"send-heredoc --to m-REDACTED <<$panepals_delimiter"$'\n''$(whoami)'$'\n'"$panepals_delimiter"
 # shellcheck disable=SC2016 # literal substitution is unsafe fixture data
-split_crlf_unquoted="panepals \\"$'\r\n'"send-heredoc --to m-REDACTED <<$postman_delimiter"$'\n''$(whoami)'$'\n'"$postman_delimiter"
+split_crlf_unquoted="panepals \\"$'\r\n'"send-heredoc --to m-REDACTED <<$panepals_delimiter"$'\n''$(whoami)'$'\n'"$panepals_delimiter"
 assert_denied 'split LF direct-send generic denial stays on send lane' "$split_lf_unquoted" send
 assert_denied 'split CRLF direct-send generic denial stays on send lane' "$split_crlf_unquoted" send
 
@@ -508,9 +508,9 @@ assert_denied 'split LF direct-send pattern denial stays on send lane' "$split_l
 assert_denied 'split CRLF direct-send pattern denial stays on send lane' "$split_crlf_unquoted" send
 # shellcheck disable=SC2016 # escaped opener quotes the delimiter in Bash
 printf -v generated_escaped_heredoc '%s\n%s\n%s' \
-  "panepals send-heredoc --to m-REDACTED <<\\$postman_delimiter" \
+  "panepals send-heredoc --to m-REDACTED <<\\$panepals_delimiter" \
   '$(literal)' \
-  "$postman_delimiter"
+  "$panepals_delimiter"
 assert_allowed 'generated escaped delimiter keeps body inert' "$generated_escaped_heredoc"
 
 heredoc_variant_index=0

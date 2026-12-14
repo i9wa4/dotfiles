@@ -49,7 +49,7 @@ set -o posix
 #
 # Before any allow path runs, `mask_heredoc_bodies` strips heredoc BODY
 # lines out of the command text (issue #355). Heredoc bodies are literal
-# data -- postman message text in practice -- not live shell syntax; the
+# data -- PanePals message text in practice -- not live shell syntax; the
 # earlier #352/#354 fix already exempted the `<<`/`<<-`/`<<<` operator
 # marker itself from `fragment_has_risky_construct`, but left body lines
 # unprotected, so a Markdown-formatted body (backticks, `$(`, bare `<`/`>`)
@@ -235,7 +235,7 @@ SECRET_KEYWORD_REGEX+='|(^|[[:space:]:])('"$(join_ere '|' '' "${SECRET_ABSOLUTE_
 COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 [[ -z $COMMAND ]] && exit 0
 
-EXECUTE_HEREDOC_HINT=$'Run the denied command through Postman. See panepals help execute-heredoc. Choose a delimiter absent as a complete source line.\npanepals execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
+EXECUTE_HEREDOC_HINT=$'Run the denied command through PanePals. See panepals help execute-heredoc. Choose a delimiter absent as a complete source line.\npanepals execute-heredoc --reason \'Run the denied command\' <<\'POSTMAN_COMMAND\'\npwd\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command'
 # Point at the generated allowed-command list (bash-commands-allowed.nix). The
 # line goes after the first line: the last line of the hint stays as above.
 # ALLOWED_SUMMARY is a generated one-line list from the patterns file; the line
@@ -639,7 +639,7 @@ extract_heredoc_delimiters() {
 
 # Mask heredoc BODY lines out of a raw (possibly multi-line) command before
 # it reaches the fragment-splitting/risky-construct scanners below. A
-# heredoc body is arbitrary literal data -- postman message text in
+# heredoc body is arbitrary literal data -- PanePals message text in
 # practice -- not live shell syntax: a body line containing a bare
 # backtick, `$(`, `<`, or `>` (extremely common in Markdown-formatted
 # message text) must not be mistaken for a chaining/substitution/

@@ -18,7 +18,7 @@ press `prefix + Ctrl-r` to restore the most recent save. The save restores
 sessions, windows, panes, titles, directories, and configured Claude/Codex
 programs with their startup flags. It starts fresh agent conversations; it
 does not resume old conversation IDs. Changes made after the last save are
-lost. The existing VDE layouts and Postman presets remain the source for new
+lost. The existing VDE layouts and PanePals presets remain the source for new
 workspaces and their role/model choices.
 
 ## 2. Boot Procedure
