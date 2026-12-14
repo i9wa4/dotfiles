@@ -386,3 +386,8 @@ Based on usage analysis (55K messages, 4.7K sessions):
 - Skills Dynamic Context:
   `https://code.claude.com/docs/en/skills#inject-dynamic-context`
 - Vercel AGENTS.md Guide: `https://vercel.com/blog/agents-md`
+
+## 17. Version Tracking
+
+The last checked Claude Code version, the applied settings and the pending
+considerations live in [Harness Updates](harness-updates.md).

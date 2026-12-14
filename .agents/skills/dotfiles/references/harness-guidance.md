@@ -45,6 +45,7 @@ installed, validated, or explained.
 - Codex runtime config: `nix/home-manager/agents/codex/default.nix` and
   `codex-cli.md`
 - Herdr terminal workspace manager: `herdr.md`
+- Claude Code and Codex CLI version follow-up: `harness-updates.md`
 - PanePals role contract: `panepals help config`
 
 ## 3. Design Workflow
@@ -78,6 +79,8 @@ source-only harness work unless the user explicitly requested that live repair.
 - Codex CLI runtime details, hook limitations, and settings categories live in
   [Codex CLI](codex-cli.md).
 - Herdr terminal workspace manager notes live in [Herdr](herdr.md).
+- The last checked Claude Code and Codex CLI versions, the applied settings and
+  the pending considerations live in [Harness Updates](harness-updates.md).
 
 ## 6. Changelog and Release Reviews
 
@@ -86,7 +89,8 @@ source-only harness work unless the user explicitly requested that live repair.
 - Scope release analysis to the installed version and below. Do not report newer
   upstream releases as active local behavior.
 - Record adopted, rejected, and deferred runtime decisions in a comment next
-  to the setting, so future config work can see the rationale.
+  to the setting, so future config work can see the rationale. After a review,
+  update the "Last checked" lines in [Harness Updates](harness-updates.md).
 - Keep runtime-specific references visibly prefixed: `claude-*` for
   Claude-only material and `codex-*` for Codex-only material.
 
@@ -120,4 +124,5 @@ source-only harness work unless the user explicitly requested that live repair.
 - [Claude Code](claude-code.md)
 - [Claude Workspace Trust](claude-workspace-trust.md)
 - [Codex CLI](codex-cli.md)
+- [Harness Updates](harness-updates.md)
 - [Herdr](herdr.md)

@@ -215,3 +215,8 @@ Check the following when editing PanePals prompt blocks or `config.toml`:
   `scripts/` (runtime, prefix-conventioned per `agent-hooks-architecture.md`)?
 - [ ] Are shared scripts (no prefix) actually shared with Claude rather than
   Codex-only forks waiting to drift?
+
+## 9. Version Tracking
+
+The last checked Codex CLI version, the applied settings and the pending
+considerations live in [Harness Updates](harness-updates.md).
