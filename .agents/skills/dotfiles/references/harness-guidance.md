@@ -44,9 +44,7 @@ installed, validated, or explained.
 - Claude workspace trust: `claude-workspace-trust.md`
 - Codex runtime config: `nix/home-manager/agents/codex/default.nix` and
   `codex-cli.md`
-- Claude optimization tracking: `claude-optimization-tracking.md`
-- Claude changelog decisions: `claude-changelog-tracking.md`
-- Codex optimization tracking: `codex-optimization-tracking.md`
+- Herdr terminal workspace manager: `herdr.md`
 - PanePals role contract: `panepals help config`
 
 ## 3. Design Workflow
@@ -76,13 +74,10 @@ source-only harness work unless the user explicitly requested that live repair.
 ## 5. Runtime Notes
 
 - Claude Code runtime details, settings categories, and permission notes live
-  in [Claude Code](claude-code.md); current decisions live in
-  [Claude Code Optimization Tracking](claude-optimization-tracking.md).
+  in [Claude Code](claude-code.md).
 - Codex CLI runtime details, hook limitations, and settings categories live in
-  [Codex CLI](codex-cli.md); current release decisions live in
-  [Codex CLI Optimization Tracking](codex-optimization-tracking.md).
-- Older Claude Code changelog decisions and release notes live in
-  [Claude Changelog Tracking](claude-changelog-tracking.md).
+  [Codex CLI](codex-cli.md).
+- Herdr terminal workspace manager notes live in [Herdr](herdr.md).
 
 ## 6. Changelog and Release Reviews
 
@@ -90,8 +85,8 @@ source-only harness work unless the user explicitly requested that live repair.
   `codex --version`.
 - Scope release analysis to the installed version and below. Do not report newer
   upstream releases as active local behavior.
-- Record adopted, rejected, and deferred runtime decisions in the relevant
-  reference so future config work can see the rationale.
+- Record adopted, rejected, and deferred runtime decisions in a comment next
+  to the setting, so future config work can see the rationale.
 - Keep runtime-specific references visibly prefixed: `claude-*` for
   Claude-only material and `codex-*` for Codex-only material.
 
@@ -123,8 +118,6 @@ source-only harness work unless the user explicitly requested that live repair.
 - [AI Operating Contract](repo-ai-operating-contract.md)
 - [AI Review Boundaries](repo-ai-review-boundaries.md)
 - [Claude Code](claude-code.md)
-- [Claude Code Optimization Tracking](claude-optimization-tracking.md)
 - [Claude Workspace Trust](claude-workspace-trust.md)
 - [Codex CLI](codex-cli.md)
-- [Codex CLI Optimization Tracking](codex-optimization-tracking.md)
-- [Claude Changelog Tracking](claude-changelog-tracking.md)
+- [Herdr](herdr.md)
