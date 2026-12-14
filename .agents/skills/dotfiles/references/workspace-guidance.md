@@ -202,10 +202,9 @@ Key rules:
 
 ## 8. Runtime Notes
 
-- Codex logs WAL bloat was fixed upstream in 0.142.0 and 0.143.0. Codex session
-  files still have no automatic retention
-  (<https://github.com/openai/codex/issues/20230>); use `codex delete` or
-  archive for manual cleanup.
+- Codex logs WAL bloat was fixed upstream in 0.142.0 and 0.143.0. Old sessions
+  are cleared by hand with `codex delete` or archive
+  (<https://github.com/openai/codex/issues/20230>).
 
 ## 9. Reference Index
 
