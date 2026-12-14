@@ -30,7 +30,7 @@ let
   llmAgents = inputs.llm-agents.packages.${system};
   backlogMd = inputs.backlog-md.packages.${system}.default;
   markdownFormatter = inputs.markdown-formatter.packages.${system}.default;
-  tmuxA2aPostman = inputs.tmux-a2a-postman.packages.${system}.default;
+  panepalsPackage = inputs.tmux-a2a-postman.packages.${system}.default;
   wazaPackage = pkgs.callPackage ../packages/waza.nix {
     inherit system;
   };
@@ -127,7 +127,7 @@ in
       backlogMd
       markdownFormatter
       pnpmPackage
-      tmuxA2aPostman
+      panepalsPackage
       wazaPackage
       # AI agent CLIs (versions tracked by flake.lock; was previously installed via nix profile)
       # ccusage includes Codex usage subcommands.

@@ -51,7 +51,7 @@ When the config path is the right place (not avoidance):
 - Hooks that automate behavior the engine cannot express through a
   prompt. The current shared hook surface is Bash `PreToolUse` denial;
   handoff state and live role context flow through durable artifacts and
-  postman traffic instead of separate save/reload hooks.
+  PanePals traffic instead of separate save/reload hooks.
 
 The trade-off the prompt path accepts: prompt rules are best-effort. An
 agent under stress may break them. That is acceptable when the cost of a
@@ -158,7 +158,7 @@ What this looks like in the current repo:
   flag on Codex (`--no-alt-screen` in `config/vde/layout.yml`).
 - Hooks are configured for both engines with the same load-bearing job:
   shared Bash deny enforcement through `pretooluse-deny-bash.sh`. Context
-  injection, skills, and handoff state are carried by postman, skill
+  injection, skills, and handoff state are carried by PanePals, skill
   installation, and durable artifacts rather than by observation or
   save/reload hook scripts. See section 4 of
   `.agents/skills/dotfiles/references/operating-concepts.md`.
@@ -199,11 +199,11 @@ What to avoid:
 The deny-bash work in commits `29d8b422` through `37f4ff25` is a clean
 worked example. The mapping below is illustrative, not exhaustive.
 
-| Decision                                               | Principle                           | Concrete form                                                                      |
-| ------------------------------------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------- |
-| Section 2.16 uses `postman.md` rather than a deny glob | 1.1 prompt-first                    | Rule lives in the agent contract, applies to both engines, no settings.json change |
-| `bash-commands-denied.nix` is the shared deny source   | 1.2 shared SSOT                     | One file feeds Claude globs and the shared Claude/Codex hook patterns              |
-| Command-deny compensation lives in the shared hook     | 1.3 vendor-specific as compensation | Postman data-carrier handling applies to both runtimes                             |
+| Decision                                                | Principle                           | Concrete form                                                                      |
+| ------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------- |
+| Section 2.16 uses `panepals.md` rather than a deny glob | 1.1 prompt-first                    | Rule lives in the agent contract, applies to both engines, no settings.json change |
+| `bash-commands-denied.nix` is the shared deny source    | 1.2 shared SSOT                     | One file feeds Claude globs and the shared Claude/Codex hook patterns              |
+| Command-deny compensation lives in the shared hook      | 1.3 vendor-specific as compensation | PanePals data-carrier handling applies to both runtimes                            |
 
 ## 3. Decision Checklist for New Agent Config
 

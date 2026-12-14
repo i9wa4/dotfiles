@@ -117,7 +117,7 @@ Architecture-level examples in this repo include:
 - changing the agent sandbox model or execution-layer strategy
 - changing credential boundaries for GitHub, cloud CLIs, MCP servers, or app
   connectors
-- changing the postman role topology or approval lane
+- changing the PanePals role topology or approval lane
 - changing branch publication assumptions or shared-base protection strategy
 - making a tool mandatory for CI, switch, or normal daily use across macOS and
   Ubuntu/WSL2
@@ -137,7 +137,7 @@ Use this checklist when reviewing a non-trivial PR:
 - Stage 4: logic claims are backed by issue requirements, local source
   inspection, and focused verification output.
 - Stage 5: surface ownership is explained when the change crosses docs, Nix,
-  hooks, skills, postman routing, or scripts.
+  hooks, skills, PanePals routing, or scripts.
 - Stage 6: architecture-level direction was decided before implementation, not
   discovered during final review.
 

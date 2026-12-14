@@ -136,7 +136,7 @@ it does not establish model comprehension, substantive Guardian/Critic review,
 remote human identity, human receipt or installed-machine activation. Those
 stages retain their existing authorization and rollout owners.
 
-For a later AI-led check, use Postman's
+For a later AI-led check, use PanePals'
 [cloud/tmux development runbook](https://github.com/i9wa4/tmux-a2a-postman/blob/main/docs/development/cloud-tmux-debugging.md).
 Build the selected input, export its complete builtin default into a private
 fixture configuration with literal bindings/catalog roots, and start fixed

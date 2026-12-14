@@ -109,7 +109,7 @@ This section is general Claude Code guidance. The installed root
 `~/.claude/CLAUDE.md` is derived from `shared/AGENTS.md` (the single authored
 <!-- private-content-scan: allow-next-line -->
 source, also installed as Codex's `~/.codex/AGENTS.md`) and is intentionally
-minimal — a skill-catalog pointer for direct, non-postman invocations only.
+minimal — a skill-catalog pointer for direct, non-PanePals invocations only.
 Dotfiles-local persona and scope are delivered through
 `panepals help config` instead, not through this file.
 
@@ -161,7 +161,7 @@ commands.
 
 | Type                     | Load Timing                    | Purpose                       |
 | ------------------------ | ------------------------------ | ----------------------------- |
-| settings and postman     | Activation and postman pop     | Runtime config and role rules |
+| settings and PanePals    | Activation and panepals pop    | Runtime config and role rules |
 | commands/                | Explicit user invocation       | Predefined prompts, workflows |
 | skills/                  | Auto-triggered by conversation | Specialized knowledge         |
 | agents/                  | Delegated via Task tool        | Independent context           |
