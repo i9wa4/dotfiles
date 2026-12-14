@@ -84,18 +84,48 @@ __z_tmux_rename_for_dir() {
   return 0
 }
 
+# Print "<score> <path>" rows for the pickers. ghq repositories that zoxide has
+# never seen come first, so they show without typing a query; zoxide's own rows
+# follow in its order with their scores. Each path appears once.
 __z_query_paths() {
-  local ghq_path
-  {
-    zoxide query --list --score 2>/dev/null || true
+  local ghq_path zoxide_rows ghq_rows
+  zoxide_rows="$(zoxide query --list --score 2>/dev/null || true)"
+  ghq_rows="$(
     ghq list -p 2>/dev/null | while IFS= read -r ghq_path; do
-      [[ -d $ghq_path ]] && printf '0 %s\n' "$ghq_path"
+      if [[ -d $ghq_path ]]; then
+        printf '0 %s\n' "$ghq_path"
+      fi
     done
+  )"
+
+  {
+    print -r -- "$zoxide_rows"
+    print -r -- '--ghq--'
+    print -r -- "$ghq_rows"
   } | awk '
-    {
-      path = $0
+    function path_of(row,    path) {
+      path = row
       sub(/^[[:space:]]*[0-9][0-9.]*[[:space:]]+/, "", path)
-      if (!seen[path]++) print
+      return path
+    }
+    $0 == "--ghq--" { in_ghq = 1; next }
+    !in_ghq {
+      path = path_of($0)
+      if (path != "" && !(path in known)) {
+        known[path] = 1
+        rows[++count] = $0
+      }
+      next
+    }
+    {
+      path = path_of($0)
+      if (path != "" && !(path in known)) {
+        known[path] = 1
+        print
+      }
+    }
+    END {
+      for (i = 1; i <= count; i++) print rows[i]
     }
   '
 }
