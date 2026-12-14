@@ -32,7 +32,6 @@ let
   ];
   darwinHosts = {
     "macos-p" = {
-      brews = commonHomebrewBrews ++ [ "clamav" ];
       casks = commonHomebrewCasks;
     };
     "macos-w" = {

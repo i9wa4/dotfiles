@@ -266,7 +266,9 @@ Source: https://github.com/anthropics/claude-code
 
 Convert documentation websites into Claude Agent Skills.
 
-Requirements: Python 3.10+, wget (`brew install wget`)
+Requirements: Python 3.10+ and wget. This repository does not install wget
+globally. When wget is not available, run the command below inside
+`nix shell nixpkgs#wget`.
 
 ```sh
 uvx --from git+https://github.com/laiso/site2skill site2skill <URL> <SKILL_NAME>
