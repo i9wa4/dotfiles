@@ -98,7 +98,6 @@ in
     packages = [
       # System
       pkgs.gnumake
-      pkgs.wget
       # nixpkgs
       (pkgs.python3.withPackages (ps: [ ps.pynvim ]))
       pkgs.acli
@@ -117,7 +116,6 @@ in
       pkgs.ripgrep
       pkgs.rumdl
       pkgs.shellcheck
-      pkgs.tirith
       pkgs.tmux
       pkgs.uv
       pkgs.vale
@@ -136,7 +134,6 @@ in
       llmAgents.ccusage
       llmAgents.claude-code
       llmAgents.codex
-      llmAgents.herdr
     ]
     ++ lib.optionals isDarwin [
       # Prefer Nix curl; both it and Apple curl honor the stable filtered
