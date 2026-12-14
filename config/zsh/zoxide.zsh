@@ -5,25 +5,83 @@ if command -v zoxide &>/dev/null; then
   eval "$(zoxide init zsh --no-cmd)"
 fi
 
+# Encode one HOME-relative path component for a tmux session name.
+# "." becomes "_". Letters, digits and single internal hyphens stay as they are.
+# Every other byte becomes %XX, including "_", "%", hyphens at either end or in
+# a run of two or more, and bytes that are not ASCII letters or digits.
+__z_tmux_encode_component() {
+  emulate -L zsh
+  unsetopt multibyte
+  local component="$1" encoded="" char previous next
+  local -i index length=${#component}
+
+  for (( index = 1; index <= length; index++ )); do
+    char=${component[index]}
+    case $char in
+      [A-Za-z0-9])
+        encoded+=$char
+        ;;
+      .)
+        encoded+=_
+        ;;
+      -)
+        previous=${component[index-1]}
+        next=${component[index+1]}
+        if [[ -n $previous && -n $next && $previous != - && $next != - ]]; then
+          encoded+=-
+        else
+          encoded+=%2D
+        fi
+        ;;
+      *)
+        encoded+=$(printf '%%%02X' $(( #char )))
+        ;;
+    esac
+  done
+
+  print -rn -- "$encoded"
+}
+
+# Print the tmux session name for a directory under HOME.
+# Return 1 when the directory is HOME itself or is not under HOME.
+__z_tmux_session_name_for_dir() {
+  emulate -L zsh
+  local dir="$1" home=${HOME%/}
+  [[ -n $home && $dir == "$home"/?* ]] || return 1
+
+  local -a components encoded
+  local component
+  components=(${(s:/:)${dir#"$home"/}})
+  (( ${#components} > 0 )) || return 1
+
+  for component in "${components[@]}"; do
+    encoded+=("$(__z_tmux_encode_component "$component")")
+  done
+
+  print -rn -- "${(j:--:)encoded}"
+}
+
 __z_tmux_rename_for_dir() {
   local dir="$1"
   [[ -n $TMUX && -n $dir ]] || return 0
 
   local session
-  if [[ $dir == *"/.worktrees/"* ]]; then
-    local repository_root=${dir%%/.worktrees/*}
-    local repository=${repository_root:t}
-    local repository_session=${repository//./-}
-    local worktree_path=${dir#*/.worktrees/}
-    local worktree_dir=${worktree_path%%/*}
-    local worktree_session=${worktree_dir//./-}
-    session="${repository_session}-${worktree_session}"
-  else
-    local repository=${dir:t}
-    session=${repository//./-}
-  fi
+  session="$(__z_tmux_session_name_for_dir "$dir")" || return 0
 
-  tmux rename-session "${session}"
+  local current_id current_name session_id session_name
+  current_id="$(tmux display-message -p '#{session_id}' 2>/dev/null)" || return 0
+  current_name="$(tmux display-message -p '#{session_name}' 2>/dev/null)" || return 0
+  [[ $current_name == "$session" ]] && return 0
+
+  # Keep the existing name when another session already uses the new one.
+  while IFS=' ' read -r session_id session_name; do
+    if [[ $session_name == "$session" && $session_id != "$current_id" ]]; then
+      return 0
+    fi
+  done < <(tmux list-sessions -F '#{session_id} #{session_name}' 2>/dev/null)
+
+  tmux rename-session -- "$session" 2>/dev/null || true
+  return 0
 }
 
 __z_query_paths() {

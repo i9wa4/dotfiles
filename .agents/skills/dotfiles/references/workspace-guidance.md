@@ -134,16 +134,34 @@ Trigger paths:
 - `^g` (`__zoxide_zi_widget`) calls `__z_tmux_rename_for_dir()` directly,
   bypassing `__z_cd()`
 
+`zi` reaches the same function through `__z_cd()`.
+
 Rename rules:
 
-- Normal repo: session renamed to repo basename (e.g., `dotfiles`)
-- Worktree path (`/.worktrees/` detected): renamed to `<repo>-<worktree>` (e.g.,
-  `dotfiles-feature-foo`)
-- Dots replaced with dashes: `i9wa4.github.io` becomes `i9wa4-github-io`
-- Only fires when `$TMUX` is set
+- The name comes from the full HOME-relative path of the directory. Each path
+  component is encoded and the components are joined with `--`.
+- `.` becomes `_`, and single hyphens inside a component stay as they are.
+  Literal underscores, percent signs, hyphens at either end of a component,
+  hyphens in a run of two or more, and any byte that is not an ASCII letter or
+  digit become `%XX`. Common repository and worktree names contain no `%XX`.
+- Examples: `ghq/github.com/i9wa4/dotfiles` becomes
+  `ghq--github_com--i9wa4--dotfiles`, and
+  `ghq/github.com/i9wa4/dotfiles/.worktrees/issue-500-test` becomes
+  `ghq--github_com--i9wa4--dotfiles--_worktrees--issue-500-test`.
+- HOME itself and directories outside HOME keep the current session name.
+- If another session already has the generated name, the current session keeps
+  its name. The other session is never renamed. Navigation still succeeds.
+- Only fires when `$TMUX` is set.
+- `status-left-length` is 160 in `config/tmux/tmux.conf`, so long names stay
+  visible in the status line.
+- Naming examples are checked by
+  `scripts/validation/test-tmux-session-name.zsh`.
 
-Note for agent callers: use the dash form (not dot form) when referencing a
-session by name in tmux commands.
+Note for agent callers: look up the session name with
+`tmux display-message -p '#{session_name}'` or
+`tmux list-sessions -F '#{session_id} #{session_name}'` instead of building it
+by hand, and quote it when passing it to tmux commands. Use `=<name>` to match
+the name exactly.
 
 ## 5. Worktree Lifecycle
 
