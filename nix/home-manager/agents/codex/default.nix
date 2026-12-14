@@ -17,8 +17,23 @@ let
     inherit
       pkgs
       inputs
+      homeDir
       ;
   };
+
+  # Drop the local autoApprove field and turn it into one per-tool "approve"
+  # table for each listed tool. No server-wide default is set, so tools of
+  # other servers are unchanged and keep Codex's default, annotation-based
+  # approval.
+  codexMcpServers = lib.mapAttrs (
+    _: srv:
+    (builtins.removeAttrs srv [ "autoApprove" ])
+    // lib.optionalAttrs ((srv.autoApprove or [ ]) != [ ]) {
+      tools = lib.genAttrs srv.autoApprove (_: {
+        approval_mode = "approve";
+      });
+    }
+  ) mcpServers;
   # Shared Bash deny surface includes aws sso login; see shared/bash-commands-denied.nix.
   deniedBash = import ../shared/bash-commands-denied.nix { inherit pkgs; };
 
@@ -118,7 +133,7 @@ let
       };
     };
 
-    mcp_servers = mcpServers;
+    mcp_servers = codexMcpServers;
 
     tui = {
       status_line = [
