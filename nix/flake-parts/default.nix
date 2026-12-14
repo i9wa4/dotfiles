@@ -25,7 +25,7 @@ in
   perSystem =
     { pkgs, system, ... }:
     {
-      packages.gh-actions-lock = pkgs.callPackage ../packages/gh-actions-lock.nix { };
+      packages.gh-actions-lock = pkgs.gh-actions-lock;
       packages.waza = pkgs.callPackage ../packages/waza.nix {
         inherit system;
       };
