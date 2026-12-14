@@ -30,7 +30,7 @@ let
   llmAgents = inputs.llm-agents.packages.${system};
   backlogMd = inputs.backlog-md.packages.${system}.default;
   markdownFormatter = inputs.markdown-formatter.packages.${system}.default;
-  panepalsPackage = inputs.tmux-a2a-postman.packages.${system}.default;
+  panepalsPackage = inputs.panepals.packages.${system}.default;
   wazaPackage = pkgs.callPackage ../packages/waza.nix {
     inherit system;
   };

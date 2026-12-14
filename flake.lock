@@ -361,7 +361,7 @@
       "inputs": {
         "flake-compat": "flake-compat_2",
         "nixpkgs": [
-          "tmux-a2a-postman",
+          "panepals",
           "nixpkgs"
         ]
       },
@@ -501,19 +501,19 @@
     "markdown-formatter_2": {
       "inputs": {
         "flake-parts": [
-          "tmux-a2a-postman",
+          "panepals",
           "flake-parts"
         ],
         "git-hooks": [
-          "tmux-a2a-postman",
+          "panepals",
           "git-hooks"
         ],
         "nixpkgs": [
-          "tmux-a2a-postman",
+          "panepals",
           "nixpkgs"
         ],
         "treefmt-nix": [
-          "tmux-a2a-postman",
+          "panepals",
           "treefmt-nix"
         ]
       },
@@ -686,6 +686,29 @@
         "type": "github"
       }
     },
+    "panepals": {
+      "inputs": {
+        "flake-parts": "flake-parts_4",
+        "git-hooks": "git-hooks_2",
+        "markdown-formatter": "markdown-formatter_2",
+        "nixpkgs": "nixpkgs_4",
+        "treefmt-nix": "treefmt-nix_2"
+      },
+      "locked": {
+        "lastModified": 1797168062,
+        "narHash": "sha256-7s9xjTPqCfPk/Z2SsWuhvNT9O5S622XKs5KM4tXdgik=",
+        "owner": "i9wa4",
+        "repo": "tmux-panepals",
+        "rev": "c1337c4111ded0358475ea54f30c560c7f0478fc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "i9wa4",
+        "ref": "v0.17.0",
+        "repo": "tmux-panepals",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agent-skills": "agent-skills",
@@ -709,7 +732,7 @@
         "nix-darwin": "nix-darwin",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs_3",
-        "tmux-a2a-postman": "tmux-a2a-postman",
+        "panepals": "panepals",
         "treefmt-nix": "treefmt-nix_3",
         "yomiyasu": "yomiyasu"
       }
@@ -759,29 +782,6 @@
         "type": "github"
       }
     },
-    "tmux-a2a-postman": {
-      "inputs": {
-        "flake-parts": "flake-parts_4",
-        "git-hooks": "git-hooks_2",
-        "markdown-formatter": "markdown-formatter_2",
-        "nixpkgs": "nixpkgs_4",
-        "treefmt-nix": "treefmt-nix_2"
-      },
-      "locked": {
-        "lastModified": 1797168062,
-        "narHash": "sha256-7s9xjTPqCfPk/Z2SsWuhvNT9O5S622XKs5KM4tXdgik=",
-        "owner": "i9wa4",
-        "repo": "tmux-panepals",
-        "rev": "c1337c4111ded0358475ea54f30c560c7f0478fc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "i9wa4",
-        "ref": "v0.17.0",
-        "repo": "tmux-panepals",
-        "type": "github"
-      }
-    },
     "treefmt-nix": {
       "inputs": {
         "nixpkgs": [
@@ -807,7 +807,7 @@
     "treefmt-nix_2": {
       "inputs": {
         "nixpkgs": [
-          "tmux-a2a-postman",
+          "panepals",
           "nixpkgs"
         ]
       },
