@@ -86,6 +86,12 @@ let
       fast_mode = false;
     };
 
+    # Cap on spawned-agent threads open at once in one session; the main thread
+    # is not counted. When unset, Codex picks its own default. The docs state no
+    # maximum, so 8 is the owner's choice, not a limit. Key reference:
+    # https://learn.chatgpt.com/docs/config-file/config-reference
+    agents.max_concurrent_threads_per_session = 8;
+
     # Every backlog command an agent runs uses the backlog folder in the home
     # directory, whatever repository the agent works in. Key reference:
     # https://learn.chatgpt.com/docs/config-file/config-reference
