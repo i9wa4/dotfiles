@@ -146,11 +146,11 @@
     "cloudflare-security-audit-skill": {
       "flake": false,
       "locked": {
-        "lastModified": 1797260532,
-        "narHash": "sha256-jsoWutADMklSyW5i0f/HRNnGBBU76QeErpERY374aG8=",
+        "lastModified": 1797265797,
+        "narHash": "sha256-46gf8IbZfR0XI14T10kS0JvVvq2kNmKOjvA7LGnffiQ=",
         "owner": "cloudflare",
         "repo": "security-audit-skill",
-        "rev": "7b3fe06630fed9f0f613164e3482ff68eb3731a9",
+        "rev": "9d03f14285c8fa364cc6a081b282e910aa4bea13",
         "type": "github"
       },
       "original": {
@@ -382,11 +382,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797262281,
-        "narHash": "sha256-ln8+oJuD0Cfh7R75jKHm+n4iSG+/65hR6BaqeKoLOTM=",
+        "lastModified": 1797265997,
+        "narHash": "sha256-OAG4jJ5vz56VpLf1qe9RUuYHOmr/ejC7utM8fRq6AIs=",
         "owner": "google",
         "repo": "skills",
-        "rev": "dc9597e2b9d3ab15b815e0732dadfcfd779a4613",
+        "rev": "dc5f668aa2364f2eee1f0cf3acf7ea3a93af4303",
         "type": "github"
       },
       "original": {
