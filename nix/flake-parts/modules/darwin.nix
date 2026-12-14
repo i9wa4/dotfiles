@@ -180,7 +180,6 @@ let
               {
                 pkgs,
                 lib,
-                config,
                 ...
               }:
               {
@@ -188,16 +187,6 @@ let
                   nix-index-database.homeModules.nix-index
                   ../../home-manager
                 ];
-                # Darwin-specific cleanup (.DS_Store)
-                home.activation.cleanDarwinFiles =
-                  let
-                    fd = "${pkgs.fd}/bin/fd";
-                    homeDir = config.home.homeDirectory;
-                    ghqRoot = "${homeDir}/ghq";
-                  in
-                  lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-                    ${fd} ".DS_Store" ${ghqRoot} --hidden --no-ignore | xargs rm -f || true
-                  '';
                 # NOTE: macSKK loads file dictionaries from its sandboxed Documents/Dictionaries path.
                 # NOTE: Dictionaries are installed once; existing files are left untouched.
                 home.activation.setupMacSkkDict =
