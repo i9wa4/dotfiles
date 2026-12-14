@@ -64,7 +64,7 @@
       url = "github:numtide/llm-agents.nix";
     };
 
-    tmux-a2a-postman = {
+    panepals = {
       url = "github:i9wa4/tmux-panepals/v0.17.0";
     };
 

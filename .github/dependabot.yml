@@ -28,6 +28,6 @@ updates:
         patterns:
           - "*"
     ignore:
-      - dependency-name: "tmux-a2a-postman"
+      - dependency-name: "panepals"
     commit-message:
       prefix: "chore(deps)"

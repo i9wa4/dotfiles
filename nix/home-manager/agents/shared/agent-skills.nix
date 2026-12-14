@@ -91,8 +91,8 @@ let
       path = local-skills-validated;
     };
     # Tracked thin Skills from the same PanePals input as the binary.
-    tmux-a2a-postman = {
-      path = inputs.tmux-a2a-postman;
+    panepals = {
+      path = inputs.panepals;
       subdir = "dist/skills";
     };
     # Keep the upstream nested Skill unchanged, with its required MIT license.
@@ -189,7 +189,7 @@ let
   agentLib = inputs.agent-skills.lib.agent-skills;
   codexMinimalSourceNames = [
     "local"
-    "tmux-a2a-postman"
+    "panepals"
     "cloudflare-security-audit"
     "avoid-ai-writing"
     "yomiyasu"
@@ -205,7 +205,7 @@ let
     sources = codexMinimalSources;
     enableAll = [
       "local"
-      "tmux-a2a-postman"
+      "panepals"
       "cloudflare-security-audit"
       "avoid-ai-writing"
       "yomiyasu"
