@@ -15,6 +15,7 @@ let
       pkgs
       inputs
       ;
+    homeDir = config.home.homeDirectory;
   };
   # Shared Bash deny surface includes aws sso login; see shared/bash-commands-denied.nix.
   deniedBash = import ../shared/bash-commands-denied.nix { inherit pkgs; };
@@ -32,10 +33,23 @@ let
     ln -s ${deniedBash.claudeCode.lookupFile} $out/allowed-bash-commands.txt
   '';
 
-  # Transform MCP servers for claude mcp add-json (add type, filter empty attrs)
+  # Transform MCP servers for claude mcp add-json (add type, drop the local
+  # autoApprove field, filter empty attrs)
   mcpServerConfigs = builtins.mapAttrs (
-    _: srv: { type = "stdio"; } // (lib.filterAttrs (_: v: v != null && v != [ ] && v != { }) srv)
+    _: srv:
+    {
+      type = "stdio";
+    }
+    // (lib.filterAttrs (n: v: n != "autoApprove" && v != null && v != [ ] && v != { }) srv)
   ) mcpServers;
+
+  # One permissions.allow entry per auto-approved tool: mcp__<server>__<tool>.
+  # No wildcard, so a tool is approved only when it is listed in the registry.
+  mcpAllowedTools = lib.concatLists (
+    lib.mapAttrsToList (
+      name: srv: map (tool: "mcp__${name}__${tool}") (srv.autoApprove or [ ])
+    ) mcpServers
+  );
 
   jsonFormat = pkgs.formats.json { };
 
@@ -110,6 +124,7 @@ let
       # the turn indefinitely with no human to answer. Denying the tool made
       # the agent proceed on its own judgement instead.
       # (see claude-optimization-tracking.md §1.1)
+      allow = mcpAllowedTools;
       deny = deniedBash.claudeCode.denyPermissions ++ [ "AskUserQuestion" ];
     };
     showThinkingSummaries = true;
