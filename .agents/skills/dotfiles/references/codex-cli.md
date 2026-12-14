@@ -186,9 +186,9 @@ The installed root Codex `AGENTS.md` is the single authored source for the
 <!-- private-content-scan: allow-next-line -->
 local-invocation fallback (Claude's `~/.claude/CLAUDE.md` is derived from the
 same `shared/AGENTS.md` file, not a second hand-written copy) and is
-intentionally minimal -- a skill-catalog pointer for direct, non-postman
+intentionally minimal -- a skill-catalog pointer for direct, non-PanePals
 invocations only. PanePals common blocks deliver persona, language, scope,
-and role contracts to postman-driven roles instead, not this file.
+and role contracts to PanePals-driven roles instead, not this file.
 The three personal/global dotfiles-owned Skills in top-level `skills/` are
 exposed through the generated `skill_path` catalog. Repository maintenance
 lives in `.agents/skills/dotfiles/`, which Codex discovers locally; Claude Code
@@ -201,7 +201,7 @@ uses the `.claude/skills/dotfiles` pointer. Procedural rules stay in focused
 
 ## 8. Optimization Checklist
 
-Check the following when editing postman prompt blocks or `config.toml`:
+Check the following when editing PanePals prompt blocks or `config.toml`:
 
 - [ ] Is the persona definition concise?
 - [ ] Are basic rules truly needed at all times?

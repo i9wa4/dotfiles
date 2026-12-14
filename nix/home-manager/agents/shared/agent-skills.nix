@@ -1,7 +1,7 @@
 # Agent skills declarative management via agent-skills-nix.
 # Top-level skills/ holds two global dotfiles-authored Skills; repo-local
 # maintenance lives under .agents/skills/dotfiles. Generic workflows and
-# review procedures come from the pinned Postman Skills and binary resources.
+# review procedures come from the pinned PanePals Skills and binary resources.
 # This file consumes install-manifest.nix for shared installation targets.
 # Do not edit ~/.claude/skills or ~/.codex/skills directly.
 # cf. https://github.com/Kyure-A/agent-skills-nix
@@ -90,7 +90,7 @@ let
     local = {
       path = local-skills-validated;
     };
-    # Tracked thin Skills from the same Postman input as the binary.
+    # Tracked thin Skills from the same PanePals input as the binary.
     tmux-a2a-postman = {
       path = inputs.tmux-a2a-postman;
       subdir = "dist/skills";

@@ -5,19 +5,19 @@
 | Command              | Description                                                                                                                                                                                                      |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nix run '.#switch'` | Rebuild and activate configuration. After a successful switch, Linux expires Home Manager generations older than 1 day and macOS expires system generations older than 1 day; scheduled cleanup remains separate |
-| `nix run '.#update'` | Pin Postman to the latest published stable release tag, update all flake inputs, then update Waza release pins. This changes sources and lock data; it does not activate the machine.                            |
+| `nix run '.#update'` | Pin PanePals to the latest published stable release tag, update all flake inputs, then update Waza release pins. This changes sources and lock data; it does not activate the machine.                           |
 | `nix run '.#check'`  | Check flake configuration                                                                                                                                                                                        |
 
 **Agents must not run `nix run '.#switch'` (or any other system activation
 command) themselves.** On macOS this triggers an interactive `sudo` password
 prompt that no automated agent can supply -- both direct execution and the
-postman `execute-heredoc` approval lane hang or must be cancelled at the
+PanePals `execute-heredoc` approval lane hang or must be cancelled at the
 prompt, and the activation never completes. This is not merely a permission
 gap to route around; the human running the switch is a durable part of the
 workflow. When a task needs the merged changes live on a machine, hand
 activation off explicitly (e.g. `BLOCKED: awaiting human to run
 nix run '.#switch'` to coordinator, or ask the human directly outside
-postman) and verify the outcome afterward instead -- do not attempt the
+PanePals) and verify the outcome afterward instead -- do not attempt the
 switch, and do not treat a cancelled/hung attempt as something to retry.
 
 One-off host repair helpers are kept as explicit scripts rather than flake

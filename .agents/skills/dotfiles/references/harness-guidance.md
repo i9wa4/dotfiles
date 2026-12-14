@@ -56,7 +56,7 @@ installed, validated, or explained.
    per-runtime transport.
 2. Inspect the current source and docs before changing runtime behavior.
 3. Put common behavior in shared Nix modules, shared scripts, shared skills, or
-   postman common templates.
+   PanePals common templates.
 4. Use runtime-specific files only when Claude Code and Codex CLI have different
    product surfaces. Name that limitation in the file or plan.
 5. After edits, search for drift between Claude and Codex wording, hook
