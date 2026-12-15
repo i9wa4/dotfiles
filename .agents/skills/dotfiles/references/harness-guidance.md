@@ -78,7 +78,6 @@ source-only harness work unless the user explicitly requested that live repair.
   in [Claude Code](claude-code.md).
 - Codex CLI runtime details, hook limitations, and settings categories live in
   [Codex CLI](codex-cli.md).
-- Herdr terminal workspace manager notes live in [Herdr](herdr.md).
 - The last checked Claude Code and Codex CLI versions, the applied settings and
   the pending considerations live in [Harness Updates](harness-updates.md).
 
@@ -125,4 +124,3 @@ source-only harness work unless the user explicitly requested that live repair.
 - [Claude Workspace Trust](claude-workspace-trust.md)
 - [Codex CLI](codex-cli.md)
 - [Harness Updates](harness-updates.md)
-- [Herdr](herdr.md)
