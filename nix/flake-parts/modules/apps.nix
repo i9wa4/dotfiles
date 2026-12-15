@@ -177,11 +177,18 @@
         };
       }
       // lib.optionalAttrs isDarwin {
-        macskk-upgrade = {
+        macskk = {
           type = "app";
-          program = "${pkgs.writeShellScriptBin "macskk-upgrade" ''
-            exec ${pkgs.bash}/bin/bash ${../../../scripts/nix/macskk-maintenance.sh} upgrade
-          ''}/bin/macskk-upgrade";
+          program = "${pkgs.writeShellScriptBin "macskk" ''
+            export PATH=${
+              lib.makeBinPath [
+                pkgs.git
+                pkgs.coreutils
+              ]
+            }:$PATH
+            exec ${pkgs.bash}/bin/bash ${../../../scripts/nix/macskk-maintenance.sh} \
+              maintain /opt/homebrew/bin/brew ${../../../scripts/nix/macskk-dictionaries.sh}
+          ''}/bin/macskk";
         };
       }
       // lib.optionalAttrs isLinux {

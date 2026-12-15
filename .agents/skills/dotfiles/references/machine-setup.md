@@ -271,7 +271,14 @@ sudo -H nix --extra-experimental-features 'nix-command flakes' \
 ```
 
 After a successful activation, nix-darwin manages the system-wide
-`nix-command flakes` settings. Open a new terminal after completion.
+`nix-command flakes` settings. Open a new terminal after completion. On macOS,
+the switch installs and pins macSKK without fetching dictionaries. When ready
+to restart after any macSKK package update, run `nix run '.#macskk'` from this
+repository. This prepares missing dictionaries without replacing existing ones.
+At first setup, drag the prepared files from macSKK's sandboxed Documents/
+Dictionaries directory into the dictionary list in macSKK settings. Restart
+the Mac manually after an update, then verify Japanese input in a native app
+and kitty. See [Nix Operations](nix-operations.md#11-macskk-maintenance).
 
 ## 5. Post Installation
 
