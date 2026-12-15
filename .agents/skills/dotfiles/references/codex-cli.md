@@ -216,8 +216,7 @@ Check the following when editing PanePals prompt blocks or `config.toml`:
 - [ ] Are shared scripts (no prefix) actually shared with Claude rather than
   Codex-only forks waiting to drift?
 
-## 9. Optimization Tracking
+## 9. Version Tracking
 
-Current Codex CLI release catch-up notes, applied optimizations, pending
-considerations, and version history live in
-[Codex CLI Optimization Tracking](codex-optimization-tracking.md).
+The last checked Codex CLI version, the applied settings and the pending
+considerations live in [Harness Updates](harness-updates.md).

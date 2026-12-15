@@ -78,6 +78,5 @@ processes hold the WAL open.
 checkpoint
 truncation fails.
 
-**Mitigation:** Cross-reference
-`.agents/skills/dotfiles/references/codex-optimization-tracking.md` WAL runbook.
-Do not reproduce the runbook here.
+**Mitigation:** Codex fixed the WAL growth upstream in 0.142.0 and 0.143.0;
+no local runbook is kept.
