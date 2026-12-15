@@ -68,6 +68,10 @@
     };
 
     # Non-flake sources
+    tmux-resurrect = {
+      url = "github:tmux-plugins/tmux-resurrect";
+      flake = false;
+    };
     avoid-ai-writing = {
       url = "github:conorbronsdon/avoid-ai-writing";
       flake = false;
