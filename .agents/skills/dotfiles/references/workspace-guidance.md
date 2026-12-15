@@ -21,96 +21,12 @@ does not resume old conversation IDs. Changes made after the last save are
 lost. The existing VDE layouts and PanePals presets remain the source for new
 workspaces and their role/model choices.
 
-## 2. Boot Procedure
+## 2. VDE presets
 
-### 2.1. Agent-Driven Boot (9 steps)
-
-For a vde-layout workspace, the expected end-user flow is:
-
-```text
-new tmux session -> target directory -> <boot snippet>
-```
-
-The boot snippet is a short zsh keyword (currently `vp` for the codex-featured
-team and `vw` for the claude team). When driving that flow from another agent
-pane, resolve the snippet from the repo's current configuration, then send the
-expanded vde-layout command directly. Do not rely on interactive snippet
-injection from non-interactive shells, and do not trust hardcoded examples in
-this skill over the config files.
-
-Resolution order for the boot snippet:
-
-1. Inspect `config/zsh/snippet.zsh` and find the `vde-layout` snippets
-   (keywords such as `vp` and `vw`).
-2. Inspect `config/vde/layout.yml` for every `vde-layout <preset>` referenced
-   by the chosen snippet.
-3. Send the snippet command exactly as resolved, unless the user requested a
-   different preset.
-
-After resolving the snippet, boot the session:
-
-1. Create session and capture pane id:
-
-   ```bash
-   PANE_ID=$(tmux new-session -d -P -F '#{pane_id}' -s <session-name>)
-   ```
-
-2. Wait 5s minimum for zsh init, zoxide.zsh, and snippet widgets to fully
-   initialize in the new pane. (Empirically confirmed: 2s is insufficient; see
-   `workspace-boot-failure-modes.md`)
-
-3. Navigate to the target directory:
-
-   ```bash
-   tmux send-keys -t "$PANE_ID" "z <repo-basename-or-dir>" Enter
-   ```
-
-4. Wait 3-4s for the chpwd hook and `__z_tmux_rename_for_dir` to fire.
-
-5. Verify pwd:
-
-   ```bash
-   tmux send-keys -t "$PANE_ID" "pwd" Enter
-   sleep 1 && tmux capture-pane -t "$PANE_ID" -p | tail -5
-   ```
-
-6. Verify session rename:
-
-   ```bash
-   tmux display-message -t "$PANE_ID" -p '#{session_name}'
-   ```
-
-7. Execute the resolved snippet end state by sending the expanded vde-layout
-   command directly. For the codex-featured team (`vp`) this is currently:
-
-   ```bash
-   tmux send-keys -t "$PANE_ID" \
-     'vde-layout env-a' Enter
-   ```
-
-   Each team preset already includes its messenger and starts clients directly
-   without an initial role message. Read common/role instructions in complete
-   POP archives. Do not prepend a second messenger preset.
-   PanePals configuration is independent of this launcher and is authored in
-   `panepals help config`.
-
-8. Wait 8-12s for vde-layout to materialize all panes.
-
-9. Verify topology:
-
-   ```bash
-   tmux list-windows -t <session>
-   tmux list-panes -t <session> -a -F "#{window_index} #{pane_title} #{pane_current_command}"
-   ```
-
-### 2.2. Human-Driven Boot
-
-The human types the snippet keyword (for example `vp`) + Space in interactive
-zsh. `snippet-magic-space` expands it to the full vde-layout command, then
-Enter executes it. Both paths arrive at identical end state.
-
-Source: `config/zsh/snippet.zsh`, `config/vde/layout.yml`
-See also: `workspace-boot-failure-modes.md`
+The human types a snippet keyword such as `vp` or `vw` and Space in interactive
+Zsh. `snippet-magic-space` expands it to the corresponding `vde-layout`
+command; Enter runs it. Resolve current presets from `config/zsh/snippet.zsh`
+and `config/vde/layout.yml`.
 
 ## 3. Current Boot Snippets
 
@@ -124,44 +40,13 @@ Per-pane models and reasoning efforts are defined in
 boot time instead of trusting any snapshot here. Zsh snippets:
 `config/zsh/snippet.zsh`. See also: `workspace-vde-layout-internals.md`
 
-## 4. Session Naming
+## 4. Session naming
 
-`__z_tmux_rename_for_dir` is defined in `config/zsh/zoxide.zsh`.
-
-Trigger paths:
-
-- `z <dir>` calls `__z_cd()` which calls `__z_tmux_rename_for_dir()`
-- `^g` (`__zoxide_zi_widget`) calls `__z_tmux_rename_for_dir()` directly,
-  bypassing `__z_cd()`
-
-`zi` reaches the same function through `__z_cd()`.
-
-Rename rules:
-
-- The name comes from the full HOME-relative path of the directory. Each path
-  component is encoded and the components are joined with `--`.
-- `.` becomes `_`, and single hyphens inside a component stay as they are.
-  Literal underscores, percent signs, hyphens at either end of a component,
-  hyphens in a run of two or more, and any byte that is not an ASCII letter or
-  digit become `%XX`. Common repository and worktree names contain no `%XX`.
-- Examples: `ghq/github.com/i9wa4/dotfiles` becomes
-  `ghq--github_com--i9wa4--dotfiles`, and
-  `ghq/github.com/i9wa4/dotfiles/.worktrees/issue-500-test` becomes
-  `ghq--github_com--i9wa4--dotfiles--_worktrees--issue-500-test`.
-- HOME itself and directories outside HOME keep the current session name.
-- If another session already has the generated name, the current session keeps
-  its name. The other session is never renamed. Navigation still succeeds.
-- Only fires when `$TMUX` is set.
-- `status-left-length` is 160 in `config/tmux/tmux.conf`, so long names stay
-  visible in the status line.
-- Naming examples are checked by
-  `scripts/validation/test-tmux-session-name.zsh`.
-
-Note for agent callers: look up the session name with
-`tmux display-message -p '#{session_name}'` or
-`tmux list-sessions -F '#{session_id} #{session_name}'` instead of building it
-by hand, and quote it when passing it to tmux commands. Use `=<name>` to match
-the name exactly.
+Interactive `chpwd` in `config/zsh/tmux-session.zsh` renames the current tmux
+session when the Git worktree root changes. Moving within one root or leaving
+Git does not rename it. Names use HOME-relative encoded components separated
+by `--`; collisions keep the current name. The hook is independent of zoxide,
+ghq and fzf. Daiki checks this behavior after a separate Home Manager switch.
 
 ## 5. Worktree Lifecycle
 
@@ -171,22 +56,11 @@ the intended parent workspace so PanePals directory hierarchy remains correct.
 This repo-local reference covers tmux navigation. Machine activation remains a
 separate operation.
 
-## 6. Navigation Primitives
+## 6. Navigation
 
-- `z <keyword>` — zoxide wrapper (`config/zsh/zoxide.zsh`); triggers session
-  rename on cd
-- `^g` / `__zoxide_zi_widget` — fzf picker merging zoxide + ghq sources; calls
-  `__z_tmux_rename_for_dir` directly
-- `zi [keywords...]` — interactive fzf version of `z`
-- `git worktree list --porcelain` — native inventory of registered checkouts;
-  combine with `git status`, `git rev-list` and `gh` when needed.
-
-`z` and `zi` are current-shell wrappers, including inside tmux; they do not
-switch sessions. `zi` merges zoxide order with missing `ghq list -p` paths into
-plain fzf rows. `z` without arguments opens `zi`; `z -` is `cd -`; a directory
-argument jumps directly, otherwise keyword lookup falls back to `zi` when
-needed. Ctrl-G runs the same picker and directory/session-name path. Raw zoxide
-is not the outer navigation command.
+`config/zsh/navigation.zsh` initializes stock zoxide `z` and `zi` when
+available. Ctrl-G remains the custom picker and lists unseen ghq repositories
+before zoxide history. See the source for binding and picker behavior.
 
 ## 7. Common tmux Pane Operations
 

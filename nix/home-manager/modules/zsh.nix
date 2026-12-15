@@ -164,7 +164,8 @@ in
       source "${zshDir}/keybind.zsh"
       source "${zshDir}/prompt.zsh"
       source "${zshDir}/snippet.zsh"
-      source "${zshDir}/zoxide.zsh"
+      source "${zshDir}/tmux-session.zsh"
+      source "${zshDir}/navigation.zsh"
 
       # Safe-chain
       if [[ -f ~/.safe-chain/scripts/init-posix.sh ]]; then
