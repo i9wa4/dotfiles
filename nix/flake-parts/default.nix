@@ -26,8 +26,6 @@ in
     { pkgs, system, ... }:
     {
       packages.gh-actions-lock = pkgs.gh-actions-lock;
-      packages.waza = pkgs.callPackage ../packages/waza.nix {
-        inherit system;
-      };
+      packages.waza = inputs.waza-overlay.packages.${system}.waza;
     };
 }

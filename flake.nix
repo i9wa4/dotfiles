@@ -61,6 +61,7 @@
     panepals = {
       url = "github:i9wa4/tmux-panepals/v0.17.0";
     };
+    waza-overlay.url = "github:i9wa4/waza-overlay";
 
     # Pinned to a commit; no follows (keeps upstream's nixpkgs/bun2nix pin)
     backlog-md = {
