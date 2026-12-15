@@ -9,18 +9,6 @@
     # Allow unfree packages used by the workstation profile.
     config.allowUnfree = true;
     hostPlatform = "aarch64-darwin";
-    overlays = [
-      # TODO: Revert once nixpkgs-25.11-darwin ships a working direnv build.
-      # WORKAROUND: direnv-2.37.1 checkPhase hangs at `fish ./test/direnv-test.fish`
-      # in the Nix sandbox on aarch64-darwin, blocking darwin-rebuild switch.
-      # Reproduced on multiple MacBooks. Runtime binary is fine; only the
-      # upstream post-build test suite is broken, so skipping doCheck is safe.
-      (_: prev: {
-        direnv = prev.direnv.overrideAttrs (_: {
-          doCheck = false;
-        });
-      })
-    ];
   };
 
   # Nix settings
@@ -245,92 +233,35 @@
         # Spotlight search results. macOS default is system-managed.
         # Note: Enable only Applications; disable all other result categories.
         "com.apple.Spotlight" = {
-          orderedItems = [
-            {
-              enabled = 1;
-              name = "APPLICATIONS";
-            }
-            {
-              enabled = 0;
-              name = "BOOKMARKS";
-            }
-            {
-              enabled = 0;
-              name = "CONTACT";
-            }
-            {
-              enabled = 0;
-              name = "DIRECTORIES";
-            }
-            {
-              enabled = 0;
-              name = "DOCUMENTS";
-            }
-            {
-              enabled = 0;
-              name = "EVENT_TODO";
-            }
-            {
-              enabled = 0;
-              name = "FONTS";
-            }
-            {
-              enabled = 0;
-              name = "IMAGES";
-            }
-            {
-              enabled = 0;
-              name = "MENU_CONVERSION";
-            }
-            {
-              enabled = 0;
-              name = "MENU_DEFINITION";
-            }
-            {
-              enabled = 0;
-              name = "MENU_EXPRESSION";
-            }
-            {
-              enabled = 0;
-              name = "MENU_OTHER";
-            }
-            {
-              enabled = 0;
-              name = "MENU_SPOTLIGHT_SUGGESTIONS";
-            }
-            {
-              enabled = 0;
-              name = "MESSAGES";
-            }
-            {
-              enabled = 0;
-              name = "MOVIES";
-            }
-            {
-              enabled = 0;
-              name = "MUSIC";
-            }
-            {
-              enabled = 0;
-              name = "PDF";
-            }
-            {
-              enabled = 0;
-              name = "PRESENTATIONS";
-            }
-            {
-              enabled = 0;
-              name = "SPREADSHEETS";
-            }
-            {
-              enabled = 0;
-              name = "SYSTEM_PREFS";
-            }
-            {
-              enabled = 0;
-              name = "TIPS";
-            }
-          ];
+          orderedItems =
+            map
+              (name: {
+                enabled = if name == "APPLICATIONS" then 1 else 0;
+                inherit name;
+              })
+              [
+                "APPLICATIONS"
+                "BOOKMARKS"
+                "CONTACT"
+                "DIRECTORIES"
+                "DOCUMENTS"
+                "EVENT_TODO"
+                "FONTS"
+                "IMAGES"
+                "MENU_CONVERSION"
+                "MENU_DEFINITION"
+                "MENU_EXPRESSION"
+                "MENU_OTHER"
+                "MENU_SPOTLIGHT_SUGGESTIONS"
+                "MESSAGES"
+                "MOVIES"
+                "MUSIC"
+                "PDF"
+                "PRESENTATIONS"
+                "SPREADSHEETS"
+                "SYSTEM_PREFS"
+                "TIPS"
+              ];
         };
         # Notification Center
         "com.apple.ncprefs" = {

@@ -17,8 +17,23 @@ let
     inherit
       pkgs
       inputs
+      homeDir
       ;
   };
+
+  # Drop the local autoApprove field and turn it into one per-tool "approve"
+  # table for each listed tool. No server-wide default is set, so tools of
+  # other servers are unchanged and keep Codex's default, annotation-based
+  # approval.
+  codexMcpServers = lib.mapAttrs (
+    _: srv:
+    (builtins.removeAttrs srv [ "autoApprove" ])
+    // lib.optionalAttrs ((srv.autoApprove or [ ]) != [ ]) {
+      tools = lib.genAttrs srv.autoApprove (_: {
+        approval_mode = "approve";
+      });
+    }
+  ) mcpServers;
   # Shared Bash deny surface includes aws sso login; see shared/bash-commands-denied.nix.
   deniedBash = import ../shared/bash-commands-denied.nix { inherit pkgs; };
 
@@ -83,14 +98,25 @@ let
     feedback.enabled = false;
 
     features = {
+      # Keeps the launch-time model and effort pins; stops /fast swapping
+      # behavior mid-session.
       fast_mode = false;
     };
+
+    # Cap on spawned-agent threads open at once in one session; the main thread
+    # is not counted. When unset, Codex picks its own default. The docs state no
+    # maximum, so 8 is the owner's choice, not a limit. Key reference:
+    # https://learn.chatgpt.com/docs/config-file/config-reference
+    agents.max_concurrent_threads_per_session = 8;
 
     # Every backlog command an agent runs uses the backlog folder in the home
     # directory, whatever repository the agent works in. Key reference:
     # https://learn.chatgpt.com/docs/config-file/config-reference
     shell_environment_policy.set.BACKLOG_CWD = "${homeDir}/backlog";
 
+    # Apps stay off by default, and each connector asks before running tools
+    # because read access to private connector data is sensitive. Enable an
+    # app only for a measured need.
     apps = {
       _default = {
         enabled = false;
@@ -112,7 +138,7 @@ let
       };
     };
 
-    mcp_servers = mcpServers;
+    mcp_servers = codexMcpServers;
 
     tui = {
       status_line = [

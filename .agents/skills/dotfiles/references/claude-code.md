@@ -236,12 +236,7 @@ When adding/removing files in skills/, agents/, or commands/:
 - YOU MUST: Keep tables alphabetically sorted or logically grouped
 - IMPORTANT: Verify actual files match documentation after changes
 
-## 11. Optimization Tracking
-
-Current Claude Code optimization decisions and pending considerations live in
-[Claude Code Optimization Tracking](claude-optimization-tracking.md).
-
-## 12. Response Format (CHANGELOG)
+## 11. Response Format (CHANGELOG)
 
 ```text
 # Claude Code vX.X.X
@@ -262,11 +257,13 @@ Current Claude Code optimization decisions and pending considerations live in
 Source: https://github.com/anthropics/claude-code
 ```
 
-## 13. site2skill Usage
+## 12. site2skill Usage
 
 Convert documentation websites into Claude Agent Skills.
 
-Requirements: Python 3.10+, wget (`brew install wget`)
+Requirements: Python 3.10+ and wget. This repository does not install wget
+globally. When wget is not available, run the command below inside
+`nix shell nixpkgs#wget`.
 
 ```sh
 uvx --from git+https://github.com/laiso/site2skill site2skill <URL> <SKILL_NAME>
@@ -285,7 +282,7 @@ Options:
 
 To update existing skill docs, re-run without `--skip-fetch`.
 
-## 14. Reference Links
+## 13. Reference Links
 
 Official Documentation:
 
@@ -300,9 +297,9 @@ Community Resources:
   <https://blog.atusy.net/2025/12/17/minimizing-claude-md/>
 - site2skill: <https://github.com/laiso/site2skill>
 
-## 15. Permission System Reference
+## 14. Permission System Reference
 
-### 15.1. Permission Modes
+### 14.1. Permission Modes
 
 | Mode                | Description                                           |
 | ------------------- | ----------------------------------------------------- |
@@ -312,11 +309,11 @@ Community Resources:
 | `dontAsk`           | Auto-denies unless pre-approved via allow rules       |
 | `bypassPermissions` | Skips all prompts (use only in isolated environments) |
 
-### 15.2. Rule Evaluation Order
+### 14.2. Rule Evaluation Order
 
 Rules are evaluated: **deny -> ask -> allow**. First matching rule wins.
 
-### 15.3. Bash Wildcard Patterns
+### 14.3. Bash Wildcard Patterns
 
 ```json
 {
@@ -334,7 +331,7 @@ Rules are evaluated: **deny -> ask -> allow**. First matching rule wins.
 
 NOTE: Space before `*` matters: `Bash(ls *)` matches `ls -la` but not `lsof`.
 
-### 15.4. Read/Edit Path Patterns
+### 14.4. Read/Edit Path Patterns
 
 | Pattern  | Meaning                       | Example              |
 | -------- | ----------------------------- | -------------------- |
@@ -345,7 +342,7 @@ NOTE: Space before `*` matters: `Bash(ls *)` matches `ls -la` but not `lsof`.
 
 NOTE: `*` matches single directory, `**` matches recursively.
 
-### 15.5. MCP and Task Permissions
+### 14.5. MCP and Task Permissions
 
 ```json
 {
@@ -356,7 +353,7 @@ NOTE: `*` matches single directory, `**` matches recursively.
 }
 ```
 
-### 15.6. Managed Settings Locations
+### 14.6. Managed Settings Locations
 
 | Platform  | Path                                                            |
 | --------- | --------------------------------------------------------------- |
@@ -364,7 +361,7 @@ NOTE: `*` matches single directory, `**` matches recursively.
 | Linux/WSL | `/etc/claude-code/managed-settings.json`                        |
 | Windows   | `C:\Program Files\ClaudeCode\managed-settings.json`             |
 
-### 15.7. Managed-Only Settings
+### 14.7. Managed-Only Settings
 
 | Setting                           | Description                             |
 | --------------------------------- | --------------------------------------- |
@@ -372,20 +369,25 @@ NOTE: `*` matches single directory, `**` matches recursively.
 | `allowManagedPermissionRulesOnly` | Only managed rules apply                |
 | `allowManagedHooksOnly`           | Only managed/SDK hooks allowed          |
 
-## 16. Insights-Based Recommendations
+## 15. Insights-Based Recommendations
 
 Based on usage analysis (55K messages, 4.7K sessions):
 
-### 16.1. Not Applied
+### 15.1. Not Applied
 
 - Completion status reporting: No consumer for this output
 - PreToolUse hook for SQL: Not implemented; no current repo-local Databricks
   Skill owns schema validation
 
-## 17. References
+## 16. References
 
 - Hooks Reference: `https://code.claude.com/docs/en/hooks`
 - Permissions Reference: `https://code.claude.com/docs/en/permissions`
 - Skills Dynamic Context:
   `https://code.claude.com/docs/en/skills#inject-dynamic-context`
 - Vercel AGENTS.md Guide: `https://vercel.com/blog/agents-md`
+
+## 17. Version Tracking
+
+The last checked Claude Code version, the applied settings and the pending
+considerations live in [Harness Updates](harness-updates.md).

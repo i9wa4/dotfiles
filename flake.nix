@@ -48,12 +48,6 @@
       };
     };
     # Follows nixpkgs
-    mcp-servers-nix = {
-      url = "github:natsukium/mcp-servers-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Follows nixpkgs
     agent-skills = {
       url = "github:Kyure-A/agent-skills-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -64,7 +58,7 @@
       url = "github:numtide/llm-agents.nix";
     };
 
-    tmux-a2a-postman = {
+    panepals = {
       url = "github:i9wa4/tmux-panepals/v0.17.0";
     };
 
