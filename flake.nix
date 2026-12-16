@@ -139,6 +139,7 @@
           devShells = {
             # Local development (includes CI tools + pre-commit hooks)
             default = pkgs.mkShell {
+              packages = [ config.packages.reco ];
               shellHook = ''
                 ${config.pre-commit.installationScript}
                 # git then uses its default hooks folder, which linked worktrees share
