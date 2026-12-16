@@ -46,12 +46,12 @@ Commands and fallbacks live in
 
 ## 3. Validation Stages
 
-| Stage                             | Gate                                                                                     | What it enforces                                                      |
-| --------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| pre-commit (staged files)         | frontmatter, description-length (warn), Waza check, private-content scan, trigger matrix | Structural readiness, no private content, trigger mapping consistency |
-| CI (`nix flake check`, all files) | same hooks over the whole tree                                                           | Catches commits that bypassed local hooks                             |
-| CI (spec conformance)             | `gh skill publish --dry-run`                                                             | agentskills.io naming rules, frontmatter shape, allowed-tools format  |
-| Tag push (`v*`)                   | `release.yaml`: flake check, dry-run, `gh skill publish`                                 | Actual catalog publication                                            |
+| Stage                             | Gate                                                          | What it enforces                                                      |
+| --------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------- |
+| pre-commit (staged files)         | frontmatter, Waza check, private-content scan, trigger matrix | Structural readiness, no private content, trigger mapping consistency |
+| CI (`nix flake check`, all files) | same hooks over the whole tree                                | Catches commits that bypassed local hooks                             |
+| CI (spec conformance)             | `gh skill publish --dry-run`                                  | agentskills.io naming rules, frontmatter shape, allowed-tools format  |
+| Tag push (`v*`)                   | `release.yaml`: flake check, dry-run, `gh skill publish`      | Actual catalog publication                                            |
 
 Waza validators run from the working tree (`scripts/validation/*.sh`), so
 editing a validator takes effect on the next commit without re-entering the
