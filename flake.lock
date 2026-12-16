@@ -692,16 +692,16 @@
         "waza-overlay": "waza-overlay"
       },
       "locked": {
-        "lastModified": 1797350276,
-        "narHash": "sha256-MwLhUMFWZcxQcJ82DqssA9QTXgA6mjB+JVTYKrF70nw=",
+        "lastModified": 1797382594,
+        "narHash": "sha256-Jqv78Hmx2qpj4PC9f9DDqiC+Hp6UQbg8yY76UeHgG10=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "29245a039e9a2e1e155eb99687425ab0f8b29061",
+        "rev": "11ecb223d8e3f7a329b0f31ee105820e8df51d87",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.17.1",
+        "ref": "v0.17.2",
         "repo": "tmux-panepals",
         "type": "github"
       }
