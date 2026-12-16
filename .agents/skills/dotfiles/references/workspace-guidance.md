@@ -202,9 +202,9 @@ Key rules:
 
 ## 8. Runtime Notes
 
-- Codex logs WAL bloat was fixed upstream in 0.142.0; see
-  `.agents/skills/dotfiles/references/codex-optimization-tracking.md` §1.3 for
-  the resolution note and the archived runbook pointer
+- Codex logs WAL bloat was fixed upstream in 0.142.0 and 0.143.0. Old sessions
+  are cleared by hand with `codex delete` or archive
+  (<https://github.com/openai/codex/issues/20230>).
 
 ## 9. Reference Index
 

@@ -68,25 +68,27 @@ let
       BASH_DEFAULT_TIMEOUT_MS = "3000000";
       BASH_MAX_TIMEOUT_MS = "3000000";
       CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "70";
+      # The upstream memory default does not describe this managed runtime.
       CLAUDE_CODE_DISABLE_AUTO_MEMORY = "1";
+      # Effort stays at the launch value, so per-turn cost and latency stay
+      # predictable.
       CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1";
       # Keep the conversation in the terminal's native scrollback (tmux
       # copy-mode / wheel) instead of the fullscreen alt-screen renderer, so
       # long sessions can be scrolled back in tmux. Trades away alt-screen
       # mouse support and auto-copy; adopted for tmux-first operation.
-      # (v2.1.132; see claude-optimization-tracking.md §1.1)
+      # (v2.1.132)
       CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = "1";
+      # Opt out so /fast cannot swap the model mid-session; effort is pinned at
+      # launch.
       CLAUDE_CODE_DISABLE_FAST_MODE = "1";
       CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
       CLAUDE_CODE_DISABLE_TERMINAL_TITLE = "1";
       CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS = "20000";
       CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION = "false";
-      # Left unset: the permission-mode-forcing mechanism behind the
-      # exit-126 incident is gated on an explicitly-truthy check, so unset
-      # is safe there. See claude-optimization-tracking.md §1.1 and §1.2
-      # for the incident history and a caveat about env-var *scrubbing*
-      # (a separate effect of this same variable) under GITHUB_ACTIONS or
-      # CLAUDE_CODE_ENTRYPOINT=="local-agent" before setting this again.
+      # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB is left unset on purpose; do not set
+      # it to 1 here. Revisit only with an explicit allowed-tools set, or when
+      # an Agent SDK or GitHub Actions launch is added.
       ENABLE_TOOL_SEARCH = "auto";
       IS_DEMO = "true";
     };
@@ -103,6 +105,7 @@ let
         }
       ];
     };
+    # The installed git-github-operations Skill is the only git guidance.
     includeGitInstructions = false;
     language = "English";
     outputStyle = "Explanatory";
@@ -123,7 +126,6 @@ let
       # default, so in headless / panepals panes a question stalls
       # the turn indefinitely with no human to answer. Denying the tool made
       # the agent proceed on its own judgement instead.
-      # (see claude-optimization-tracking.md §1.1)
       allow = mcpAllowedTools;
       deny = deniedBash.claudeCode.denyPermissions ++ [ "AskUserQuestion" ];
     };
