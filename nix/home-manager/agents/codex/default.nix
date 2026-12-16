@@ -98,6 +98,8 @@ let
     feedback.enabled = false;
 
     features = {
+      # Keeps the launch-time model and effort pins; stops /fast swapping
+      # behavior mid-session.
       fast_mode = false;
     };
 
@@ -112,6 +114,9 @@ let
     # https://learn.chatgpt.com/docs/config-file/config-reference
     shell_environment_policy.set.BACKLOG_CWD = "${homeDir}/backlog";
 
+    # Apps stay off by default, and each connector asks before running tools
+    # because read access to private connector data is sensitive. Enable an
+    # app only for a measured need.
     apps = {
       _default = {
         enabled = false;
