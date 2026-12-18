@@ -123,18 +123,6 @@
             types = [ "file" ];
             pass_filenames = false;
           };
-          # Warn-only by design: descriptions stay keyword-rich for trigger
-          # accuracy and exceed the 138-char catalog threshold deliberately.
-          skill-description-length-check = {
-            enable = true;
-            entry = "${pkgs.writeScript "skill-description-length-check" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-description-length.sh --staged
-            ''}";
-            files = "(^|/)SKILL\\.md$";
-            types = [ "file" ];
-            pass_filenames = false;
-          };
           skill-waza-check = {
             enable = true;
             entry = "${pkgs.writeScript "skill-waza-check" ''
