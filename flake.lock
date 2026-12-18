@@ -39,11 +39,11 @@
     "aws-agent-toolkit": {
       "flake": false,
       "locked": {
-        "lastModified": 1797600788,
-        "narHash": "sha256-KSpq6oKa43MC0NiXYEEVieHA7OMPW/f512JUfAFyxQ4=",
+        "lastModified": 1797613242,
+        "narHash": "sha256-gYQF/kxlGGAYnRmCqyvUmhRJrWrdIxSOug6ZyYYmN1U=",
         "owner": "aws",
         "repo": "agent-toolkit-for-aws",
-        "rev": "4c06dbb890a17bd699b7e8d7a47bb19a7e4c8180",
+        "rev": "2811a318fb6df2d47f7c39f0126e1937d3ed64ec",
         "type": "github"
       },
       "original": {
@@ -55,11 +55,11 @@
     "azure-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797530330,
-        "narHash": "sha256-tiU+Vr2AIM6FsGXopBvS9ZsU0Liyxa/O2QY+Bs2waN0=",
+        "lastModified": 1797614036,
+        "narHash": "sha256-VmgbhvUBJj0rKj9vsaMj3C+p4IHyL2m7GIC6dng638E=",
         "owner": "microsoft",
         "repo": "azure-skills",
-        "rev": "97bc7786a040e9d0511379032614f7a2d24b3e25",
+        "rev": "c41c3addb1be8594bdc092ec192dfbafcfa67994",
         "type": "github"
       },
       "original": {
@@ -382,11 +382,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797612392,
-        "narHash": "sha256-Ybkl36630IqOiKQR6Sid9ag6cghMUP2wOqJDpLeJyoQ=",
+        "lastModified": 1797619141,
+        "narHash": "sha256-hSMSoWh9mtLFLAtue1Bizi04udbZdrntWLOt8WJwDZI=",
         "owner": "google",
         "repo": "skills",
-        "rev": "833adaef37fa2f789cac5a82ea3ef81d12de8dab",
+        "rev": "97e364b0c4c4d8dd6e5e6f22fc6091fc29e21dde",
         "type": "github"
       },
       "original": {
@@ -692,16 +692,16 @@
         "waza-overlay": "waza-overlay"
       },
       "locked": {
-        "lastModified": 1797608649,
-        "narHash": "sha256-OZZ8cuehpHPbTOa1leXLDHyHjLyEcz59cnV4L+E/CeA=",
+        "lastModified": 1797623542,
+        "narHash": "sha256-0b7s0+garbO7U24o5SkSsRxNFFtO0UsQlgpbJnimAZY=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "7c569987f0c8db6cb38330097e67fcb635d49382",
+        "rev": "803ec66892d620043ae7342c162ec6c90a98a440",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.17.4",
+        "ref": "v0.18.0",
         "repo": "tmux-panepals",
         "type": "github"
       }
