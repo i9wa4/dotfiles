@@ -15,9 +15,10 @@
             git diff --cached --no-ext-diff |
               {
                 msg=$(codex exec --ephemeral --sandbox read-only --model gpt-6.2-sol \
+                  --config model_reasoning_effort=low \
                   'Write a one-line conventional commit message only.') && printf '%s\n' "$msg"
               } |
-              git commit -e -F /dev/fd/3 3<&0 </dev/tty
+              (git commit -e -F /dev/fd/3 3<&0 </dev/tty)
           '';
         }
       ];
