@@ -25,9 +25,12 @@ in
   perSystem =
     { pkgs, system, ... }:
     {
-      packages.gh-actions-lock = pkgs.gh-actions-lock;
-      packages.waza = pkgs.callPackage ../packages/waza.nix {
-        inherit system;
+      packages = {
+        inherit (pkgs) gh-actions-lock;
+        waza = inputs.waza-overlay.packages.${system}.waza;
+        reco = pkgs.callPackage ../packages/reco.nix {
+          inherit system;
+        };
       };
     };
 }

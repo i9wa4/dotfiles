@@ -34,9 +34,7 @@
         exec ${pkgs.pinact}/bin/pinact run "$@"
       '';
       skillReleaseSurfaceFiles = "^((skills/.*)|(\\.agents/skills/.*)|(config/panepals/panepals\\.md)|(\\.github/workflows/.*\\.(yml|yaml))|(scripts/validation/validate-skill-private-content\\.sh))$";
-      waza = pkgs.callPackage ../../packages/waza.nix {
-        inherit system;
-      };
+      waza = inputs.waza-overlay.packages.${system}.waza;
     in
     {
       packages = if hasBetterleaks then { inherit betterleaks; } else { };
@@ -125,18 +123,6 @@
             types = [ "file" ];
             pass_filenames = false;
           };
-          # Warn-only by design: descriptions stay keyword-rich for trigger
-          # accuracy and exceed the 138-char catalog threshold deliberately.
-          skill-description-length-check = {
-            enable = true;
-            entry = "${pkgs.writeScript "skill-description-length-check" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-description-length.sh --staged
-            ''}";
-            files = "(^|/)SKILL\\.md$";
-            types = [ "file" ];
-            pass_filenames = false;
-          };
           skill-waza-check = {
             enable = true;
             entry = "${pkgs.writeScript "skill-waza-check" ''
@@ -194,9 +180,10 @@
             enable = true;
             entry = "${pkgs.writeShellScript "macskk-maintenance-test" ''
               export PATH=${pkgs.lib.makeBinPath [ pkgs.bash ]}:$PATH
-              exec ${pkgs.python3}/bin/python3 scripts/nix/test-macskk-maintenance.py
+              ${pkgs.python3}/bin/python3 scripts/nix/test-macskk-maintenance.py
+              exec ${pkgs.python3}/bin/python3 scripts/nix/test-macskk-dictionaries.py --script scripts/nix/macskk-dictionaries.sh
             ''}";
-            files = "^(scripts/nix/(macskk-maintenance\\.sh|test-macskk-maintenance\\.py)|nix/flake-parts/modules/(apps|darwin)\\.nix)$";
+            files = "^(scripts/nix/(macskk-(maintenance|dictionaries)\\.sh|test-macskk-(maintenance|dictionaries)\\.py)|nix/flake-parts/modules/(apps|darwin|pre-commit)\\.nix)$";
             pass_filenames = false;
           };
           shellcheck.enable = true;
