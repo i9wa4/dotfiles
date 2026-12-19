@@ -23,11 +23,11 @@
     "avoid-ai-writing": {
       "flake": false,
       "locked": {
-        "lastModified": 1797552754,
-        "narHash": "sha256-ZHS/Y/FZFu6VoECFQGUM/qA8bcA5gkfmNmyseyfgGAA=",
+        "lastModified": 1797666322,
+        "narHash": "sha256-9uUG4Zp6d2H7Lpa9c/O4EyHCZ04iXX10J56GkKqKSGE=",
         "owner": "conorbronsdon",
         "repo": "avoid-ai-writing",
-        "rev": "e9a4c02c021c4e0246de1865e4864e4448d093e4",
+        "rev": "e65f9c29fcaea67f3f60f3a868e3facf2f37dd97",
         "type": "github"
       },
       "original": {
@@ -178,11 +178,11 @@
     "databricks-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797582089,
-        "narHash": "sha256-A1ILrffbAr7pApPEK8qY/kReqrFuLv3OH9kWDhoYnHA=",
+        "lastModified": 1797663703,
+        "narHash": "sha256-ey/Tlr0PtEzVdwGQXM8WwwA1iaRs0suJjvszF/oeRhI=",
         "owner": "databricks",
         "repo": "databricks-agent-skills",
-        "rev": "be3d63652d5eb42da856acd925858cec15d5d089",
+        "rev": "1f9e5ae4624be47ec621521f9f041cb810df8371",
         "type": "github"
       },
       "original": {
@@ -456,11 +456,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1797639574,
-        "narHash": "sha256-MWnCEaabOzZxGw6F9aQaYo8qCu388Z7U/C6xw9rp1FE=",
+        "lastModified": 1797669459,
+        "narHash": "sha256-CkjtoD46N4HKVRmqHQ7hj6t7QiftFriNHWSqjAJBFXA=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "b7486517f6ef1b14625c1a2aca64c7a4b7af5898",
+        "rev": "fe23bbbc3df0bccf203d3ed8117749e563c7956b",
         "type": "github"
       },
       "original": {
@@ -692,16 +692,16 @@
         "waza-overlay": "waza-overlay"
       },
       "locked": {
-        "lastModified": 1797635191,
-        "narHash": "sha256-cyxrP0keF2sWeRTqUTPaT21C2da7LBcIfND0cTin12o=",
+        "lastModified": 1797654772,
+        "narHash": "sha256-barLKJ2jm/2cYQZQgn07JH6qkoI+Z31OSxi/Nge7Zks=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "aa4fef02f37d68bd1eb3a88decf229ff671c370c",
+        "rev": "9384da651269705731bdd1e1f5a818202162c59c",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.18.1",
+        "ref": "v0.18.2",
         "repo": "tmux-panepals",
         "type": "github"
       }
