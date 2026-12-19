@@ -1,0 +1,4 @@
+repositories:
+  - name: i9wa4/dotfiles
+    general:
+      delete_branch_on_merge: true

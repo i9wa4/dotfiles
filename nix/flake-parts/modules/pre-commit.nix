@@ -34,9 +34,7 @@
         exec ${pkgs.pinact}/bin/pinact run "$@"
       '';
       skillReleaseSurfaceFiles = "^((skills/.*)|(\\.agents/skills/.*)|(config/panepals/panepals\\.md)|(\\.github/workflows/.*\\.(yml|yaml))|(scripts/validation/validate-skill-private-content\\.sh))$";
-      waza = pkgs.callPackage ../../packages/waza.nix {
-        inherit system;
-      };
+      waza = inputs.waza-overlay.packages.${system}.waza;
     in
     {
       packages = if hasBetterleaks then { inherit betterleaks; } else { };
@@ -120,18 +118,6 @@
             entry = "${pkgs.writeScript "skill-frontmatter-check" ''
               #!${pkgs.bash}/bin/bash
               exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-frontmatter.sh --staged
-            ''}";
-            files = "(^|/)SKILL\\.md$";
-            types = [ "file" ];
-            pass_filenames = false;
-          };
-          # Warn-only by design: descriptions stay keyword-rich for trigger
-          # accuracy and exceed the 138-char catalog threshold deliberately.
-          skill-description-length-check = {
-            enable = true;
-            entry = "${pkgs.writeScript "skill-description-length-check" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-description-length.sh --staged
             ''}";
             files = "(^|/)SKILL\\.md$";
             types = [ "file" ];
