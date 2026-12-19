@@ -88,16 +88,11 @@ __tmux_session_git_root() {
 
 # Called only after a navigation command has changed the current directory.
 __tmux_session_after_navigation() {
-  local previous_dir="$1" root
+  local previous_dir="$1" previous_root root
   [[ $PWD == "$previous_dir" ]] && return 0
   root="$(__tmux_session_git_root)" || return 0
-  [[ $root == "$__tmux_session_last_root" ]] && return 0
-  __tmux_session_last_root=$root
+  previous_root="$(git -C "$previous_dir" rev-parse --show-toplevel 2>/dev/null)" || previous_root=""
+  [[ $root == "$previous_root" ]] && return 0
   __tmux_rename_for_dir "$root"
   return 0
 }
-
-if [[ -o interactive ]]; then
-  typeset -g __tmux_session_last_root
-  __tmux_session_last_root="$(__tmux_session_git_root)" || __tmux_session_last_root=""
-fi
