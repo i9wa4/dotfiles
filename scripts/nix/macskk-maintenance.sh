@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-action=${1:?expected pin-existing or upgrade}
+action=${1:?expected pin-existing or maintain}
 brew_path=${2:-}
 if [ -z "$brew_path" ]; then
   if ! brew_path=$(command -v brew); then
@@ -26,7 +26,8 @@ pin-existing)
     fi
   done <<<"$installed"
   ;;
-upgrade)
+maintain)
+  dictionary_script=${3:-$(dirname "$0")/macskk-dictionaries.sh}
   # Verify installation and pin support before temporarily removing the pin.
   pin
   restore_pin() {
@@ -45,11 +46,13 @@ upgrade)
   trap 'exit 143' TERM
   trap 'exit 129' HUP
   HOMEBREW_NO_AUTO_UPDATE=1 "$brew_path" unpin --cask macskk
-  "$brew_path" upgrade --cask macskk
-  printf 'macSKK package upgrade completed. Current-session input may still require logout/login.\n'
+  HOMEBREW_NO_AUTO_UPDATE=1 "$brew_path" upgrade --cask macskk
+  printf 'macSKK package step completed. If macSKK was upgraded, restart your Mac manually before using the updated input method.\n'
+  bash "$dictionary_script"
+  printf 'On first setup, drag the prepared dictionaries into macSKK dictionary settings to register them.\n'
   ;;
 *)
-  printf 'Expected pin-existing or upgrade.\n' >&2
+  printf 'Expected pin-existing or maintain.\n' >&2
   exit 2
   ;;
 esac

@@ -1,9 +1,7 @@
-"""Fault-inject the rendered dictionary activation in disposable destinations."""
+"""Fault-inject the dedicated dictionary command in disposable destinations."""
 
 import argparse
 import os
-import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -18,7 +16,7 @@ DICTIONARIES = (
     "SKK-JISYO.emoji.utf8",
 )
 PAYLOAD = "complete dictionary 日本語\n" * 20
-ACTIVATION = ""
+SCRIPT = None
 
 TOOL = r"""
 import json, os, pathlib, subprocess, sys
@@ -45,7 +43,7 @@ if tool == 'git':
         (dest / name).write_text(os.environ['DICT_PAYLOAD'])
 elif tool == 'cp':
     if scenario == 'partial-copy':
-        pathlib.Path(args[1]).write_text('truncated')
+        pathlib.Path(args[-1]).write_text('truncated')
         sys.exit(18)
     os.execv(os.environ['REAL_CP'], [os.environ['REAL_CP'], *args])
 elif tool == 'ln':
@@ -54,7 +52,10 @@ elif tool == 'ln':
     if scenario == 'publication-error': sys.exit(19)
     if scenario == 'concurrent' and target.name == 'SKK-JISYO.L':
         with target.open('x') as f: f.write('other completed publisher\n')
-    os.execv(os.environ['REAL_LN'], [os.environ['REAL_LN'], *args])
+    try:
+        os.link(args[-2], args[-1])
+    except FileExistsError:
+        sys.exit(1)
 elif tool == 'rm':
     for arg in args:
         if not arg.startswith('-'):
@@ -67,7 +68,7 @@ else:
 """
 
 
-class DictionaryActivationTest(unittest.TestCase):
+class DictionaryCommandTest(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -102,47 +103,21 @@ class DictionaryActivationTest(unittest.TestCase):
                 },
             }
         )
-        # The real activation must disable this ambient HTTPS-to-SSH rewrite.
+        # The dictionary command must disable this ambient HTTPS-to-SSH rewrite.
         (self.home / ".gitconfig").write_text(
             '[url "ssh://invalid.test/"]\n insteadOf = https://github.com/\n'
         )
-        source, git_count = re.subn(
-            r"/nix/store/[^\s/]+/bin/git\b", shlex.quote(str(tools / "git")), ACTIVATION
-        )
-        source, ln_count = re.subn(
-            r"/nix/store/[^\s/]+/bin/ln\b", shlex.quote(str(tools / "ln")), source
-        )
-        self.assertEqual(
-            (git_count, ln_count),
-            (2, 1),
-            "rendered tool boundaries changed; review the fixture",
-        )
-        self.script = self.root / "activation.sh"
-        self.script.write_text(source)
+        self.script = SCRIPT
 
-    def run_activation(self, scenario):
-        # Home Manager runs the activation text under `set -eu`; source it the
-        # same way and report whether the next activation step is reached.
+    def run_dictionary(self, scenario):
         return subprocess.run(
-            [
-                "bash",
-                "-eu",
-                "-o",
-                "pipefail",
-                "-c",
-                f". {shlex.quote(str(self.script))}; echo REACHED_NEXT_STEP",
-            ],
+            ["bash", str(self.script)],
             env=self.env | {"TEST_SCENARIO": scenario},
             capture_output=True,
             text=True,
             timeout=15,
             check=False,
         )
-
-    def assert_warns_and_continues(self, result):
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("REACHED_NEXT_STEP", result.stdout)
-        self.assertIn("warning: macSKK", result.stderr)
 
     def assert_clean(self):
         self.assertEqual(list(self.tmp.iterdir()), [])
@@ -156,11 +131,18 @@ class DictionaryActivationTest(unittest.TestCase):
             "emoji-clone-error",
         ):
             with self.subTest(scenario=scenario):
-                failed = self.run_activation(scenario)
-                self.assert_warns_and_continues(failed)
-                self.assertEqual(list(self.dest.iterdir()), [])
+                failed = self.run_dictionary(scenario)
+                self.assertNotEqual(failed.returncode, 0, failed.stderr)
+                if scenario == "emoji-clone-error":
+                    self.assertEqual(
+                        {f.name for f in self.dest.iterdir()}, set(DICTIONARIES[:3])
+                    )
+                    for name in DICTIONARIES[:3]:
+                        self.assertEqual((self.dest / name).read_text(), PAYLOAD)
+                else:
+                    self.assertEqual(list(self.dest.iterdir()), [])
                 self.assert_clean()
-                retried = self.run_activation("success")
+                retried = self.run_dictionary("success")
                 self.assertEqual(retried.returncode, 0, retried.stderr)
                 for name in DICTIONARIES:
                     self.assertEqual((self.dest / name).read_text(), PAYLOAD)
@@ -168,7 +150,7 @@ class DictionaryActivationTest(unittest.TestCase):
                 self.assert_clean()
 
     def test_concurrent_publication_keeps_the_other_complete_file(self):
-        result = self.run_activation("concurrent")
+        result = self.run_dictionary("concurrent")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             (self.dest / DICTIONARIES[0]).read_text(), "other completed publisher\n"
@@ -181,49 +163,49 @@ class DictionaryActivationTest(unittest.TestCase):
         existing = self.dest / DICTIONARIES[0]
         existing.write_text("user dictionary\n")
         before = existing.stat()
-        result = self.run_activation("success")
+        result = self.run_dictionary("success")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(existing.read_text(), "user dictionary\n")
         self.assertEqual(existing.stat().st_mtime_ns, before.st_mtime_ns)
         calls = self.root / "calls.jsonl"
         previous = calls.read_bytes()
-        result = self.run_activation("success")
+        result = self.run_dictionary("success")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls.read_bytes(), previous)
         self.assert_clean()
 
-    def test_cleanup_errors_are_reported_and_activation_continues(self):
-        result = self.run_activation("stage-cleanup-error")
-        self.assert_warns_and_continues(result)
+    def test_cleanup_errors_are_reported(self):
+        result = self.run_dictionary("stage-cleanup-error")
+        self.assertNotEqual(result.returncode, 0, result.stderr)
         self.assertIn("failed to remove staged dictionary", result.stderr)
         self.assertEqual(list(self.tmp.iterdir()), [])
         self.assertEqual(len(list(self.dest.glob(".macskk-dict.*"))), 1)
-        result = self.run_activation("clone-cleanup-error")
-        self.assert_warns_and_continues(result)
+        result = self.run_dictionary("clone-cleanup-error")
+        self.assertNotEqual(result.returncode, 0, result.stderr)
         self.assertIn("failed to remove temporary clone directory", result.stderr)
 
-    def test_dangling_symlink_dictionary_warns_and_never_clobbers(self):
+    def test_dangling_symlink_dictionary_is_never_clobbered(self):
         link = self.dest / DICTIONARIES[0]
         link.symlink_to(self.root / "does-not-exist")
-        result = self.run_activation("success")
-        self.assert_warns_and_continues(result)
+        result = self.run_dictionary("success")
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(link.is_symlink() and not link.exists())
         self.assertEqual(os.readlink(link), str(self.root / "does-not-exist"))
         self.assertEqual(list(self.dest.glob(".macskk-dict.*")), [])
         self.assertEqual(list(self.tmp.iterdir()), [])
 
-    def test_unwritable_destination_warns_and_continues(self):
+    def test_unwritable_destination_reports_error(self):
         shutil.rmtree(self.home / "Library")
         (self.home / "Library").write_text("a file, not a directory\n")
-        result = self.run_activation("success")
-        self.assert_warns_and_continues(result)
+        result = self.run_dictionary("success")
+        self.assertNotEqual(result.returncode, 0, result.stderr)
         self.assertIn("cannot create", result.stderr)
         self.assertFalse((self.root / "calls.jsonl").exists())
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--activation", type=Path, required=True)
+    parser.add_argument("--script", type=Path, required=True)
     options, remaining = parser.parse_known_args()
-    ACTIVATION = options.activation.read_text()
+    SCRIPT = options.script
     unittest.main(argv=[sys.argv[0], *remaining])

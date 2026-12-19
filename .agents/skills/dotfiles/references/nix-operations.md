@@ -30,7 +30,7 @@ sudo bash ./scripts/ubuntu/extend-root-lvm.sh --apply
 
 Use `--apply` only after reviewing the VG/LV target printed by `--check`.
 
-### 1.1. macSKK Updates
+### 1.1. macSKK Maintenance
 
 Both macOS profiles keep macSKK managed by Homebrew and pinned during normal
 `nix run '.#switch'`. Activation pins an existing installation before Bundle
@@ -41,19 +41,23 @@ upgrade policy.
 Choose an appropriate time for an intentional macSKK update:
 
 ```sh
-nix run '.#macskk-upgrade'
+nix run '.#macskk'
 ```
 
-This Darwin-only app temporarily unpins and upgrades macSKK alone, then restores
-its pin. Failure and catchable interruption also attempt to re-pin; a re-pin
-failure is reported and returns a failure status. Homebrew must support
-`pin --cask`; unsupported versions fail rather than proceeding unprotected.
+This Darwin-only command temporarily unpins and upgrades only macSKK, then
+restores the pin even on failure. It reports a re-pin failure clearly. It also
+prepares any missing dictionaries in macSKK's sandboxed Dictionaries directory,
+even when the app package is already current. Existing files and user edits are
+left untouched; missing files are published atomically. Network access to the
+two public dictionary repositories is needed only when files are missing.
 
-A successful package upgrade does not prove that Japanese input works in the
-current login session. Verify macSKK in a native application and kitty
-afterward; logout/login may still be needed. The app never logs out, reboots, or
-activates an input source automatically. No update or activation is required to
-inspect or test the source change.
+At first setup, open macSKK settings and drag the prepared dictionary files into
+the dictionary list to register them. After an intentional package upgrade,
+restart the Mac manually, then verify Japanese input in a native app and kitty.
+The command prints the restart reminder before dictionary setup, so it still
+appears if a later dictionary fetch fails. It never kills processes, switches
+input sources, logs out, or restarts the machine. Run it when a restart is
+convenient; routine switches leave the current input session alone.
 
 ## 2. Scheduled Nix Cleanup
 
