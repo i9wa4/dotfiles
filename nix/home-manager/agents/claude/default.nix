@@ -130,6 +130,18 @@ let
       deny = deniedBash.claudeCode.denyPermissions ++ [ "AskUserQuestion" ];
     };
     showThinkingSummaries = true;
+    statusLine = {
+      type = "command";
+      command = ''
+        ${pkgs.jq}/bin/jq -r '
+          [
+            (.context_window.remaining_percentage | if . == null then empty else "\(.)% left" end),
+            ([.model.display_name // .model.id, .effort.level] | map(values) | join(" ")),
+            .version
+          ] | map(select(. != null and . != "")) | join(" · ")
+        '
+      '';
+    };
   };
 
   settingsFile = jsonFormat.generate "claude-settings.json" claudeSettings;
@@ -154,13 +166,13 @@ in
         install -Dm644 ${settingsFile} "$HOME/.claude/settings.json"
       '';
 
-      # Register MCP servers by writing directly to ~/.claude/.claude.json.
+      # CLAUDE_CONFIG_DIR puts global UI preferences and MCP servers in ~/.claude/.claude.json.
       # Replaces .mcpServers with the Nix-managed set (SSOT); stale entries are removed.
       claudeMcpServers = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         TARGET="$HOME/.claude/.claude.json"
         SERVERS=${lib.escapeShellArg (builtins.toJSON mcpServerConfigs)}
         [ -f "$TARGET" ] || { mkdir -p "$(dirname "$TARGET")"; printf '{}' > "$TARGET"; }
-        ${pkgs.jq}/bin/jq --argjson servers "$SERVERS" '.mcpServers = $servers' "$TARGET" > "$TARGET.tmp" \
+        ${pkgs.jq}/bin/jq --argjson servers "$SERVERS" '.mcpServers = $servers | .leftArrowOpensAgents = false' "$TARGET" > "$TARGET.tmp" \
           && mv "$TARGET.tmp" "$TARGET"
       '';
 
