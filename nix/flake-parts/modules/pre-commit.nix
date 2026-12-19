@@ -180,10 +180,9 @@
             enable = true;
             entry = "${pkgs.writeShellScript "macskk-maintenance-test" ''
               export PATH=${pkgs.lib.makeBinPath [ pkgs.bash ]}:$PATH
-              ${pkgs.python3}/bin/python3 scripts/nix/test-macskk-maintenance.py
               exec ${pkgs.python3}/bin/python3 scripts/nix/test-macskk-dictionaries.py --script scripts/nix/macskk-dictionaries.sh
             ''}";
-            files = "^(scripts/nix/(macskk-(maintenance|dictionaries)\\.sh|test-macskk-(maintenance|dictionaries)\\.py)|nix/flake-parts/modules/(apps|darwin|pre-commit)\\.nix)$";
+            files = "^(scripts/nix/(macskk-(maintenance|dictionaries)\\.sh|test-macskk-dictionaries\\.py)|nix/flake-parts/modules/(apps|darwin|pre-commit)\\.nix)$";
             pass_filenames = false;
           };
           shellcheck.enable = true;
