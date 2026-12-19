@@ -108,7 +108,6 @@ For source-only skill edits:
 ```sh
 bash scripts/validation/validate-skill-frontmatter.sh skills
 bash scripts/validation/validate-skill-waza.sh skills/<name>/SKILL.md
-bash scripts/validation/validate-skill-description-length.sh --staged
 git diff --check
 ```
 

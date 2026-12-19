@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# harness-version-gap: compare the installed Claude Code and Codex CLI versions with the
+# versions last checked in the notes file, and print how far behind the notes are.
+#
+# Usage: harness-version-gap [NOTES_FILE]
+#   NOTES_FILE defaults to .agents/skills/dotfiles/references/harness-updates.md in the dotfiles
+#   repository this script lives in (so it works from any directory) and must hold
+#     Last checked Claude Code version: vX.Y.Z (YYYY-MM-DD)
+#     Last checked Codex CLI version: vX.Y.Z (YYYY-MM-DD)
+#
+# Read-only: it reads NOTES_FILE and runs `claude --version` and `codex --version`.
+# No network call (the release-notes URLs are only printed), no file written, no setting changed.
+# Exit status: 0 both tools up to date, 1 at least one behind, 2 parse error (takes priority).
+set -euo pipefail
+
+script_path="${BASH_SOURCE[0]}"
+case "${script_path}" in
+  */*) script_dir="${script_path%/*}" ;;
+  *) script_dir="." ;;
+esac
+NOTES_DEFAULT="${script_dir}/../../.agents/skills/dotfiles/references/harness-updates.md"
+notes="${1:-${NOTES_DEFAULT}}"
+
+CLAUDE_URL="https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
+CODEX_URL="https://github.com/openai/codex/releases"
+
+VERSION_RE='([0-9]+)\.([0-9]+)\.([0-9]+)'
+
+status=0
+note_status() { # keep the highest-priority status: 2 over 1 over 0
+  if [ "$1" -eq 2 ] || { [ "$1" -eq 1 ] && [ "${status}" -eq 0 ]; }; then
+    status="$1"
+  fi
+}
+
+# last_checked LABEL -> sets LAST_VERSION and LAST_DATE from the notes file; returns 1 if absent
+last_checked() {
+  local label="$1" line
+  local re="^[[:space:]]*(-[[:space:]]+)?Last checked ${label} version: v?([0-9]+\.[0-9]+\.[0-9]+)([[:space:]]+\(([^)]*)\))?[[:space:]]*$"
+  LAST_VERSION="" LAST_DATE=""
+  while IFS= read -r line || [ -n "${line}" ]; do
+    if [[ "${line}" =~ ${re} ]]; then
+      LAST_VERSION="${BASH_REMATCH[2]}"
+      LAST_DATE="${BASH_REMATCH[4]:-}"
+      return 0
+    fi
+  done <"${notes}"
+  return 1
+}
+
+# installed_version CMD PREFIX_RE -> sets INSTALLED_VERSION; returns 1 on a missing tool or odd output
+installed_version() {
+  local cmd="$1" prefix="$2" out re
+  INSTALLED_VERSION=""
+  command -v "${cmd}" >/dev/null 2>&1 || return 1
+  out="$("${cmd}" --version 2>/dev/null)" || return 1
+  re="^${prefix}${VERSION_RE}"
+  if [[ "${out}" =~ ${re} ]]; then
+    INSTALLED_VERSION="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+    return 0
+  fi
+  return 1
+}
+
+# report NAME LABEL CMD PREFIX_RE URL
+report() {
+  local name="$1" label="$2" cmd="$3" prefix="$4" url="$5"
+  local inst last ia ib ic la lb lc
+  if ! last_checked "${label}"; then
+    echo "${name}: ERROR no 'Last checked ${label} version: vX.Y.Z (date)' line in ${notes}"
+    echo "  release notes: ${url}"
+    note_status 2
+    return 0
+  fi
+  if ! installed_version "${cmd}" "${prefix}"; then
+    echo "${name}: ERROR cannot read the installed version from '${cmd} --version'"
+    echo "  last checked: ${LAST_VERSION}${LAST_DATE:+ (${LAST_DATE})}"
+    echo "  release notes: ${url}"
+    note_status 2
+    return 0
+  fi
+  inst="${INSTALLED_VERSION}"
+  last="${LAST_VERSION}"
+  IFS=. read -r ia ib ic <<<"${inst}"
+  IFS=. read -r la lb lc <<<"${last}"
+  local detail
+  if [ "${inst}" = "${last}" ]; then
+    detail="up to date"
+  elif [ "${ia}" -eq "${la}" ] && [ "${ib}" -eq "${lb}" ]; then
+    if [ "${ic}" -gt "${lc}" ]; then
+      detail="behind by $((ic - lc)) (patch number difference; releases may skip numbers)"
+      note_status 1
+    else
+      detail="up to date (the installed version is older than the last checked one)"
+    fi
+  elif [ "${ia}" -eq "${la}" ] && [ "${ib}" -gt "${lb}" ]; then
+    local unit="minor versions"
+    [ $((ib - lb)) -eq 1 ] && unit="minor version"
+    detail="behind by $((ib - lb)) ${unit} (minor ${lb} to ${ib})"
+    note_status 1
+  elif [ "${ia}" -gt "${la}" ]; then
+    detail="behind (the major version changed, so a count is not meaningful)"
+    note_status 1
+  else
+    detail="up to date (the installed version is older than the last checked one)"
+  fi
+  echo "${name}: installed ${inst}, last checked ${last}${LAST_DATE:+ (${LAST_DATE})}, ${detail}"
+  echo "  release notes: ${url}"
+}
+
+if [ ! -r "${notes}" ]; then
+  echo "harness-version-gap: cannot read notes file: ${notes}" >&2
+  exit 2
+fi
+
+report "Claude Code" "Claude Code" claude "" "${CLAUDE_URL}"
+report "Codex CLI" "Codex CLI" codex "codex-cli " "${CODEX_URL}"
+exit "${status}"

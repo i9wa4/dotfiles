@@ -31,9 +31,7 @@ let
   backlogMd = inputs.backlog-md.packages.${system}.default;
   markdownFormatter = inputs.markdown-formatter.packages.${system}.default;
   panepalsPackage = inputs.panepals.packages.${system}.default;
-  wazaPackage = pkgs.callPackage ../packages/waza.nix {
-    inherit system;
-  };
+  wazaPackage = inputs.waza-overlay.packages.${system}.waza;
 
 in
 {

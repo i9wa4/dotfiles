@@ -177,8 +177,6 @@ let
             };
             users.${username} =
               {
-                pkgs,
-                lib,
                 ...
               }:
               {
@@ -186,85 +184,6 @@ let
                   nix-index-database.homeModules.nix-index
                   ../../home-manager
                 ];
-                # NOTE: macSKK loads file dictionaries from its sandboxed Documents/Dictionaries path.
-                # NOTE: Dictionaries are installed once; existing files are left untouched.
-                home.activation.setupMacSkkDict =
-                  let
-                    git = "${pkgs.git}/bin/git";
-                  in
-                  lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-                    # Never abort activation: the generated activate script runs under `set -eu`,
-                    # so a failed clone or an unwritable destination must warn and continue.
-                    # Everything runs in a subshell (errexit is off inside it because it is the
-                    # left side of `||`), so every future step here needs an explicit
-                    # `|| { warn; exit 0; }` check. Retried on the next activation.
-                    (
-                      macSkkDir="$HOME/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries"
-                      mkdir -p "$macSkkDir" || {
-                        echo "warning: macSKK: cannot create $macSkkDir; skipping dictionary setup" >&2
-                        exit 0
-                      }
-
-                      missing=()
-                      for dict in SKK-JISYO.L SKK-JISYO.jinmei SKK-JISYO.assoc SKK-JISYO.emoji.utf8; do
-                        [[ -f "$macSkkDir/$dict" ]] || missing+=("$dict")
-                      done
-
-                      if [[ ''${#missing[@]} -gt 0 ]]; then
-                        (
-                          tmpDir="$(mktemp -d "''${TMPDIR:-/tmp}/macskk-dict.XXXXXX")" || exit 1
-                          staged=""
-                          cleanup() {
-                            local status=$? cleanupFailed=0
-                            trap - EXIT
-                            if ! rm -rf -- "$tmpDir"; then
-                              echo "macSKK: failed to remove temporary clone directory: $tmpDir" >&2
-                              cleanupFailed=1
-                            fi
-                            if [[ -n "$staged" ]] && ! rm -f -- "$staged"; then
-                              echo "macSKK: failed to remove staged dictionary: $staged" >&2
-                              cleanupFailed=1
-                            fi
-                            if [[ "$status" -eq 0 && "$cleanupFailed" -ne 0 ]]; then
-                              status=1
-                            fi
-                            exit "$status"
-                          }
-                          trap cleanup EXIT
-
-                          installDict() {
-                            local source="$1" target="$2"
-                            [[ -f "$target" ]] && return 0
-
-                            # Copy beside the final path, then publish without replacing a concurrent install.
-                            staged="$(mktemp "$macSkkDir/.macskk-dict.XXXXXX")" || return 1
-                            cp "$source" "$staged" || return 1
-                            if ! ${pkgs.coreutils}/bin/ln -T -- "$staged" "$target" 2>/dev/null && [[ ! -f "$target" ]]; then
-                              return 1
-                            fi
-                            if ! rm -f -- "$staged"; then
-                              echo "macSKK: failed to remove staged dictionary: $staged" >&2
-                              return 1
-                            fi
-                            staged=""
-                          }
-
-                          # Keep these public clones independent of user and system Git URL rewrites.
-                          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-                          ${git} -C "$tmpDir" clone --depth 1 https://github.com/skk-dev/dict skk-dev-dict || exit 1
-                          ${git} -C "$tmpDir" clone --depth 1 https://github.com/uasi/skk-emoji-jisyo skk-emoji-jisyo || exit 1
-
-                          installDict "$tmpDir/skk-dev-dict/SKK-JISYO.L" "$macSkkDir/SKK-JISYO.L" || exit 1
-                          installDict "$tmpDir/skk-dev-dict/SKK-JISYO.jinmei" "$macSkkDir/SKK-JISYO.jinmei" || exit 1
-                          installDict "$tmpDir/skk-dev-dict/SKK-JISYO.assoc" "$macSkkDir/SKK-JISYO.assoc" || exit 1
-                          installDict "$tmpDir/skk-emoji-jisyo/SKK-JISYO.emoji.utf8" "$macSkkDir/SKK-JISYO.emoji.utf8" || exit 1
-                        ) || {
-                          echo "warning: macSKK: dictionary installation failed; activation continues and the next switch retries" >&2
-                          exit 0
-                        }
-                      fi
-                    ) || echo "warning: macSKK dictionary setup failed; activation continues" >&2
-                  '';
               };
           };
         }
@@ -295,17 +214,12 @@ in
   perSystem =
     { pkgs, system, ... }:
     let
-      dictionaryActivation =
-        darwinCheckConfigurations.macos-p.config.home-manager.users."flake-check".home.activation.setupMacSkkDict.data;
-      otherDictionaryActivation =
-        darwinCheckConfigurations.macos-w.config.home-manager.users."flake-check".home.activation.setupMacSkkDict.data;
       pnpmActivation =
         darwinCheckConfigurations.macos-p.config.home-manager.users."flake-check".home.activation.installPnpmPackages.data;
     in
     {
       checks = {
         macskk-dictionaries =
-          assert dictionaryActivation == otherDictionaryActivation;
           pkgs.runCommand "macskk-dictionary-atomicity"
             {
               nativeBuildInputs = [
@@ -314,14 +228,10 @@ in
                 pkgs.coreutils
                 pkgs.git
               ];
-              # The test substitutes the rendered Darwin Git/ln executables
-              # with controlled native tools. Do not build Darwin binaries to
-              # run this filesystem regression check on Linux.
-              activation = builtins.unsafeDiscardStringContext dictionaryActivation;
-              passAsFile = [ "activation" ];
             }
             ''
-              python3 ${../../../scripts/nix/test-macskk-dictionaries.py} --activation "$activationPath"
+              python3 ${../../../scripts/nix/test-macskk-dictionaries.py} \
+                --script ${../../../scripts/nix/macskk-dictionaries.sh}
               touch "$out"
             '';
         # Runs the rendered pnpm activation step under `bash -eu -o pipefail`
