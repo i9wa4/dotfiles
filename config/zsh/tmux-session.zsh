@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 # shellcheck disable=all
-# Session names follow Git worktree roots in interactive shells.
+# Session names follow successful z, zi, and Ctrl-G navigation into Git roots.
 
 # Encode one HOME-relative path component for a tmux session name.
 # "." becomes "_". Letters, digits and single internal hyphens stay as they are.
@@ -86,19 +86,13 @@ __tmux_session_git_root() {
   git -C "$PWD" rev-parse --show-toplevel 2>/dev/null
 }
 
-__tmux_session_on_chpwd() {
-  local root
-  root="$(__tmux_session_git_root)" || root=""
-  [[ -n $root ]] || return 0
-  [[ $root == "$__tmux_session_last_root" ]] && return 0
-  __tmux_session_last_root=$root
+# Called only after a navigation command has changed the current directory.
+__tmux_session_after_navigation() {
+  local previous_dir="$1" previous_root root
+  [[ $PWD == "$previous_dir" ]] && return 0
+  root="$(__tmux_session_git_root)" || return 0
+  previous_root="$(git -C "$previous_dir" rev-parse --show-toplevel 2>/dev/null)" || previous_root=""
+  [[ $root == "$previous_root" ]] && return 0
   __tmux_rename_for_dir "$root"
   return 0
 }
-
-if [[ -o interactive ]]; then
-  typeset -g __tmux_session_last_root
-  __tmux_session_last_root="$(__tmux_session_git_root)" || __tmux_session_last_root=""
-  autoload -Uz add-zsh-hook
-  add-zsh-hook chpwd __tmux_session_on_chpwd
-fi
