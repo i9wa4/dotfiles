@@ -1,7 +1,3 @@
-{ pkgs, ... }:
-let
-  aiCommitScript = ../../../scripts/lazygit/ai-commit.sh;
-in
 {
   # Lazygit configuration (terminal UI for git)
   # cf. https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md
@@ -14,7 +10,15 @@ in
           key = "<c-g>";
           context = "files";
           output = "terminal";
-          command = "${pkgs.bash}/bin/bash ${aiCommitScript}";
+          # Keep stdin on the terminal for the editor. Git reads the draft from fd 3.
+          command = ''
+            git diff --cached --no-ext-diff |
+              {
+                msg=$(codex exec --ephemeral --sandbox read-only --model gpt-6.2-sol \
+                  'Write a one-line conventional commit message only.') && printf '%s\n' "$msg"
+              } |
+              git commit -e -F /dev/fd/3 3<&0 </dev/tty
+          '';
         }
       ];
     };
