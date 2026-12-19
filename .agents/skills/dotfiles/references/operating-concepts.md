@@ -49,11 +49,11 @@ Update them when changing either runtime's setting.
 
 | Intent                     | Claude source                            | Codex source                                     | State                              |
 | -------------------------- | ---------------------------------------- | ------------------------------------------------ | ---------------------------------- |
-| Co-author attribution off  | `attribution.commit/pr=""`               | `command_attribution="disable"`                  | Aligned                            |
+| Co-author attribution      | `attribution.commit/pr=""`               | Unmanaged                                        | Claude only                        |
 | Fast mode off              | `CLAUDE_CODE_DISABLE_FAST_MODE=1`        | `features.fast_mode=false`                       | Aligned                            |
 | Feedback survey off        | `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1`  | `feedback.enabled=false`                         | Aligned                            |
 | Terminal title writes off  | `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`   | `tui.terminal_title=[]`                          | Aligned                            |
-| Autocompact at 70%         | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=70`     | `model_auto_compact_token_limit` at 70%          | Aligned                            |
+| Autocompact                | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=70`     | Codex defaults                                   | Runtime-specific                   |
 | Native terminal scrollback | `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` | VDE `--no-alt-screen`                            | Aligned through different settings |
 | Git guidance               | `includeGitInstructions=false`           | PanePals `git-github-operations` Skill installed | Shared source of authority         |
 | Ask-to-continue tool       | `AskUserQuestion` denied                 | No equivalent configured tool                    | Claude-only control                |
