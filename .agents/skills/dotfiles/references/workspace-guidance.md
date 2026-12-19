@@ -5,13 +5,21 @@ creation, vde-layout preset boot, and pane operations.
 
 ## 1. Manual save and restore
 
-The next Home Manager switch bootstraps TPM under
-`~/.local/share/tmux/plugins/tpm`. Start tmux, then press `prefix + I` once to
-install the configured `tmux-resurrect` plugin through TPM. The plugin checkout
-stays under `~/.local/share/tmux/plugins`; snapshots stay under
+The next Home Manager switch writes `~/.config/tmux-plugins.conf` with a loader
+for the pinned `tmux-resurrect` source. Start a fresh tmux server after the
+switch; no plugin installation step is needed. Snapshots stay under
 <!-- private-content-scan: allow-next-line; generic tmux-resurrect snapshot path -->
-`~/.local/state/tmux/resurrect`. Neither directory is inside the tracked
-`~/.config/tmux` symlink.
+`~/.local/state/tmux/resurrect`, outside the tracked `~/.config/tmux` symlink.
+
+For one-time migration, save the current workspace with `prefix + Ctrl-s`
+before the switch, keeping existing snapshots and plugin checkouts. After the
+switch, test a fresh tmux server and use `prefix + Ctrl-r` to restore the saved
+workspace. Verify sessions, layouts, working directories and Claude/Codex
+startup arguments, then save and restore once more. Confirm clean setup on
+macOS and Ubuntu without TPM or `prefix + I`. Only after verification, manually
+remove the old `~/.local/share/tmux/plugins/tpm` and
+`~/.local/share/tmux/plugins/tmux-resurrect` checkouts if present. Keep
+snapshots and unrelated plugins.
 
 Before reboot, press `prefix + Ctrl-s` to save. After reboot, start tmux and
 press `prefix + Ctrl-r` to restore the most recent save. The save restores
