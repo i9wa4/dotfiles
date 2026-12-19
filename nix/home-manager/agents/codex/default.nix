@@ -72,9 +72,6 @@ let
 
   hooksFile = jsonFormat.generate "codex-hooks.json" codexHooks;
 
-  # All gpt-5.x models share this context window size
-  codexContextWindow = 272000;
-
   # Static config (everything except dynamic trusted projects).
   # Codex lightweight history and config controls are not the same as
   # interactive session rollout JSONL files under ~/.codex/sessions/**/*.jsonl.
@@ -83,15 +80,6 @@ let
   # files, preserves the session data that ccusage codex reads directly, and
   # keeps ~/.codex/log/codex-tui.log outside that rollout-retention rule.
   codexConfig = {
-    command_attribution = "disable";
-    model_auto_compact_token_limit = builtins.floor (codexContextWindow * 0.7); # 70%
-    # hide_agent_reasoning = true;
-    # model = "gpt-5.3-codex";
-    network_access = true;
-    project_doc_fallback_filenames = [
-      "README.md"
-      "CONTRIBUTING.md"
-    ];
     web_search = "live";
 
     analytics.enabled = false;
