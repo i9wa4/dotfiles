@@ -44,11 +44,17 @@ Pending:
 
 ## 2. Codex CLI
 
-Last checked Codex CLI version: v0.167.1 (2026-11-16)
+Targeted review of v0.179.0 (2026-12-20):
+
+- Use Codex defaults for compaction and project document discovery. Remove the
+  190,400-token threshold and the README.md and CONTRIBUTING.md fallbacks.
+- Remove ignored top-level `command_attribution` and `network_access` keys.
+- Only Lazygit Ctrl-G sets `approval_policy=never` for its read-only Codex run.
+
+Last full Codex CLI review: v0.167.1 (2026-11-16)
 
 Applied to the configuration up to that version:
 
-- `model_auto_compact_token_limit`: set to 70% of the context window.
 - `tui.terminal_title = []`: keeps the tmux pane title.
 - `features.fast_mode = false`: Fast mode stays off (the feature defaults to
   enabled).
@@ -522,8 +528,7 @@ Each entry lists the setting, recorded reason, revisit condition, and evidence.
   prefix) is invoked by both Claude and Codex.; —; [X:220][5d]
 - **Shared Bash deny repair guidance**; repair guidance for both Claude Code and
   Codex CLI; —; [X:226][5e]
-- **model_auto_compact_token_limit**; Managed config compacts at 70% of Codex
-  context; If context policy changes; [X:228][5f]
+- **Compaction** uses Codex defaults. Previous fixed threshold: [X:228][5f]
 - **tui.terminal_title = []**; `tui.terminal_title = []` prevents Codex title
   writes, reserving the tmux pane title for role identity (v0.117.0); If role
   identity moves away from pane titles; [X:231][5g]
@@ -539,8 +544,8 @@ Each entry lists the setting, recorded reason, revisit condition, and evidence.
   and CLI management. Local MCP registrations remain empty.; —; [X:270][5n]
 - **Plan mode (`/plan`)**; now stable and enabled by default (v0.94.0); —;
   [X:273][5o]
-- **command_attribution = "disable"**; co-author attribution disabled
-  (v0.103.0); —; [X:274][5p]
+- **Attribution** is no longer configured. v0.179.0 ignores the previous
+  setting [X:274][5p]
 - **Subagent support**; multi-agent feature stabilized (v0.115.0); reviewer
   guidance is owned by Postman `subagent-review` and uses active runtime
   defaults; —; [X:286][5u]

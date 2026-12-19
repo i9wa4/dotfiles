@@ -124,7 +124,7 @@ Ignore any release entries for versions newer than `codex --version`.
 | Category  | Examples                                             |
 | --------- | ---------------------------------------------------- |
 | Model     | `model`, `model_reasoning`, `model_reasoning_effort` |
-| Behavior  | `approval_mode`, `sandbox`, `network_access`         |
+| Behavior  | `approval_policy`, `sandbox_mode`, `web_search`      |
 | Display   | `notify`, `tui.notifications_method`                 |
 | Shell     | `shell_environment_commands`                         |
 | Hooks     | `hooks.json`, `scripts/`                             |

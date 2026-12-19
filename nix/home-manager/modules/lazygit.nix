@@ -16,6 +16,7 @@
               {
                 msg=$(codex exec --ephemeral --sandbox read-only --model gpt-6.2-sol \
                   --config model_reasoning_effort=low \
+                  --config approval_policy=never \
                   'Write a one-line conventional commit message only.') && printf '%s\n' "$msg"
               } |
               (git commit -e -F /dev/fd/3 3<&0 </dev/tty)
