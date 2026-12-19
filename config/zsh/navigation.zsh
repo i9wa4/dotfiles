@@ -3,6 +3,26 @@
 
 if command -v zoxide &>/dev/null; then
   eval "$(zoxide init zsh)"
+
+  z() {
+    local previous_dir=$PWD return_code
+    __zoxide_z "$@"
+    return_code=$?
+    if (( return_code == 0 )); then
+      __tmux_session_after_navigation "$previous_dir"
+    fi
+    return $return_code
+  }
+
+  zi() {
+    local previous_dir=$PWD return_code
+    __zoxide_zi "$@"
+    return_code=$?
+    if (( return_code == 0 )); then
+      __tmux_session_after_navigation "$previous_dir"
+    fi
+    return $return_code
+  }
 fi
 
 # Print "<score> <path>" rows for the pickers. ghq repositories that zoxide has
@@ -68,7 +88,7 @@ __zoxide_zi_widget() {
   fi
 
   selected_path="$(printf '%s' "$selected_path" | sed 's/^[[:space:]]*[0-9][0-9.]*[[:space:]]*//')"
-  BUFFER="cd ${(q)selected_path}"
+  BUFFER="cd ${(q)selected_path} && __tmux_session_after_navigation ${(q)PWD}"
   zle reset-prompt
   zle accept-line
 }

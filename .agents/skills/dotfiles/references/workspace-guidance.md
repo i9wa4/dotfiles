@@ -50,11 +50,13 @@ boot time instead of trusting any snapshot here. Zsh snippets:
 
 ## 4. Session naming
 
-Interactive `chpwd` in `config/zsh/tmux-session.zsh` renames the current tmux
-session when the Git worktree root changes. Moving within one root or leaving
-Git does not rename it. Names use HOME-relative encoded components separated
-by `--`; collisions keep the current name. The hook is independent of zoxide,
-ghq and fzf. Daiki checks this behavior after a separate Home Manager switch.
+Successful `z`, `zi`, and Ctrl-G directory moves can rename the current tmux
+session when the destination Git worktree root changes. Ordinary `cd`, canceled
+or failed navigation, movement within one root, and movement outside Git do not
+rename it. Names use HOME-relative encoded components separated by `--`;
+collisions keep the current name. `z` and `zi` use stock zoxide queries, while
+Ctrl-G also offers unseen ghq repositories. Check the installed behavior after
+a separate Home Manager switch.
 
 ## 5. Worktree Lifecycle
 
