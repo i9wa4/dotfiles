@@ -382,11 +382,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797619141,
-        "narHash": "sha256-hSMSoWh9mtLFLAtue1Bizi04udbZdrntWLOt8WJwDZI=",
+        "lastModified": 1797638895,
+        "narHash": "sha256-8a90J7/L6Cu+gK8dWPNeMqo6LjvjdKN8kQDjqKPY6Pw=",
         "owner": "google",
         "repo": "skills",
-        "rev": "97e364b0c4c4d8dd6e5e6f22fc6091fc29e21dde",
+        "rev": "4f45609398939b38c39045e4c1d0a184b99838ac",
         "type": "github"
       },
       "original": {
@@ -434,11 +434,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797414674,
-        "narHash": "sha256-thQ5ByiHf5zinfMJowaRq2KdJ9BIi/bqYUQ6l2/ZwkY=",
+        "lastModified": 1797631142,
+        "narHash": "sha256-c9rrvbLgGgexQwot/5DPVymKy+qTZk0YuGo+g38OV9I=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "e101d9a9c6366e12006d2e540d8491b6396fe568",
+        "rev": "6249d08823f93dc35cb6fdfaeab58acce9de216a",
         "type": "github"
       },
       "original": {
@@ -456,11 +456,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1797597011,
-        "narHash": "sha256-4sg7DfKQmSZuhx3QFCCiKb2En+0GtFQ7ZxTDH7EtRN8=",
+        "lastModified": 1797639574,
+        "narHash": "sha256-MWnCEaabOzZxGw6F9aQaYo8qCu388Z7U/C6xw9rp1FE=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "42cab1c1feb37d6cb2d29e65a0d8fc0138753202",
+        "rev": "b7486517f6ef1b14625c1a2aca64c7a4b7af5898",
         "type": "github"
       },
       "original": {
@@ -692,16 +692,16 @@
         "waza-overlay": "waza-overlay"
       },
       "locked": {
-        "lastModified": 1797623542,
-        "narHash": "sha256-0b7s0+garbO7U24o5SkSsRxNFFtO0UsQlgpbJnimAZY=",
+        "lastModified": 1797635191,
+        "narHash": "sha256-cyxrP0keF2sWeRTqUTPaT21C2da7LBcIfND0cTin12o=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "803ec66892d620043ae7342c162ec6c90a98a440",
+        "rev": "aa4fef02f37d68bd1eb3a88decf229ff671c370c",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.18.0",
+        "ref": "v0.18.1",
         "repo": "tmux-panepals",
         "type": "github"
       }
