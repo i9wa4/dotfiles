@@ -237,9 +237,10 @@ Each entry lists the setting, recorded reason, revisit condition, and evidence.
   April 2026; If a new compaction hook is designed; [C:196][3d]
 - **duration_ms**; Prior observe.sh consumer was removed in April 2026; If a new
   timing consumer is designed; [C:198][3e]
-- **refreshInterval**; N/A: this repo removed Claude `statusLine` and
-  `claude-statusline.sh`, leaving no refresh consumer; If a status line is
-  reintroduced; [C:208][3j]
+- **Status line** shows remaining context, model, effort and version from
+  stdin. Event-driven updates need no `refreshInterval` [C:208][3j].
+- **Left arrow**: `leftArrowOpensAgents = false` in global config keeps an
+  empty prompt from opening agent view. Attached sessions can still detach.
 - **Permission path-rule warnings (v2.1.210)**; config change applied.
   `Write(path)`, `NotebookEdit(path)`, and `Glob(path)` permission rules now
   warn at startup;; —; [C:362][4e]
