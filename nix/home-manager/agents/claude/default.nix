@@ -53,6 +53,11 @@ let
 
   jsonFormat = pkgs.formats.json { };
 
+  claudeGlobalConfig = {
+    mcpServers = mcpServerConfigs;
+    leftArrowOpensAgents = false;
+  };
+
   claudeSettings = {
     attribution = {
       commit = "";
@@ -168,11 +173,11 @@ in
 
       # CLAUDE_CONFIG_DIR puts global UI preferences and MCP servers in ~/.claude/.claude.json.
       # Replaces .mcpServers with the Nix-managed set (SSOT); stale entries are removed.
-      claudeMcpServers = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      claudeGlobalConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         TARGET="$HOME/.claude/.claude.json"
-        SERVERS=${lib.escapeShellArg (builtins.toJSON mcpServerConfigs)}
+        CONFIG=${lib.escapeShellArg (builtins.toJSON claudeGlobalConfig)}
         [ -f "$TARGET" ] || { mkdir -p "$(dirname "$TARGET")"; printf '{}' > "$TARGET"; }
-        ${pkgs.jq}/bin/jq --argjson servers "$SERVERS" '.mcpServers = $servers | .leftArrowOpensAgents = false' "$TARGET" > "$TARGET.tmp" \
+        ${pkgs.jq}/bin/jq --argjson config "$CONFIG" '. + $config' "$TARGET" > "$TARGET.tmp" \
           && mv "$TARGET.tmp" "$TARGET"
       '';
 
