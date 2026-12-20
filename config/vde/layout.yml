@@ -55,15 +55,15 @@ presets:
               delay: 500
             - name: coordinator
               title: coordinator
-              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high
+              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6.2-sol --config model_reasoning_effort=high
               delay: 500
             - name: builder
               title: builder
-              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium
+              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6.2-sol --config model_reasoning_effort=medium
               delay: 500
             - name: builder-alt
               title: builder-alt
-              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium
+              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
               delay: 500
         - type: vertical
           ratio: [1, 1, 1]
@@ -74,11 +74,11 @@ presets:
               delay: 500
             - name: review-lead
               title: review-lead
-              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high
+              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6.2-sol --config model_reasoning_effort=high
               delay: 500
             - name: review-peer
               title: review-peer
-              command: codex --yolo --no-alt-screen --no-daemon --model gpt-5.6-sol --config model_reasoning_effort=high
+              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort medium
               delay: 500
 
   env-b:
@@ -98,30 +98,30 @@ presets:
               delay: 500
             - name: coordinator
               title: coordinator
-              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort high
+              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort medium
               delay: 500
             - name: builder
               title: builder
-              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium
+              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
               delay: 500
             - name: builder-alt
               title: builder-alt
-              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
+              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6.2-sol --config model_reasoning_effort=medium
               delay: 500
         - type: vertical
           ratio: [1, 1, 1]
           panes:
             - name: approver
               title: approver
-              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium
+              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high
               delay: 500
             - name: review-lead
               title: review-lead
-              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort high
+              command: claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model "opus[1m]" --effort medium
               delay: 500
             - name: review-peer
               title: review-peer
-              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high
+              command: codex --yolo --no-alt-screen --no-daemon --model gpt-6.2-sol --config model_reasoning_effort=high
               delay: 500
 
   preset-pcr:
