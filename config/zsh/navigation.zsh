@@ -88,7 +88,7 @@ __zoxide_zi_widget() {
   fi
 
   selected_path="$(printf '%s' "$selected_path" | sed 's/^[[:space:]]*[0-9][0-9.]*[[:space:]]*//')"
-  BUFFER="cd ${(q)selected_path} && __tmux_session_after_navigation ${(q)PWD}"
+  BUFFER="cd ${(q)selected_path} && __tmux_session_after_navigation ${(q)PWD} selected-directory"
   zle reset-prompt
   zle accept-line
 }

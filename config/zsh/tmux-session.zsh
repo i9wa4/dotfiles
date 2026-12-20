@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 # shellcheck disable=all
-# Session names follow successful z, zi, and Ctrl-G navigation into Git roots.
+# Session names follow Git roots for z and zi, and the selected directory for Ctrl-G.
 
 # Encode one HOME-relative path component for a tmux session name.
 # "." becomes "_". Letters, digits and single internal hyphens stay as they are.
@@ -88,8 +88,12 @@ __tmux_session_git_root() {
 
 # Called only after a navigation command has changed the current directory.
 __tmux_session_after_navigation() {
-  local previous_dir="$1" previous_root root
+  local previous_dir="$1" mode="${2-}" previous_root root
   [[ $PWD == "$previous_dir" ]] && return 0
+  if [[ $mode == selected-directory ]]; then
+    __tmux_rename_for_dir "$PWD"
+    return 0
+  fi
   root="$(__tmux_session_git_root)" || return 0
   previous_root="$(git -C "$previous_dir" rev-parse --show-toplevel 2>/dev/null)" || previous_root=""
   [[ $root == "$previous_root" ]] && return 0
