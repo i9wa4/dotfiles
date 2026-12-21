@@ -26,27 +26,19 @@ press `prefix + Ctrl-r` to restore the most recent save. The save restores
 sessions, windows, panes, titles, directories, and configured Claude/Codex
 programs with their startup flags. It starts fresh agent conversations; it
 does not resume old conversation IDs. Changes made after the last save are
-lost. The existing VDE layouts and PanePals presets remain the source for new
-workspaces and their role/model choices.
+lost. PanePals presets define new agent workspaces and their role and model
+choices.
 
-## 2. VDE presets
+## 2. Main control plane
 
-The human types a snippet keyword such as `vp` or `vw` and Space in interactive
-Zsh. `snippet-magic-space` expands it to the corresponding `vde-layout`
-command; Enter runs it. Resolve current presets from `config/zsh/snippet.zsh`
-and `config/vde/layout.yml`.
+In interactive Zsh, type `vm` and Space to expand it to `vde-layout main`, then
+press Enter. The layout is defined in `config/vde/layout.yml`. See
+[VDE Layout Internals](workspace-vde-layout-internals.md) for config resolution.
 
-## 3. Current Boot Snippets
+## 3. Agent teams
 
-| Snippet | Expansion          | Team                |
-| ------- | ------------------ | ------------------- |
-| `vp`    | `vde-layout env-a` | codex-featured team |
-| `vw`    | `vde-layout env-b` | claude team         |
-
-Per-pane models and reasoning efforts are defined in
-`config/vde/layout.yml` and change often; resolve them from the config at
-boot time instead of trusting any snapshot here. Zsh snippets:
-`config/zsh/snippet.zsh`. See also: `workspace-vde-layout-internals.md`
+Use `panepals launch-agents --list` to see presets available in the selected
+configuration. Use `panepals help launch-agents` for launch and dry-run options.
 
 ## 4. Session naming
 

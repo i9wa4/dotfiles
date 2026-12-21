@@ -28,7 +28,8 @@ globally installed or loaded in unrelated repositories.
   reason for a product-only difference.
 - `config/tmux/` owns visible pane titles and status. The pane title identifies
   a native PanePals role; filesystem hierarchy supports parent/child workspace
-  routing. `config/vde/layout.yml` owns personal engine and layout choices.
+  routing. `config/vde/layout.yml` defines the main control plane. The
+  selected PanePals configuration defines agent-team layouts and commands.
 
 ## 2. Operational boundaries
 
@@ -54,13 +55,14 @@ Update them when changing either runtime's setting.
 | Feedback survey off        | `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1`  | `feedback.enabled=false`                         | Aligned                            |
 | Terminal title writes off  | `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`   | `tui.terminal_title=[]`                          | Aligned                            |
 | Autocompact                | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=70`     | Codex defaults                                   | Runtime-specific                   |
-| Native terminal scrollback | `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` | VDE `--no-alt-screen`                            | Aligned through different settings |
+| Native terminal scrollback | `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` | PanePals presets: `--no-alt-screen`              | Aligned through different settings |
 | Git guidance               | `includeGitInstructions=false`           | PanePals `git-github-operations` Skill installed | Shared source of authority         |
 | Ask-to-continue tool       | `AskUserQuestion` denied                 | No equivalent configured tool                    | Claude-only control                |
 
 `nix/home-manager/agents/claude/default.nix`,
-`nix/home-manager/agents/codex/default.nix` and `config/vde/layout.yml`
-are the authoritative settings. Both runtimes use the shared Bash deny source
+`nix/home-manager/agents/codex/default.nix` and the selected PanePals
+configuration are the authoritative settings. Both runtimes use the shared
+Bash deny source
 and curated Skill sources. Claude's MCP servers and Codex Apps remain separate
 product surfaces.
 
