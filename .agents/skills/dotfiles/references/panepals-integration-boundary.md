@@ -37,8 +37,8 @@ The PanePals package and upstream Skills come from the same flake input. The
 second tmux status row directly composes two commands:
 
 ```sh
-panepals refresh-status >/dev/null
-panepals get-status-oneline
+panepals get-status --refresh >/dev/null
+panepals get-status --oneline
 ```
 
 One shell passes the actual socket/server PID to both commands and removes

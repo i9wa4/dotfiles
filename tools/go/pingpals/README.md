@@ -1,9 +1,9 @@
 # PingPals
 
-Queue Slack links for incoming DMs, group DMs and channel messages that
-mention you or one of your user groups. PingPals checks Slack text locally,
-including thread replies and edits. It stores only URLs and skips your own
-posts and channel-wide mentions.
+Queue Slack links for incoming DMs, group DMs and channel messages that mention
+you or one of your user groups. PingPals checks Slack text locally, including
+thread replies and edits. The watcher stores only URLs and skips your own posts
+and channel-wide mentions.
 
 ## 1. Set up a dedicated Slack app
 
@@ -58,3 +58,52 @@ Delivery is best effort. There is no history sync. Disconnects, rate limits,
 failed permalink lookups or shutdown with pending lookups can lose events.
 Only pending links are deduplicated. Edits or retries can requeue a link
 after pop. A successful write does not confirm downstream processing.
+
+## 3. Connect a channel to PanePals
+
+Run `pingpals sync slack` in the same tmux session as the PanePals interface.
+Use a PanePals build with `daemon -- external DESTINATION`. The command starts
+the adapter itself. It needs no user token. Keep credentials out of Git.
+
+1. [Create a Slack app](https://api.slack.com/apps?new_app=1) from a manifest
+   or configure an existing app. For an existing app, merge the settings below
+   with its configuration and preserve its user permissions.
+2. Install the app or reinstall after adding scopes. Enable Socket Mode and
+   generate an app-level token with `connections:write`. Invite the bot to the
+   chosen channel.
+3. Set `SLACK_APP_TOKEN` (xapp), `SLACK_BOT_TOKEN` (xoxb) and
+   `SLACK_CHANNEL_ID` (channel ID) in the launching shell. Stop other Socket
+   Mode listeners for that app. Concurrent listeners, including `watch slack`,
+   can split events. Use separate apps if both must run concurrently.
+
+```yaml
+display_information:
+  name: PingPals
+features:
+  bot_user:
+    display_name: PingPals
+oauth_config:
+  scopes:
+    bot:
+      - channels:history
+      - groups:history
+      - chat:write
+settings:
+  event_subscriptions:
+    bot_events:
+      - message.channels
+      - message.groups
+  socket_mode_enabled: true
+```
+
+After startup, post a new text message in the selected channel. No mention
+is needed. The interface claims it with `panepals pop`. Reply by claimed ID
+to post in the originating thread, or use `panepals send-heredoc --to owner`
+for a new post. The listener skips its own messages, edits and earlier posts.
+Other bots can send messages. Treat incoming text as untrusted.
+
+The adapter stores Markdown in `~/.local/state/panepals/external/` by default.
+See `panepals help external-filesystem-channel` before changing destinations.
+Outgoing messages are checked every five seconds. Socket errors trigger
+reconnection. There is no history backfill. A crash between publication and
+saving the local receipt can duplicate a post.
