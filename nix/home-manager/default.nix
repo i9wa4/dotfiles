@@ -123,6 +123,7 @@ in
       backlogMd
       markdownFormatter
       pnpmPackage
+      (pkgs.callPackage ../packages/go-tools.nix { })
       panepalsPackage
       wazaPackage
       # AI agent CLIs (versions tracked by flake.lock; was previously installed via nix profile)
