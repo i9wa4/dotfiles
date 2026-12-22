@@ -39,11 +39,11 @@
     "aws-agent-toolkit": {
       "flake": false,
       "locked": {
-        "lastModified": 1797950112,
-        "narHash": "sha256-6duEgnzBRsr8iJyxX8s+Mjb7JXVGmfeKvfCqNCuyDbo=",
+        "lastModified": 1797950301,
+        "narHash": "sha256-XYJ3Kimr5Gevn+knMPUSIVoCKzwcMv4WhHIWzldFGos=",
         "owner": "aws",
         "repo": "agent-toolkit-for-aws",
-        "rev": "0a72a5ac9e59dab3d4ccfc5d543e6d62229be692",
+        "rev": "09fdcd414ceed06ac1af20e4b858af80bb4a2563",
         "type": "github"
       },
       "original": {
