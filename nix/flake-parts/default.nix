@@ -23,9 +23,16 @@ in
   ];
 
   perSystem =
-    { pkgs, system, ... }:
     {
+      config,
+      pkgs,
+      system,
+      ...
+    }:
+    {
+      checks.go-tools = config.packages.go-tools;
       packages = {
+        go-tools = pkgs.callPackage ../packages/go-tools.nix { };
         inherit (pkgs) gh-actions-lock;
         waza = inputs.waza-overlay.packages.${system}.waza;
         reco = pkgs.callPackage ../packages/reco.nix {

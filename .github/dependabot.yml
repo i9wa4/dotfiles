@@ -31,3 +31,16 @@ updates:
       - dependency-name: "panepals"
     commit-message:
       prefix: "chore(deps)"
+
+  - package-ecosystem: "gomod"
+    directory: "/tools/go"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    groups:
+      go-tools:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore(deps)"

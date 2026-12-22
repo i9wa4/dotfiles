@@ -28,6 +28,7 @@ let
       # before Bundle runs by the activation preflight below.
       postinstall = "HOMEBREW_NO_AUTO_UPDATE=1 /opt/homebrew/bin/brew pin --cask macskk";
     }
+    "visual-studio-code"
     "zoom"
   ];
   darwinHosts = {
