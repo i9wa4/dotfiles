@@ -2,12 +2,15 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -21,8 +24,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 3 || os.Args[2] != "slack" || (os.Args[1] != "watch" && os.Args[1] != "pop") {
-		fmt.Fprintln(os.Stderr, "usage: pingpals (watch|pop) slack")
+	if len(os.Args) != 2 || !slices.Contains([]string{"listen", "pop", "sync", "enqueue"}, os.Args[1]) {
+		fmt.Fprintln(os.Stderr, "usage: pingpals-slack (listen|pop|sync|enqueue)")
 		os.Exit(2)
 	}
 	root := os.Getenv("XDG_STATE_HOME")
@@ -43,7 +46,19 @@ func main() {
 		}
 		return
 	}
-	if err := watch(dir); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	bridge, err := newBridge(ctx)
+	if err == nil {
+		if os.Args[1] == "listen" {
+			err = listen(ctx, dir, bridge)
+		} else if os.Args[1] == "enqueue" {
+			err = bridge.enqueueLocal(dir, os.Stdin)
+		} else {
+			err = bridge.sync(ctx, dir)
+		}
+	}
+	if err != nil && ctx.Err() == nil {
 		log.Fatal(err)
 	}
 }
@@ -88,12 +103,19 @@ func save(dir, name, link string) error {
 	if !filename.MatchString(name) || !strings.HasPrefix(link, "https://") || strings.ContainsAny(link, "\r\n") {
 		return errors.New("invalid Slack permalink or message ID")
 	}
+	return enqueue(dir, name, []byte(link+"\n"))
+}
+
+func enqueue(dir, name string, body []byte) error {
 	f, err := os.CreateTemp(dir, ".pending-")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(f.Name())
-	_, err = f.WriteString(link + "\n")
+	_, err = f.Write(body)
+	if err == nil {
+		err = f.Sync()
+	}
 	if closeErr := f.Close(); err != nil {
 		return err
 	} else if closeErr != nil {
@@ -129,7 +151,7 @@ func matches(m *slackevents.MessageEvent, user string, targets []string) bool {
 	return false
 }
 
-func watch(dir string) error {
+func listen(ctx context.Context, dir string, s slackBridge) error {
 	app, user := os.Getenv("SLACK_APP_TOKEN"), os.Getenv("SLACK_USER_TOKEN")
 	if app == "" || user == "" {
 		return errors.New("set SLACK_APP_TOKEN and SLACK_USER_TOKEN")
@@ -137,7 +159,7 @@ func watch(dir string) error {
 	quiet := log.New(io.Discard, "", 0)
 	api := slack.New(user, slack.OptionAppLevelToken(app), slack.OptionLog(quiet), slack.OptionHTTPClient(&http.Client{Timeout: 15 * time.Second}))
 	auth, err := api.AuthTest()
-	if err != nil || auth.BotID != "" {
+	if err != nil || auth.BotID != "" || auth.TeamID != s.team {
 		return errors.New("auth.test failed: check Slack user token")
 	}
 	groups, err := api.GetUserGroups(slack.GetUserGroupsOptionIncludeUsers(true))
@@ -149,6 +171,18 @@ func watch(dir string) error {
 		if slices.Contains(g.Users, auth.UserID) {
 			targets = append(targets, "<!subteam^"+g.ID)
 		}
+	}
+	queue, err := s.pending(dir)
+	if err != nil {
+		return err
+	}
+	lock, err := os.OpenFile(filepath.Join(dir, ".listen.lock"), os.O_RDWR|os.O_CREATE|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return errors.New("a Slack listener is already active")
 	}
 	socket := socketmode.New(api, socketmode.OptionLog(quiet))
 	// Keep slow permalink requests off the Socket Mode acknowledgement path.
@@ -171,6 +205,19 @@ func watch(dir string) error {
 				log.Print(event.Type)
 				continue
 			}
+			if event.Request == nil {
+				continue
+			}
+			var env slackEnvelope
+			env.Type = "events_api"
+			if err := json.Unmarshal(event.Request.Payload, &env.Payload); err != nil {
+				log.Print("invalid Slack payload")
+				continue
+			}
+			if err := s.receive(queue, env); err != nil {
+				log.Printf("cannot queue incoming message: %v", err)
+				continue
+			}
 			if err := socket.Ack(*event.Request); err != nil {
 				log.Print("Slack acknowledgement failed")
 			}
@@ -188,7 +235,8 @@ func watch(dir string) error {
 			}
 		}
 	}()
-	if err := socket.Run(); err != nil {
+	log.Printf("listening for personal notifications and channel %s", s.channel)
+	if err := socket.RunContext(ctx); err != nil {
 		return errors.New("Slack socket stopped; check app token and connection")
 	}
 	return nil
