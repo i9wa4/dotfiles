@@ -1,4 +1,4 @@
-// Command daemon supervises foreground commands without invoking a shell.
+// Command godaemon supervises foreground commands without invoking a shell.
 package main
 
 import (
@@ -24,7 +24,7 @@ type options struct {
 
 func parse(args []string) (options, error) {
 	var o options
-	fs := flag.NewFlagSet("daemon", flag.ContinueOnError)
+	fs := flag.NewFlagSet("godaemon", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.DurationVar(&o.every, "every", 5*time.Second, "interval between runs")
 	i := slices.Index(args, "--")
@@ -47,7 +47,7 @@ func parse(args []string) (options, error) {
 	}
 	o.task = args[i+1:]
 	if len(o.task) == 0 || o.task[0] == "" {
-		return o, errors.New("usage: daemon [--every 5s] [--watch COMMAND...] -- COMMAND...")
+		return o, errors.New("usage: godaemon [--every 5s] [--watch COMMAND...] -- COMMAND...")
 	}
 	return o, nil
 }

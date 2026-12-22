@@ -65,7 +65,7 @@ Use a PanePals build with `panepals external DESTINATION`. Run this in another
 pane of the interface's tmux session after setting the variables below.
 
 ```sh
-daemon --every 5s --watch pingpals listen slack -- pingpals sync slack
+godaemon --every 5s --watch pingpals listen slack -- pingpals sync slack
 ```
 
 `pingpals listen slack` keeps Socket Mode open. It invokes PanePals once per

@@ -1,4 +1,4 @@
-# daemon
+# godaemon
 
 Run a command immediately and again after each exit. The default delay is five
 seconds. Each command runs in the foreground with empty stdin and inherited
@@ -6,8 +6,8 @@ stdout and stderr. Arguments are passed directly without a shell. A nonzero
 exit is logged and retried. Only use this for commands safe to repeat.
 
 ```sh
-daemon --every 30m -- panepals heartbeat --from owner --to coordinator
-daemon --every 5s --watch pingpals listen slack -- pingpals sync slack
+godaemon --every 30m -- panepals heartbeat --from owner --to coordinator
+godaemon --every 5s --watch pingpals listen slack -- pingpals sync slack
 ```
 
 An optional watcher runs concurrently and restarts after the same delay when
