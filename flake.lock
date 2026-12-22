@@ -382,11 +382,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797951723,
-        "narHash": "sha256-mutmJk5kFwHMI5GwTJIqB/snBuU0qQ/0SL58qgtH4iw=",
+        "lastModified": 1797954616,
+        "narHash": "sha256-8o2q1iMALtKvTp4l5ftM/CIbABV4AFOJIdt09jPJwk4=",
         "owner": "google",
         "repo": "skills",
-        "rev": "b548898c0ca00157904756f067899e8becd83001",
+        "rev": "800a8dc94c0853ddf23b9efd788eb95390b3f8e6",
         "type": "github"
       },
       "original": {
