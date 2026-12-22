@@ -27,37 +27,24 @@ __snippet_add "(ghq) update" "gup" "ghq list | ghq get --update --parallel && gh
 __snippet_add "(macOS) caffeinate" "caffeinate" "sudo pmset disablesleep" ""
 __snippet_add "(vde-layout) main" "vm" "vde-layout main" ""
 
-__snippet_find_index() {
-  local keyword="$1"
-  local lbuffer="$2"
-  local context i
-
-  for i in {1..$#__snippet_keywords}; do
-    [[ "${__snippet_keywords[$i]}" == "$keyword" ]] || continue
-
-    context="${__snippet_contexts[$i]}"
-    if [[ -z "$context" || "$lbuffer" =~ $context ]]; then
-      REPLY="$i"
-      return 0
-    fi
-  done
-
-  return 1
-}
-
 __snippet_expand() {
   local suffix="${1:-}"
-  local keyword prefix index
+  local keyword prefix context index
 
   keyword="${LBUFFER##*[[:space:]]}"
   [[ -n "$keyword" ]] || return 1
 
   prefix="${LBUFFER[1,$(( ${#LBUFFER} - ${#keyword} ))]}"
-  __snippet_find_index "$keyword" "$LBUFFER" || return 1
-  index="$REPLY"
+  for index in {1..$#__snippet_keywords}; do
+    [[ "${__snippet_keywords[$index]}" == "$keyword" ]] || continue
+    context="${__snippet_contexts[$index]}"
+    [[ -z "$context" || "$LBUFFER" =~ $context ]] || continue
 
-  LBUFFER="${prefix}${__snippet_bodies[$index]}${suffix}"
-  return 0
+    LBUFFER="${prefix}${__snippet_bodies[$index]}${suffix}"
+    return 0
+  done
+
+  return 1
 }
 
 __snippet_magic_space() {
