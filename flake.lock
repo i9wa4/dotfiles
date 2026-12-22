@@ -23,11 +23,11 @@
     "avoid-ai-writing": {
       "flake": false,
       "locked": {
-        "lastModified": 1797914503,
-        "narHash": "sha256-/d9ZR6CTTksu296hOljb1a1hoeXENIcU3ERMWvy/QfQ=",
+        "lastModified": 1797930395,
+        "narHash": "sha256-Fccwi8qAmR2Ne3bmVOqQMuU6woy67dtY3JJuzZeHyyg=",
         "owner": "conorbronsdon",
         "repo": "avoid-ai-writing",
-        "rev": "277b1c96302355079c7be2ec49aa14424c73ada3",
+        "rev": "4f9ba31e1ff159e39ad4f48b2fb2d6602c1af650",
         "type": "github"
       },
       "original": {
@@ -178,11 +178,11 @@
     "databricks-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797924795,
-        "narHash": "sha256-iOGQ3e97xsKBhYFnG6G6T0rFBauk0Pmd5hn/oMtKqG4=",
+        "lastModified": 1797927756,
+        "narHash": "sha256-CyPn9O0GDKdvzZ2acJ3eIGHYq8hQ4fOaqRB5VsG3qes=",
         "owner": "databricks",
         "repo": "databricks-agent-skills",
-        "rev": "5a57ad009566df20bee78a1c73dbe2bed689a144",
+        "rev": "86117a0860b33187de82c7d7029bc525499ada88",
         "type": "github"
       },
       "original": {
@@ -382,11 +382,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797890124,
-        "narHash": "sha256-1bEotENd0B4CYzhV29ljFY7SXtVg3gqyBZkcRXCnj2Y=",
+        "lastModified": 1797944616,
+        "narHash": "sha256-C0WEf8/D7102HA80uHemOo1g0FEV0a41Svh6dOX4o8c=",
         "owner": "google",
         "repo": "skills",
-        "rev": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "rev": "51508b37f2ee6562136e8a31a8fc980e194d832a",
         "type": "github"
       },
       "original": {
