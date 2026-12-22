@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/ci.yaml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877'
+        - 'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934'
         - 'nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569'
     '.github/workflows/release.yaml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -22,6 +23,11 @@ dependencies:
         commit: 'sha1-382a9ed9481c7c1f94f68b72ef105b3417c73877'
         owner_id: 36824654
         repo_id: 212301524
+    'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934':
+        ref: 'v4.39.5'
+        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
+        owner_id: 9919
+        repo_id: 259445878
     'nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569':
         ref: 'v7.0.2'
         commit: 'sha1-7df957e333c1e5da7721f60227dbba6d06080569'

@@ -155,7 +155,7 @@
             ci = pkgs.mkShell {
               packages = [
                 pkgs.gh
-                (pkgs.callPackage ./nix/packages/go.nix { })
+                pkgs.go
                 pkgs.golangci-lint
                 pkgs.govulncheck
                 pkgs.gitleaks
