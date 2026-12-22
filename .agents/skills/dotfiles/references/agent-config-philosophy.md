@@ -155,7 +155,7 @@ What this looks like in the current repo:
   installed `git-github-operations` Skill is the single Git authority on both.
 - The same intent can take different mechanisms: native terminal scrollback is
   an env var on Claude (`CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`) and a launch
-  flag on Codex (`--no-alt-screen` in `config/vde/layout.yml`).
+  flag on Codex (`--no-alt-screen` in the standard PanePals launch presets).
 - Hooks are configured for both engines with the same load-bearing job:
   shared Bash deny enforcement through `pretooluse-deny-bash.sh`. Context
   injection, skills, and handoff state are carried by PanePals, skill

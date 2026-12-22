@@ -40,18 +40,18 @@ fire after the target pane has finished zsh initialization and is sitting at an
 interactive prompt. `tmux send-keys` injects keystrokes into a pane's input
 buffer, so snippet expansion is not a reliable automation boundary.
 
-**Symptom:** Sending `vp` then Space via `tmux send-keys` does not expand to
-`vde-layout env-a`; the literal characters
-`vp` are sent.
+**Symptom:** Sending `vm` then Space via `tmux send-keys` before ZLE is ready
+can leave the literal `vm` in the input buffer.
 
-**Mitigation:** Use direct vde-layout invocation for all agent-driven
-automation:
+**Mitigation:** For the main control plane, send the full command to a ready
+shell:
 
 ```bash
-tmux send-keys -t "$PANE_ID" 'vde-layout env-a' Enter
+tmux send-keys -t "$PANE_ID" 'vde-layout main' Enter
 ```
 
-This produces identical end state to the interactive snippet path.
+For agent teams, use `panepals launch-agents` with a preset from the selected
+configuration.
 
 ## 3. Delayed Session Rename
 
