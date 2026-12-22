@@ -18,6 +18,7 @@ let
     "mise"
     "podman"
     "podman-compose"
+    "visual-studio-code"
   ];
   commonHomebrewCasks = [
     "drawio"
