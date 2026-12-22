@@ -1,14 +1,13 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestSlackRouting(t *testing.T) {
@@ -118,25 +117,24 @@ func TestSlackFreshMarkdown(t *testing.T) {
 	}
 }
 
-func TestSlackListenerRecovers(t *testing.T) {
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	runs, checks := 0, 0
-	err := runSlackListener(ctx, time.Millisecond, func() error {
-		runs++
-		if runs == 1 {
-			return errors.New("busy")
-		}
-		cancel()
-		return nil
-	}, func() error {
-		checks++
-		if checks == 1 {
-			return errors.New("unknown")
-		}
-		return nil
-	})
-	if err != nil || runs != 2 || checks != 2 {
-		t.Fatal(err, runs, checks)
+func TestOneShotAdapter(t *testing.T) {
+	dir := t.TempDir()
+	script := `#!/bin/sh
+set -eu
+test "$*" = "external T1-C1234"
+test -z "${SLACK_BOT_TOKEN:-}"
+input=$(cat)
+test "$input" = '{"body":"hello","name":"event.md"}'
+printf '{"Root":"/test","Reports":[]}'
+`
+	if err := os.WriteFile(filepath.Join(dir, "panepals"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	t.Setenv("SLACK_BOT_TOKEN", "sentinel")
+	s := slackBridge{team: "T1", channel: "C1234"}
+	b, err := s.exchange(t.Context(), "event.md", []byte("hello"))
+	if err != nil || b.Root != "/test" {
+		t.Fatal(b, err)
 	}
 }

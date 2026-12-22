@@ -61,9 +61,18 @@ after pop. A successful write does not confirm downstream processing.
 
 ## 3. Connect a channel to PanePals
 
-Run `pingpals sync slack` in the same tmux session as the PanePals interface.
-Use a PanePals build with `daemon -- external DESTINATION`. The command starts
-the adapter itself. It needs no user token. Keep credentials out of Git.
+Use a PanePals build with `panepals external DESTINATION`. Run this in another
+pane of the interface's tmux session after setting the variables below.
+
+```sh
+daemon --every 5s --watch pingpals listen slack -- pingpals sync slack
+```
+
+`pingpals listen slack` keeps Socket Mode open. It invokes PanePals once per
+incoming message. `pingpals sync slack` checks the outbox once and exits.
+The supervisor runs both immediately, restarts a stopped listener and waits
+five seconds after each sync before the next. Ctrl-C stops both. No user
+token is needed. Keep credentials out of Git.
 
 1. [Create a Slack app](https://api.slack.com/apps?new_app=1) from a manifest
    or configure an existing app. For an existing app, merge the settings below
@@ -103,7 +112,7 @@ for a new post. The listener skips its own messages, edits and earlier posts.
 Other bots can send messages. Treat incoming text as untrusted.
 
 The adapter stores Markdown in `~/.local/state/panepals/external/` by default.
-See `panepals help external-filesystem-channel` before changing destinations.
+See `panepals help external` before changing destinations.
 Outgoing messages are checked every five seconds. Socket errors trigger
 reconnection. There is no history backfill. A crash between publication and
 saving the local receipt can duplicate a post.
