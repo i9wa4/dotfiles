@@ -14,7 +14,9 @@ One Slack app and one Socket Mode connection serve two purposes.
 1. [Create PingPals with the manifest](https://api.slack.com/apps?new_app=1&manifest_json=%7B%22display_information%22%3A%7B%22name%22%3A%22PingPals%22%7D%2C%22features%22%3A%7B%22bot_user%22%3A%7B%22display_name%22%3A%22PingPals%22%7D%7D%2C%22oauth_config%22%3A%7B%22scopes%22%3A%7B%22bot%22%3A%5B%22channels%3Ahistory%22%2C%22groups%3Ahistory%22%2C%22chat%3Awrite%22%5D%2C%22user%22%3A%5B%22channels%3Ahistory%22%2C%22groups%3Ahistory%22%2C%22im%3Ahistory%22%2C%22mpim%3Ahistory%22%2C%22usergroups%3Aread%22%5D%7D%7D%2C%22settings%22%3A%7B%22event_subscriptions%22%3A%7B%22bot_events%22%3A%5B%22message.channels%22%2C%22message.groups%22%5D%2C%22user_events%22%3A%5B%22message.channels%22%2C%22message.groups%22%2C%22message.im%22%2C%22message.mpim%22%5D%7D%2C%22socket_mode_enabled%22%3Atrue%7D%7D)
    in your workspace. Review the settings before creating it. To reuse an app,
    merge the settings below into its existing manifest and preserve unrelated
-   settings.
+   settings. If **OAuth & Permissions → User Token Scopes** is empty, add
+   the five scopes under `oauth_config.scopes.user` in the manifest below.
+   Also check `settings.event_subscriptions.user_events` for personal alerts.
 2. Install or reinstall after adding scopes. Authorize one user and invite
    the bot to the channel.
 3. Open [Your Apps](https://api.slack.com/apps), select your app and follow
