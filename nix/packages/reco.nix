@@ -1,4 +1,4 @@
-# reco CLI from the v0.4.3 upstream release binaries.
+# reco CLI from the v0.4.4 upstream release binaries.
 {
   lib,
   stdenvNoCC,
@@ -6,19 +6,19 @@
   system,
 }:
 let
-  version = "0.4.3";
+  version = "0.4.4";
   sources = {
     aarch64-darwin = {
-      asset = "reco_0.4.3_darwin_arm64";
-      hash = "sha256-zQm1aGFx4nMBS18auf0vGtQBHX05O5+hNM9VShE5+ts=";
+      asset = "reco_0.4.4_darwin_arm64";
+      hash = "sha256-/7ZLdvxMMbfJBa+1hJqjMg2T70kPqRuaredVNAMpfDo=";
     };
     x86_64-linux = {
-      asset = "reco_0.4.3_linux_amd64";
-      hash = "sha256-x2pw+tRYQ7X7Uy4g6luiEixIjf0lJb2WDJd9r0Vm1gY=";
+      asset = "reco_0.4.4_linux_amd64";
+      hash = "sha256-Jc0lZSQPY0m1EzbU5Xmi5jon84VPk2MmZRoQrkNaNU4=";
     };
     aarch64-linux = {
-      asset = "reco_0.4.3_linux_arm64";
-      hash = "sha256-gajXFiimz+oo0KvNSYaqL+GEmUqugsIpzgqSJweKj1w=";
+      asset = "reco_0.4.4_linux_arm64";
+      hash = "sha256-lpFmo8QePJYBjZVYi2pvQwK35fh5rRwOq8003ds8bkI=";
     };
   };
   source = sources.${system} or (throw "reco: unsupported system ${system}");
