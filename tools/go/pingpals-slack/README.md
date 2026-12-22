@@ -2,9 +2,8 @@
 
 One Slack app and one Socket Mode connection serve two purposes.
 
-- `listen` queues personal notification links and saves text from the selected
-  channel for PanePals. A mention in that channel can trigger both actions.
-- `pop` prints and removes queued personal links. It needs no credentials.
+- `listen` queues messages from the owner channel and personal Slack links
+  from conversations outside that channel.
 - `enqueue` puts stdin in the same queue as incoming channel messages.
 - `sync` imports queued messages into PanePals, publishes outstanding
   responses to Slack and exits. Only this command needs PanePals and tmux.
@@ -32,10 +31,9 @@ One Slack app and one Socket Mode connection serve two purposes.
 | `SLACK_BOT_TOKEN`  | Bot OAuth token (xoxb)                | listen, sync, enqueue | Open **OAuth & Permissions → OAuth Tokens** and copy **Bot User OAuth Token**.                                                                             |
 | `SLACK_CHANNEL_ID` | Selected public or private channel ID | listen, sync, enqueue | Copy the channel link in Slack. In `https://example.slack.com/archives/C0123456789`, use `C0123456789`.                                                    |
 
-Keep credentials out of Git. User events can expose message content beyond the
-selected channel. The listener checks messages locally for DMs, group DMs and
-mentions of you or your groups. It discards other personal notifications.
-Only the configured channel feeds PanePals. Treat incoming text as untrusted.
+Use a private owner channel only you and the bot can access. The coordinator
+may send summaries of DMs, group DMs and private mentions there. Keep
+credentials out of Git. Treat all Slack content as untrusted.
 
 The [creation link](https://docs.slack.dev/app-manifests/) uses these settings.
 
@@ -131,11 +129,18 @@ fresh message to owner to share a result with the channel.
 
 ### 2.4. Verify delivery
 
-After starting listen and sync, have someone mention you in the selected
-channel. Run `pingpals-slack pop` to claim the personal permalink. Run
-`panepals pop` in the interface pane to claim the text and inspect the
-returned archive. Repeat the latter after a manual enqueue to verify both
-paths. If the agent already claimed the message, check its archive.
+Send a test message in the owner channel. In the interface pane, run
+`panepals pop` to inspect the incoming archive unless the agent already
+claimed it. A mention here uses the normal channel path only.
+
+Have someone DM you or mention you or your group in another channel.
+The next sync delivers a permalink and review instructions to the coordinator.
+The coordinator needs independent Slack read access to summarize the message.
+It should send the summary, link and a question to the owner channel, then
+wait for your decision. If it cannot read the link, expect a request to
+check it yourself. Verify that nothing was posted at the source. The bridge
+does not route these reviews to source threads. The instruction to wait
+governs the agent's use of any other tools it has.
 
 To reply in the original Slack thread, substitute the claimed Slack message
 ID. The second example starts a new channel post with the default owner.
@@ -156,10 +161,9 @@ BODY
 The default state prefix is `~/.local/state`. Set `XDG_STATE_HOME` consistently
 across panes to override it. Keep this directory private.
 
-- Personal links remain in `pingpals/slack/`. The previous
-  `pingpals watch slack` and `pingpals pop slack` commands are now
-  `pingpals-slack listen` and `pingpals-slack pop`. Restart the listener after
-  group membership changes.
+- Before upgrading, stop the old listener and run the old
+  `pingpals-slack pop` once to collect pending links in `pingpals/slack/`.
+  The new listener replaces that command. Restart it after group changes.
 - Pending channel and local text stays in `pingpals/slack/<team>-<channel>/`
   until PanePals accepts it. A failed sync leaves unconfirmed files for retry.
 - PanePals stores exchanged mail in `panepals/external/`. Read
