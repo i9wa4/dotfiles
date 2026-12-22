@@ -11,26 +11,15 @@ Short reference for vde-layout config resolution and preset structure.
 - `$XDG_CONFIG_HOME/vde` is Home Manager-managed; the layout file resolves to
   `dotfiles/config/vde/layout.yml`
 
-## 2. Preset Definitions (layout.yml)
+## 2. Main control plane
 
-| Preset | windowMode     | Panes                                                                            |
-| ------ | -------------- | -------------------------------------------------------------------------------- |
-| main   | current-window | informational PanePals pane and vde-monitor; no PanePals service                 |
-| dev    | current-window | editor pane and independent agent                                                |
-| env-a  | new-window     | messenger, coordinator, builder, builder-alt, approver, review-lead, review-peer |
-| env-b  | new-window     | the same roles, with the configured Claude/Codex mapping                         |
-
-Team presets start Codex/Claude directly without injecting an initial message.
-vde-layout sets native pane role titles; preserve the client's explicit model,
-effort and runtime flags. Full POP archives supply common and recipient-role
-instructions. Each team preset
-includes messenger; do not prepend a separate legacy messenger preset. Resolve
-exact layout/model settings from current source.
+`vde-layout main` arranges the current tmux window for `caffeinate`, the
+Backlog browser, and `vde-monitor`. In interactive Zsh, `vm` expands to this
+command.
 
 ## 3. Key Behavioral Notes
 
 - Env var references in command strings are NOT interpolated by vde-layout —
   they are passed as-is to `tmux send-keys` and expanded by the destination
   pane's shell
-- `delay` field (ms) is honored before sending agent command per pane
-- Pane title set via `tmux select-pane -T <title>` after split-window
+- `delay` sets how long to wait before sending a pane command, in milliseconds.
