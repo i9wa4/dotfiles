@@ -1,5 +1,5 @@
-{ buildGoModule, go_1_26 }:
-(buildGoModule.override { go = go_1_26; }) {
+{ buildGoModule }:
+buildGoModule {
   pname = "dotfiles-go-tools";
   version = "0-unstable";
   # The default source name "go" would unpack into the builder's GOPATH.
