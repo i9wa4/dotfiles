@@ -57,6 +57,18 @@ jobs:
       - name: Run nix flake check
         run: nix flake check --print-build-logs
 
+      - name: Check Go modules and lint tools
+        run: |
+          nix develop .#ci --command bash -euc '
+            cd tools/go
+            go mod tidy -diff
+            go mod verify
+            golangci-lint run ./...
+          '
+
+      - name: Run govulncheck
+        run: nix develop .#ci --command bash -euc 'cd tools/go && govulncheck ./...'
+
       - name: Validate Agent Skills spec conformance
         env:
           GH_TOKEN: ${{ github.token }}
