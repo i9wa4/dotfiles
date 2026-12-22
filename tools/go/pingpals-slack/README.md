@@ -1,0 +1,169 @@
+# PingPals Slack
+
+One Slack app and one Socket Mode connection serve two purposes.
+
+- `listen` queues personal notification links and saves text from the selected
+  channel for PanePals. A mention in that channel can trigger both actions.
+- `pop` prints and removes queued personal links. It needs no credentials.
+- `enqueue` puts stdin in the same queue as incoming channel messages.
+- `sync` imports queued messages into PanePals, publishes outstanding
+  responses to Slack and exits. Only this command needs PanePals and tmux.
+
+## 1. Configure one Slack app
+
+1. [Create PingPals with the manifest](https://api.slack.com/apps?new_app=1&manifest_json=%7B%22display_information%22%3A%7B%22name%22%3A%22PingPals%22%7D%2C%22features%22%3A%7B%22bot_user%22%3A%7B%22display_name%22%3A%22PingPals%22%7D%7D%2C%22oauth_config%22%3A%7B%22scopes%22%3A%7B%22bot%22%3A%5B%22channels%3Ahistory%22%2C%22groups%3Ahistory%22%2C%22chat%3Awrite%22%5D%2C%22user%22%3A%5B%22channels%3Ahistory%22%2C%22groups%3Ahistory%22%2C%22im%3Ahistory%22%2C%22mpim%3Ahistory%22%2C%22usergroups%3Aread%22%5D%7D%7D%2C%22settings%22%3A%7B%22event_subscriptions%22%3A%7B%22bot_events%22%3A%5B%22message.channels%22%2C%22message.groups%22%5D%2C%22user_events%22%3A%5B%22message.channels%22%2C%22message.groups%22%2C%22message.im%22%2C%22message.mpim%22%5D%7D%2C%22socket_mode_enabled%22%3Atrue%7D%7D)
+   in your workspace. Review the settings before creating it. To reuse an app,
+   merge the settings below into its existing manifest and preserve unrelated
+   settings.
+2. Install or reinstall after adding scopes. Authorize one user. Copy both
+   OAuth tokens from **OAuth & Permissions**. Invite the bot to the channel.
+3. Under **Basic Information**, generate an app-level token with
+   `connections:write`. Socket Mode is enabled by the manifest.
+4. Stop any previous listeners for this app. Slack may send each event to
+   [any open connection](https://docs.slack.dev/apis/events-api/using-socket-mode/).
+   Do not run the old notification watcher alongside this listener.
+
+| Variable           | Value                                 | Commands              |
+| ------------------ | ------------------------------------- | --------------------- |
+| `SLACK_APP_TOKEN`  | App token (xapp)                      | listen                |
+| `SLACK_USER_TOKEN` | User OAuth token (xoxp)               | listen                |
+| `SLACK_BOT_TOKEN`  | Bot OAuth token (xoxb)                | listen, sync, enqueue |
+| `SLACK_CHANNEL_ID` | Selected public or private channel ID | listen, sync, enqueue |
+
+Keep credentials out of Git. User events can expose message content beyond the
+selected channel. The listener checks messages locally for DMs, group DMs and
+mentions of you or your groups. It discards other personal notifications.
+Only the configured channel feeds PanePals. Treat incoming text as untrusted.
+
+The [creation link](https://docs.slack.dev/app-manifests/) uses these settings.
+
+```yaml
+display_information:
+  name: PingPals
+features:
+  bot_user:
+    display_name: PingPals
+oauth_config:
+  scopes:
+    bot:
+    - channels:history
+    - groups:history
+    - chat:write
+    user:
+    - channels:history
+    - groups:history
+    - im:history
+    - mpim:history
+    - usergroups:read
+settings:
+  event_subscriptions:
+    bot_events:
+    - message.channels
+    - message.groups
+    user_events:
+    - message.channels
+    - message.groups
+    - message.im
+    - message.mpim
+  socket_mode_enabled: true
+```
+
+## 2. Run in separate panes
+
+Home Manager installs the binaries. To try them before activation, run these
+commands from the dotfiles root. Use the same PATH in each pane. Check that
+the installed PanePals supports both the external adapter and the reminder.
+
+```sh
+nix build '.#go-tools'
+export PATH="$PWD/result/bin:$PATH"
+panepals help external
+panepals help config default
+panepals help config heartbeat
+```
+
+Load the variables above from your secret store in each relevant shell. Use
+the same Slack workspace, channel ID and state directory for all three
+commands. Only sync needs tmux.
+
+### 2.1. Listen for new Slack messages
+
+Start one listener per app. Use `pingpals-slack listen` alone for foreground
+testing. To restart it five seconds after each exit, run this instead.
+
+```sh
+godaemon -- pingpals-slack listen
+```
+
+### 2.2. Deliver messages and post replies
+
+In the interface's tmux session (normally coordinator), run one sync worker.
+Another window in that session is fine. Use the same configuration as the
+interface. Run `pingpals-slack sync` for a single pass or repeat it as follows.
+
+```sh
+godaemon --every 5s -- pingpals-slack sync
+```
+
+### 2.3. Schedule an optional reminder
+
+Run this anywhere, including outside tmux. It queues the embedded reminder
+immediately and again 30 minutes after each exit. The next sync delivers it.
+Keep the pipe inside the quotes so both commands run on every cycle.
+
+```sh
+godaemon --every 30m -- sh -c 'panepals help config heartbeat | pingpals-slack enqueue'
+```
+
+For a single reminder or custom text, choose one of these commands.
+
+```sh
+panepals help config heartbeat | pingpals-slack enqueue
+printf '%s\n' 'Review open tasks in Backlog.md.' | pingpals-slack enqueue
+```
+
+Enqueue calls Slack auth.test to identify the workspace. It accepts nonempty
+UTF-8 text up to 32768 bytes. It does not post the prompt to Slack. Local
+messages have no Slack thread, so replies to their IDs stay local. Use a
+fresh message to owner to share a result with the channel.
+
+### 2.4. Verify delivery
+
+After starting listen and sync, have someone mention you in the selected
+channel. Run `pingpals-slack pop` to claim the personal permalink. Run
+`panepals pop` in the interface pane to claim the text and inspect the
+returned archive. Repeat the latter after a manual enqueue to verify both
+paths. If the agent already claimed the message, check its archive.
+
+To reply in the original Slack thread, substitute the claimed Slack message
+ID. The second example starts a new channel post with the default owner.
+Both examples send real messages on the next sync.
+
+```sh
+panepals send-heredoc --to CLAIMED_ID <<'BODY'
+Review complete.
+BODY
+
+panepals send-heredoc --to owner <<'BODY'
+The backlog review is ready.
+BODY
+```
+
+## 3. Storage and delivery
+
+The default state prefix is `~/.local/state`. Set `XDG_STATE_HOME` consistently
+across panes to override it. Keep this directory private.
+
+- Personal links remain in `pingpals/slack/`. The previous
+  `pingpals watch slack` and `pingpals pop slack` commands are now
+  `pingpals-slack listen` and `pingpals-slack pop`. Restart the listener after
+  group membership changes.
+- Pending channel and local text stays in `pingpals/slack/<team>-<channel>/`
+  until PanePals accepts it. A failed sync leaves unconfirmed files for retry.
+- PanePals stores exchanged mail in `panepals/external/`. Read
+  `panepals help external` before changing the bound destination.
+
+Channel intake needs no mention. It skips the bot's own posts, edits, earlier
+messages and text over 32768 bytes. There is no history backfill. Disconnects
+can lose events. Personal permalink lookups are best effort. A crash after
+posting and before saving the local receipt can duplicate a Slack message.

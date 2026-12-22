@@ -42,7 +42,7 @@ source replay. Full output logging is an explicit caller choice.
 
 The approver must POP and fully read its actual request, check source, reason,
 cwd, shell, target/effects and applicable human authorization, then choose one
-fixed `approve-execution` or `decline-execution` action for that claimed ID. It
+fixed `approve` or `decline` action for that claimed ID. It
 does not execute the source, transcribe decision JSON or create reusable grants.
 Decision delivery is not execution success.
 
