@@ -138,3 +138,45 @@ printf '{"Root":"/test","Reports":[]}'
 		t.Fatal(b, err)
 	}
 }
+
+func TestLocalQueue(t *testing.T) {
+	dir := t.TempDir()
+	s := slackBridge{team: "T1", channel: "C1234"}
+	for _, body := range []string{" ", strings.Repeat("x", 32769), "\xff", "\x00"} {
+		if s.enqueueLocal(dir, strings.NewReader(body)) == nil {
+			t.Fatal("invalid text accepted")
+		}
+	}
+	if err := s.enqueueLocal(dir, strings.NewReader("check backlog")); err != nil {
+		t.Fatal(err)
+	}
+	q, err := s.pending(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := os.ReadDir(q)
+	if err != nil || len(files) != 1 || !localName.MatchString(files[0].Name()) {
+		t.Fatal(files, err)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	script := `#!/bin/sh
+set -eu
+test "$*" = "external T1-C1234"
+cat >> "$LOG"
+printf '{"Root":"/test","Reports":[]}'
+`
+	t.Setenv("LOG", filepath.Join(dir, "calls"))
+	if err := os.WriteFile(filepath.Join(dir, "panepals"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.sync(t.Context(), dir); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(os.Getenv("LOG"))
+	if err != nil || !strings.Contains(string(got), `"body":"check backlog","name":"`+files[0].Name()+`"`) {
+		t.Fatal(string(got), err)
+	}
+	if entries, err := os.ReadDir(q); err != nil || len(entries) != 0 {
+		t.Fatal(entries, err)
+	}
+}

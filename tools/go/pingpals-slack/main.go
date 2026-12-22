@@ -24,8 +24,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 2 || !slices.Contains([]string{"listen", "pop", "sync"}, os.Args[1]) {
-		fmt.Fprintln(os.Stderr, "usage: pingpals-slack (listen|pop|sync)")
+	if len(os.Args) != 2 || !slices.Contains([]string{"listen", "pop", "sync", "enqueue"}, os.Args[1]) {
+		fmt.Fprintln(os.Stderr, "usage: pingpals-slack (listen|pop|sync|enqueue)")
 		os.Exit(2)
 	}
 	root := os.Getenv("XDG_STATE_HOME")
@@ -52,6 +52,8 @@ func main() {
 	if err == nil {
 		if os.Args[1] == "listen" {
 			err = listen(ctx, dir, bridge)
+		} else if os.Args[1] == "enqueue" {
+			err = bridge.enqueueLocal(dir, os.Stdin)
 		} else {
 			err = bridge.sync(ctx, dir)
 		}

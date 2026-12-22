@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 )
 
 type slackBridge struct {
@@ -206,7 +208,7 @@ func (s slackBridge) sync(ctx context.Context, dir string) error {
 		return err
 	}
 	for _, e := range entries {
-		if !e.Type().IsRegular() || s.thread(e.Name()) == "" {
+		if !e.Type().IsRegular() || (s.thread(e.Name()) == "" && !localName.MatchString(e.Name())) {
 			continue
 		}
 		path := filepath.Join(queue, e.Name())
@@ -264,4 +266,21 @@ func (s slackBridge) exchange(ctx context.Context, name string, body []byte) (ba
 		return result, errors.New("invalid PanePals mailbox")
 	}
 	return result, nil
+}
+
+var localName = regexp.MustCompile(`^local-[A-Z2-7]+\.md$`)
+
+func (s slackBridge) enqueueLocal(dir string, in io.Reader) error {
+	body, err := io.ReadAll(io.LimitReader(in, 32769))
+	if err != nil {
+		return err
+	}
+	if len(body) > 32768 || len(bytes.TrimSpace(body)) == 0 || !utf8.Valid(body) || bytes.IndexByte(body, 0) >= 0 {
+		return errors.New("expected nonempty UTF-8 text up to 32768 bytes")
+	}
+	queue, err := s.pending(dir)
+	if err != nil {
+		return err
+	}
+	return enqueue(queue, "local-"+rand.Text()+".md", body)
 }
