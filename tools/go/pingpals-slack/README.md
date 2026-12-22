@@ -75,7 +75,7 @@ commands from the dotfiles root. Use the same PATH in each pane. Check that
 the installed PanePals supports both the external adapter and the reminder.
 
 ```sh
-nix build .#go-tools
+nix build '.#go-tools'
 export PATH="$PWD/result/bin:$PATH"
 panepals help external
 panepals help config default
