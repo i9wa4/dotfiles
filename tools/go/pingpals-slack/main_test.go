@@ -64,3 +64,59 @@ func TestPop(t *testing.T) {
 type brokenPipe struct{}
 
 func (brokenPipe) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+func TestSharedListenerAndOneShotRetry(t *testing.T) {
+	dir := t.TempDir()
+	s := slackBridge{team: "T1", channel: "C1234", self: "U9", botID: "B9"}
+	queue, err := s.pending(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	event := `{"type":"message","channel":"C1234","user":"U2","ts":"1700000001.000001","text":"<@U1> hello"}`
+	var env slackEnvelope
+	if err = json.Unmarshal([]byte(`{"type":"events_api","payload":{"team_id":"T1","event":`+event+`}}`), &env); err != nil {
+		t.Fatal(err)
+	}
+	var m slackevents.MessageEvent
+	if err = json.Unmarshal([]byte(event), &m); err != nil || !matches(&m, "U1", []string{"<@U1"}) {
+		t.Fatal("personal mention missed", err)
+	}
+	for range 2 {
+		if err := s.receive(queue, env); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = pop(dir, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(queue)
+	if err != nil || len(entries) != 1 {
+		t.Fatal(entries, err)
+	}
+	script := filepath.Join(dir, "panepals")
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	if err = os.WriteFile(script, []byte("#!/bin/sh\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if s.sync(t.Context(), dir) == nil {
+		t.Fatal("failed import was not reported")
+	}
+	path := filepath.Join(queue, entries[0].Name())
+	if raw, err := os.ReadFile(path); err != nil || string(raw) != "<@U1> hello" {
+		t.Fatal(string(raw), err)
+	}
+	if err = os.WriteFile(script, []byte(`#!/bin/sh
+set -eu
+test "$*" = "external T1-C1234"
+cat >/dev/null
+printf '{"Root":"/test","Reports":[]}'
+`), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.sync(t.Context(), dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("successful import still pending")
+	}
+}

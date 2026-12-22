@@ -10,21 +10,18 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
-
-	"github.com/gorilla/websocket"
 )
 
 type slackBridge struct {
-	app, bot, channel, self, team, botID string
-	started                              int64
-	client                               *http.Client
+	bot, channel, self, team, botID string
+	started                         int64
+	client                          *http.Client
 }
 
 type slackResponse struct {
@@ -156,110 +153,76 @@ func (s slackBridge) sendReports(ctx context.Context, root string, reports []rep
 	return nil
 }
 
-func (s slackBridge) connect(ctx context.Context) error {
-	info, err := s.call(ctx, "apps.connections.open", s.app, map[string]any{})
-	if err != nil {
-		return err
-	}
-	if !strings.HasPrefix(info.URL, "wss://") {
-		return errors.New("invalid Slack socket URL")
-	}
-	ws, resp, err := websocket.DefaultDialer.DialContext(ctx, info.URL, nil)
-	if resp != nil {
-		_ = resp.Body.Close()
-	}
-	if err != nil {
-		return errors.New("cannot connect to Slack socket")
-	}
-	defer func() { _ = ws.Close() }()
-	ws.SetReadLimit(2 << 20)
-	refresh := func() error { return ws.SetReadDeadline(time.Now().Add(2 * time.Minute)) }
-	ping := ws.PingHandler()
-	ws.SetPingHandler(func(data string) error {
-		if err := refresh(); err != nil {
-			return err
-		}
-		return ping(data)
-	})
-	events := make(chan slackEnvelope)
-	done := make(chan struct{})
-	defer close(done)
-	go func() {
-		defer close(events)
-		for {
-			var e slackEnvelope
-			if refresh() != nil || ws.ReadJSON(&e) != nil || e.Type == "disconnect" {
-				return
-			}
-			select {
-			case events <- e:
-			case <-done:
-				return
-			}
-		}
-	}()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case e, ok := <-events:
-			if !ok {
-				return errors.New("lost Slack socket connection")
-			}
-			if e.ID == "" {
-				continue
-			}
-			name, body := s.request(e)
-			if name != "" {
-				if _, err := s.exchange(ctx, name, body); err != nil {
-					return err
-				}
-			}
-			if err := ws.SetWriteDeadline(time.Now().Add(3 * time.Second)); err != nil {
-				return err
-			}
-			if ws.WriteJSON(map[string]string{"envelope_id": e.ID}) != nil {
-				return errors.New("could not acknowledge Slack event")
-			}
-
-		}
-	}
-}
-
-func syncSlack(listen bool) error {
+func newBridge(ctx context.Context) (slackBridge, error) {
 	started := time.Now().UnixMicro()
-	s := slackBridge{app: os.Getenv("SLACK_APP_TOKEN"), bot: os.Getenv("SLACK_BOT_TOKEN"), channel: os.Getenv("SLACK_CHANNEL_ID"), client: &http.Client{Timeout: 15 * time.Second}}
-	if listen && !strings.HasPrefix(s.app, "xapp-") {
-		return errors.New("set SLACK_APP_TOKEN (xapp-) for listen")
-	}
+	s := slackBridge{bot: os.Getenv("SLACK_BOT_TOKEN"), channel: os.Getenv("SLACK_CHANNEL_ID"), client: &http.Client{Timeout: 15 * time.Second}}
 	if !strings.HasPrefix(s.bot, "xoxb-") || !slackChannel.MatchString(s.channel) {
-		return errors.New("set SLACK_BOT_TOKEN (xoxb-) and SLACK_CHANNEL_ID")
+		return s, errors.New("set SLACK_BOT_TOKEN (xoxb-) and SLACK_CHANNEL_ID")
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	auth, err := s.call(ctx, "auth.test", s.bot, map[string]any{})
 	if err != nil {
-		return err
+		return s, err
 	}
 	if auth.User == "" || auth.Team == "" {
-		return errors.New("expected a Slack workspace bot")
+		return s, errors.New("expected a Slack workspace bot")
 	}
 	s.self, s.team, s.botID, s.started = auth.User, auth.Team, auth.BotID, started
+	return s, nil
+}
+
+func (s slackBridge) pending(dir string) (string, error) {
+	if !teamID.MatchString(s.team) || !slackChannel.MatchString(s.channel) {
+		return "", errors.New("invalid Slack destination")
+	}
+	path := filepath.Join(dir, s.team+"-"+s.channel)
+	return path, os.MkdirAll(path, 0o700)
+}
+
+var teamID = regexp.MustCompile(`^T[A-Z0-9]+$`)
+
+func (s slackBridge) receive(queue string, e slackEnvelope) error {
+	name, body := s.request(e)
+	if name == "" {
+		return nil
+	}
+	return enqueue(queue, name, body)
+}
+
+func (s slackBridge) sync(ctx context.Context, dir string) error {
+	queue, err := s.pending(dir)
+	if err != nil {
+		return err
+	}
+	lock, err := os.Open(queue)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(queue)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if !e.Type().IsRegular() || s.thread(e.Name()) == "" {
+			continue
+		}
+		path := filepath.Join(queue, e.Name())
+		body, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if _, err = s.exchange(ctx, e.Name(), body); err != nil {
+			return err
+		}
+		if err = os.Remove(path); err != nil {
+			return err
+		}
+	}
 	result, err := s.exchange(ctx, "", nil)
 	if err != nil {
-		return err
-	}
-	if listen {
-		fmt.Fprintf(os.Stderr, "Slack channel %s, mailbox %s\n", s.channel, result.Root)
-		return s.connect(ctx)
-	}
-	// Only one process may publish a given batch.
-	lock, err := os.OpenFile(filepath.Join(result.Root, ".publish.lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = lock.Close() }()
-	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
 	}
 	return s.sendReports(ctx, result.Root, result.Reports)
