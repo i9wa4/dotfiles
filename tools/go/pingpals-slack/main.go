@@ -47,11 +47,12 @@ func main() {
 	defer stop()
 	bridge, err := newBridge(ctx)
 	if err == nil {
-		if os.Args[1] == "listen" {
+		switch os.Args[1] {
+		case "listen":
 			err = listen(ctx, dir, bridge)
-		} else if os.Args[1] == "enqueue" {
+		case "enqueue":
 			err = bridge.enqueueLocal(dir, os.Stdin)
-		} else {
+		default:
 			err = bridge.sync(ctx, dir)
 		}
 	}
@@ -75,12 +76,12 @@ Wait for the owner's decision. Do not post, react or reply at the source or take
 	return enqueue(queue, name, []byte(body))
 }
 
-func enqueue(dir, name string, body []byte) error {
+func enqueue(dir, name string, body []byte) (resultErr error) {
 	f, err := os.CreateTemp(dir, ".pending-")
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
+	defer func() { resultErr = errors.Join(resultErr, os.Remove(f.Name())) }()
 	_, err = f.Write(body)
 	if err == nil {
 		err = f.Sync()
@@ -124,7 +125,7 @@ func (s slackBridge) matches(m *slackevents.MessageEvent, user string, targets [
 	return false
 }
 
-func listen(ctx context.Context, dir string, s slackBridge) error {
+func listen(ctx context.Context, dir string, s slackBridge) (resultErr error) {
 	app, user := os.Getenv("SLACK_APP_TOKEN"), os.Getenv("SLACK_USER_TOKEN")
 	if app == "" || user == "" {
 		return errors.New("set SLACK_APP_TOKEN and SLACK_USER_TOKEN")
@@ -153,7 +154,7 @@ func listen(ctx context.Context, dir string, s slackBridge) error {
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() { resultErr = errors.Join(resultErr, lock.Close()) }()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return errors.New("a Slack listener is already active")
 	}
@@ -209,8 +210,9 @@ func listen(ctx context.Context, dir string, s slackBridge) error {
 		}
 	}()
 	log.Printf("listening for personal notifications and channel %s", s.channel)
-	if err := socket.RunContext(ctx); err != nil {
-		return errors.New("Slack socket stopped; check app token and connection")
+	_ = socket.RunContext(ctx)
+	if ctx.Err() != nil {
+		return nil
 	}
-	return nil
+	return errors.New("socket stopped; check Slack app token and connection")
 }
