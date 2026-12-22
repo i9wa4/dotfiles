@@ -15,20 +15,20 @@ One Slack app and one Socket Mode connection serve two purposes.
    in your workspace. Review the settings before creating it. To reuse an app,
    merge the settings below into its existing manifest and preserve unrelated
    settings.
-2. Install or reinstall after adding scopes. Authorize one user. Copy both
-   OAuth tokens from **OAuth & Permissions**. Invite the bot to the channel.
-3. Under **Basic Information**, generate an app-level token with
-   `connections:write`. Socket Mode is enabled by the manifest.
+2. Install or reinstall after adding scopes. Authorize one user and invite
+   the bot to the channel.
+3. Open [Your Apps](https://api.slack.com/apps), select your app and follow
+   the table below to get all three tokens. The manifest enables Socket Mode.
 4. Stop any previous listeners for this app. Slack may send each event to
    [any open connection](https://docs.slack.dev/apis/events-api/using-socket-mode/).
    Do not run the old notification watcher alongside this listener.
 
-| Variable           | Value                                 | Commands              |
-| ------------------ | ------------------------------------- | --------------------- |
-| `SLACK_APP_TOKEN`  | App token (xapp)                      | listen                |
-| `SLACK_USER_TOKEN` | User OAuth token (xoxp)               | listen                |
-| `SLACK_BOT_TOKEN`  | Bot OAuth token (xoxb)                | listen, sync, enqueue |
-| `SLACK_CHANNEL_ID` | Selected public or private channel ID | listen, sync, enqueue |
+| Variable           | Value                                 | Commands              | How to obtain                                                                                                                                              |
+| ------------------ | ------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SLACK_APP_TOKEN`  | App token (xapp)                      | listen                | Open **Basic Information → App-Level Tokens**. Select **Generate Token and Scopes**, name the token, add `connections:write` and copy the generated token. |
+| `SLACK_USER_TOKEN` | User OAuth token (xoxp)               | listen                | Open **OAuth & Permissions → OAuth Tokens** and copy **User OAuth Token** for the authorized user.                                                         |
+| `SLACK_BOT_TOKEN`  | Bot OAuth token (xoxb)                | listen, sync, enqueue | Open **OAuth & Permissions → OAuth Tokens** and copy **Bot User OAuth Token**.                                                                             |
+| `SLACK_CHANNEL_ID` | Selected public or private channel ID | listen, sync, enqueue | Copy the channel link in Slack. In `https://example.slack.com/archives/C0123456789`, use `C0123456789`.                                                    |
 
 Keep credentials out of Git. User events can expose message content beyond the
 selected channel. The listener checks messages locally for DMs, group DMs and
