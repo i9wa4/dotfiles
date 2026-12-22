@@ -197,6 +197,21 @@
           };
 
           # === Language-specific linters (dotfiles) ===
+          # The offline flake check builds and tests the vendored module separately.
+          go-tools = {
+            enable = true;
+            entry = "${pkgs.writeShellScript "check-go-tools" ''
+              set -eu
+              if [ -n "''${NIX_BUILD_TOP:-}" ]; then exit 0; fi
+              cd tools/go
+              ${pkgs.go_1_26}/bin/go vet ./...
+              ${pkgs.go_1_26}/bin/go test ./...
+            ''}";
+            files = "^tools/go/.*(\\.go|go\\.(mod|sum))$";
+            pass_filenames = false;
+            require_serial = true;
+          };
+
           # Python (lint only - formatting is handled by treefmt)
           ruff-check = {
             enable = true;

@@ -23,6 +23,7 @@ _: {
         programs = {
           # Nix
           nixfmt.enable = true;
+          gofumpt.enable = true;
 
           # Shell
           shfmt = {
