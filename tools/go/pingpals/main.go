@@ -50,12 +50,12 @@ func main() {
 
 var filename = regexp.MustCompile(`^[A-Z0-9]+-[0-9]+\.[0-9]+$`)
 
-func pop(dir string, out io.Writer) error {
+func pop(dir string, out io.Writer) (result error) {
 	d, err := os.Open(dir)
 	if err != nil {
 		return err
 	}
-	defer d.Close()
+	defer func() { result = errors.Join(result, d.Close()) }()
 	if err := syscall.Flock(int(d.Fd()), syscall.LOCK_EX); err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func pop(dir string, out io.Writer) error {
 	return nil
 }
 
-func save(dir, name, link string) error {
+func save(dir, name, link string) (result error) {
 	if !filename.MatchString(name) || !strings.HasPrefix(link, "https://") || strings.ContainsAny(link, "\r\n") {
 		return errors.New("invalid Slack permalink or message ID")
 	}
@@ -92,7 +92,7 @@ func save(dir, name, link string) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
+	defer func() { result = errors.Join(result, os.Remove(f.Name())) }()
 	_, err = f.WriteString(link + "\n")
 	if closeErr := f.Close(); err != nil {
 		return err
@@ -188,8 +188,7 @@ func watch(dir string) error {
 			}
 		}
 	}()
-	if err := socket.Run(); err != nil {
-		return errors.New("Slack socket stopped; check app token and connection")
-	}
-	return nil
+	// Run only returns on failure. Keep raw connection errors out of logs.
+	_ = socket.Run()
+	return errors.New("socket stopped; check Slack app token and connection")
 }
