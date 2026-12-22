@@ -22,11 +22,11 @@ One Slack app and one Socket Mode connection serve two purposes.
    [any open connection](https://docs.slack.dev/apis/events-api/using-socket-mode/).
    Do not run the old notification watcher alongside this listener.
 
-| Variable | Value | Commands |
-| --- | --- | --- |
-| `SLACK_APP_TOKEN` | App token (xapp) | listen |
-| `SLACK_USER_TOKEN` | User OAuth token (xoxp) | listen |
-| `SLACK_BOT_TOKEN` | Bot OAuth token (xoxb) | listen, sync |
+| Variable           | Value                                 | Commands     |
+| ------------------ | ------------------------------------- | ------------ |
+| `SLACK_APP_TOKEN`  | App token (xapp)                      | listen       |
+| `SLACK_USER_TOKEN` | User OAuth token (xoxp)               | listen       |
+| `SLACK_BOT_TOKEN`  | Bot OAuth token (xoxb)                | listen, sync |
 | `SLACK_CHANNEL_ID` | Selected public or private channel ID | listen, sync |
 
 Keep credentials out of Git. User events can expose message content beyond the
