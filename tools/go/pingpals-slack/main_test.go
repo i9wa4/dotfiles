@@ -1,13 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/slack-go/slack"
 	"github.com/slack-go/slack/slackevents"
 )
 
@@ -23,6 +23,9 @@ func TestMessages(t *testing.T) {
 		{`{"channel_type":"im","user":"U2"}`, true},
 		{`{"channel_type":"mpim","user":"U2"}`, true},
 		{`{"channel_type":"im","user":"U1"}`, false},
+		{`{"channel_type":"im","user":"UBOT"}`, false},
+		{`{"channel_type":"im","bot_id":"B1"}`, false},
+		{`{"channel_type":"group","channel":"G1234","text":"<@U1>"}`, true},
 		{`{"channel_type":"im","subtype":"message_deleted"}`, false},
 		{`{"subtype":"message_changed","message":{"user":"U2","text":"<@U1>","ts":"1.0"}}`, true},
 	} {
@@ -30,40 +33,51 @@ func TestMessages(t *testing.T) {
 		if err := json.Unmarshal([]byte(tc.event), &m); err != nil {
 			t.Fatal(err)
 		}
-		if matches(&m, "U1", []string{"<@U1", "<!subteam^S1"}) != tc.want {
+		if (slackBridge{channel: "C1234", self: "UBOT", botID: "B1"}).matches(&m, "U1", []string{"<@U1", "<!subteam^S1"}) != tc.want {
 			t.Error(tc.event)
 		}
 	}
 }
 
-func TestPop(t *testing.T) {
+func TestPersonalReview(t *testing.T) {
 	dir := t.TempDir()
-	const link = "https://example.slack.com/archives/C1/p123"
-	for range 2 {
-		if err := save(dir, "C1-1.23", link); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.WriteFile(filepath.Join(dir, ".pending-test"), []byte("partial"), 0o600); err != nil {
+	s := slackBridge{team: "T1", channel: "C1234"}
+	queue, err := s.pending(dir)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if pop(dir, brokenPipe{}) == nil {
-		t.Fatal("expected output failure")
+	p := slack.PermalinkParameters{Channel: "D1234", Ts: "1700000001.000001"}
+	const link = "https://example.slack.com/archives/D1234/p1700000001000001"
+	if queueReview(queue, p, link+"\nextra") == nil {
+		t.Fatal("accepted multiline URL")
 	}
-	var out bytes.Buffer
 	for range 2 {
-		if err := pop(dir, &out); err != nil {
+		if err := queueReview(queue, p, link); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if out.String() != link+"\n" {
-		t.Fatal(out.String())
+	files, err := os.ReadDir(queue)
+	if err != nil || len(files) != 1 {
+		t.Fatal(files, err)
+	}
+	name := files[0].Name()
+	if !localName.MatchString(name) || s.thread(name) != "" {
+		t.Fatal(name)
+	}
+	body, err := os.ReadFile(filepath.Join(queue, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{link, "summary", "--to owner", "Wait for the owner's decision", "Do not post", "cannot read"} {
+		if !strings.Contains(string(body), part) {
+			t.Error(part)
+		}
+	}
+	// A reply by claimed ID must never post to the source thread.
+	if err := s.sendReports(t.Context(), dir, []report{{SourceFile: name, Body: "private"}}); err != nil {
+		t.Fatal(err)
 	}
 }
-
-type brokenPipe struct{}
-
-func (brokenPipe) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
 
 func TestSharedListenerAndOneShotRetry(t *testing.T) {
 	dir := t.TempDir()
@@ -78,16 +92,13 @@ func TestSharedListenerAndOneShotRetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	var m slackevents.MessageEvent
-	if err = json.Unmarshal([]byte(event), &m); err != nil || !matches(&m, "U1", []string{"<@U1"}) {
-		t.Fatal("personal mention missed", err)
+	if err = json.Unmarshal([]byte(event), &m); err != nil || s.matches(&m, "U1", []string{"<@U1"}) {
+		t.Fatal("duplicate review for the sync channel", err)
 	}
 	for range 2 {
 		if err := s.receive(queue, env); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if err = pop(dir, io.Discard); err != nil {
-		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(queue)
 	if err != nil || len(entries) != 1 {
