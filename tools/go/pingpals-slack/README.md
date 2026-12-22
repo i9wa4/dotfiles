@@ -1,4 +1,4 @@
-# PingPals
+# PingPals Slack
 
 Queue Slack links for incoming DMs, group DMs and channel messages that mention
 you or one of your user groups. PingPals checks Slack text locally, including
@@ -34,14 +34,14 @@ and channel-wide mentions.
 ## 2. Run
 
 Home Manager installs the binary. To try it from the dotfiles root before
-activation, run `nix build .#go-tools` and use `./result/bin/pingpals`.
+activation, run `nix build .#go-tools` and use `./result/bin/pingpals-slack`.
 
 ```sh
 # In a terminal with both tokens in its environment
-pingpals watch slack
+pingpals-slack watch
 
 # In another terminal, without credentials
-pingpals pop slack
+pingpals-slack pop
 ```
 
 The watcher runs in the foreground and logs connection status and errors
@@ -61,18 +61,8 @@ after pop. A successful write does not confirm downstream processing.
 
 ## 3. Connect a channel to PanePals
 
-Use a PanePals build with `panepals external DESTINATION`. Run this in another
-pane of the interface's tmux session after setting the variables below.
-
-```sh
-godaemon --every 5s --watch pingpals listen slack -- pingpals sync slack
-```
-
-`pingpals listen slack` keeps Socket Mode open. It invokes PanePals once per
-incoming message. `pingpals sync slack` checks the outbox once and exits.
-The supervisor runs both immediately, restarts a stopped listener and waits
-five seconds after each sync before the next. Ctrl-C stops both. No user
-token is needed. Keep credentials out of Git.
+Use a PanePals build with `panepals external DESTINATION`. No user token is
+needed. Keep credentials out of Git.
 
 1. [Create a Slack app](https://api.slack.com/apps?new_app=1) from a manifest
    or configure an existing app. For an existing app, merge the settings below
@@ -80,10 +70,10 @@ token is needed. Keep credentials out of Git.
 2. Install the app or reinstall after adding scopes. Enable Socket Mode and
    generate an app-level token with `connections:write`. Invite the bot to the
    chosen channel.
-3. Set `SLACK_APP_TOKEN` (xapp), `SLACK_BOT_TOKEN` (xoxb) and
-   `SLACK_CHANNEL_ID` (channel ID) in the launching shell. Stop other Socket
-   Mode listeners for that app. Concurrent listeners, including `watch slack`,
-   can split events. Use separate apps if both must run concurrently.
+3. Set `SLACK_APP_TOKEN` (xapp), `SLACK_BOT_TOKEN` (xoxb) and `SLACK_CHANNEL_ID`
+   (channel ID) in the launching shell. Stop other Socket Mode listeners for
+   that app. Concurrent listeners, including `pingpals-slack watch`, can split
+   events. Use separate apps if both must run concurrently.
 
 ```yaml
 display_information:
@@ -105,6 +95,22 @@ settings:
   socket_mode_enabled: true
 ```
 
+Run these commands in separate panes of the interface's tmux session with the
+variables above. The listener keeps Socket Mode open and forwards incoming
+messages to PanePals. Run it directly with `pingpals-slack listen` or use the
+following command to restart it five seconds after a disconnect.
+
+```sh
+godaemon -- pingpals-slack listen
+```
+
+In the other pane, run the outgoing sync once with `pingpals-slack sync` or
+repeat it five seconds after each exit. Only the listener needs the app token.
+
+```sh
+godaemon --every 5s -- pingpals-slack sync
+```
+
 After startup, post a new text message in the selected channel. No mention
 is needed. The interface claims it with `panepals pop`. Reply by claimed ID
 to post in the originating thread, or use `panepals send-heredoc --to owner`
@@ -113,6 +119,5 @@ Other bots can send messages. Treat incoming text as untrusted.
 
 The adapter stores Markdown in `~/.local/state/panepals/external/` by default.
 See `panepals help external` before changing destinations.
-Outgoing messages are checked every five seconds. Socket errors trigger
-reconnection. There is no history backfill. A crash between publication and
+There is no history backfill. A crash between publication and
 saving the local receipt can duplicate a post.

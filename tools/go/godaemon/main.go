@@ -12,14 +12,13 @@ import (
 	"os/exec"
 	"os/signal"
 	"slices"
-	"sync"
 	"syscall"
 	"time"
 )
 
 type options struct {
-	every       time.Duration
-	watch, task []string
+	every time.Duration
+	task  []string
 }
 
 func parse(args []string) (options, error) {
@@ -32,13 +31,6 @@ func parse(args []string) (options, error) {
 		return o, errors.New("separate the command with --")
 	}
 	flags := args[:i]
-	if j := slices.Index(flags, "--watch"); j >= 0 {
-		o.watch = flags[j+1:]
-		if len(o.watch) == 0 || o.watch[0] == "" {
-			return o, errors.New("missing watcher")
-		}
-		flags = flags[:j]
-	}
 	if err := fs.Parse(flags); err != nil {
 		return o, err
 	}
@@ -47,7 +39,7 @@ func parse(args []string) (options, error) {
 	}
 	o.task = args[i+1:]
 	if len(o.task) == 0 || o.task[0] == "" {
-		return o, errors.New("usage: godaemon [--every 5s] [--watch COMMAND...] -- COMMAND...")
+		return o, errors.New("usage: godaemon [--every 5s] -- COMMAND...")
 	}
 	return o, nil
 }
@@ -83,10 +75,5 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	var wg sync.WaitGroup
-	if len(o.watch) > 0 {
-		wg.Go(func() { supervise(ctx, o.every, o.watch) })
-	}
 	supervise(ctx, o.every, o.task)
-	wg.Wait()
 }

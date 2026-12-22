@@ -15,8 +15,8 @@ func TestArgs(t *testing.T) {
 			t.Fatal(a)
 		}
 	}
-	o, err := parse(strings.Fields("--every 30m --watch pingpals listen slack -- panepals heartbeat --from owner --to coordinator"))
-	if err != nil || o.every != 30*time.Minute || len(o.watch) != 3 || len(o.task) != 6 {
+	o, err := parse(strings.Fields("--every 30m -- panepals heartbeat --from owner --to coordinator"))
+	if err != nil || o.every != 30*time.Minute || len(o.task) != 6 {
 		t.Fatal(o, err)
 	}
 }

@@ -21,14 +21,14 @@ import (
 )
 
 func main() {
-	if len(os.Args) == 3 && (os.Args[1] == "sync" || os.Args[1] == "listen") && os.Args[2] == "slack" {
+	if len(os.Args) == 2 && (os.Args[1] == "sync" || os.Args[1] == "listen") {
 		if err := syncSlack(os.Args[1] == "listen"); err != nil {
 			log.Fatal(err)
 		}
 		return
 	}
-	if len(os.Args) != 3 || os.Args[2] != "slack" || (os.Args[1] != "watch" && os.Args[1] != "pop") {
-		fmt.Fprintln(os.Stderr, "usage: pingpals (watch|pop|listen|sync) slack")
+	if len(os.Args) != 2 || (os.Args[1] != "watch" && os.Args[1] != "pop") {
+		fmt.Fprintln(os.Stderr, "usage: pingpals-slack (watch|pop|listen|sync)")
 		os.Exit(2)
 	}
 	root := os.Getenv("XDG_STATE_HOME")

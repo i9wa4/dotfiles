@@ -229,8 +229,11 @@ func (s slackBridge) connect(ctx context.Context) error {
 func syncSlack(listen bool) error {
 	started := time.Now().UnixMicro()
 	s := slackBridge{app: os.Getenv("SLACK_APP_TOKEN"), bot: os.Getenv("SLACK_BOT_TOKEN"), channel: os.Getenv("SLACK_CHANNEL_ID"), client: &http.Client{Timeout: 15 * time.Second}}
-	if (listen && !strings.HasPrefix(s.app, "xapp-")) || !strings.HasPrefix(s.bot, "xoxb-") || !slackChannel.MatchString(s.channel) {
-		return errors.New("set SLACK_APP_TOKEN (xapp-), SLACK_BOT_TOKEN (xoxb-) and SLACK_CHANNEL_ID")
+	if listen && !strings.HasPrefix(s.app, "xapp-") {
+		return errors.New("set SLACK_APP_TOKEN (xapp-) for listen")
+	}
+	if !strings.HasPrefix(s.bot, "xoxb-") || !slackChannel.MatchString(s.channel) {
+		return errors.New("set SLACK_BOT_TOKEN (xoxb-) and SLACK_CHANNEL_ID")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -242,13 +245,13 @@ func syncSlack(listen bool) error {
 		return errors.New("expected a Slack workspace bot")
 	}
 	s.self, s.team, s.botID, s.started = auth.User, auth.Team, auth.BotID, started
-	if listen {
-		fmt.Fprintf(os.Stderr, "listening to Slack channel %s\n", s.channel)
-		return s.connect(ctx)
-	}
 	result, err := s.exchange(ctx, "", nil)
 	if err != nil {
 		return err
+	}
+	if listen {
+		fmt.Fprintf(os.Stderr, "Slack channel %s, mailbox %s\n", s.channel, result.Root)
+		return s.connect(ctx)
 	}
 	// Only one process may publish a given batch.
 	lock, err := os.OpenFile(filepath.Join(result.Root, ".publish.lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)

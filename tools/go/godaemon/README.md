@@ -7,11 +7,11 @@ exit is logged and retried. Only use this for commands safe to repeat.
 
 ```sh
 godaemon --every 30m -- panepals heartbeat --from owner --to coordinator
-godaemon --every 5s --watch pingpals listen slack -- pingpals sync slack
+godaemon -- pingpals-slack listen
+godaemon --every 5s -- pingpals-slack sync
 ```
 
-An optional watcher runs concurrently and restarts after the same delay when
-it exits. Each command has at most one running instance per supervisor.
-Start in a dedicated tmux pane. Detach to keep it running. Ctrl-C or SIGTERM
+Run each command in its own tmux pane. Each supervisor runs one child at a
+time. Detach to keep it running. Ctrl-C or SIGTERM
 stops the supervisor and its direct children. See the
-[Slack setup](../pingpals/README.md) for tokens and channel selection.
+[Slack setup](../pingpals-slack/README.md) for tokens and channel selection.
