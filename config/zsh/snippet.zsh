@@ -25,10 +25,7 @@ __snippet_add "(Git) graph --all" "la" "log --graph --format='%C(auto)%h%C(auto)
 __snippet_add "(Git) graph" "lo" "log --graph --format='%C(auto)%h%C(auto)%d %C(auto)%s%n%C(brightblack)[%ai] %C(green)<%an> %C(brightblack)<%ae>' --name-status" "^git[[:space:]]"
 __snippet_add "(ghq) update" "gup" "ghq list | ghq get --update --parallel && ghq-repo-status" ""
 __snippet_add "(macOS) caffeinate" "caffeinate" "sudo pmset disablesleep" ""
-__snippet_add "(vde-layout) dev" "vd" "vde-layout dev" ""
 __snippet_add "(vde-layout) main" "vm" "vde-layout main" ""
-__snippet_add "(vde-layout) env-a" "vp" "vde-layout env-a" ""
-__snippet_add "(vde-layout) env-b" "vw" "vde-layout env-b" ""
 
 __snippet_expand() {
   local suffix="${1:-}"

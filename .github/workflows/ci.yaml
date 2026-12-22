@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Nix
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           github_access_token: ${{ github.token }}
 
@@ -57,6 +57,15 @@ jobs:
       - name: Run nix flake check
         run: nix flake check --print-build-logs
 
+      - name: Check Go modules and lint tools
+        run: |
+          nix develop .#ci --command bash -euc '
+            cd tools/go
+            go mod tidy -diff
+            go mod verify
+            golangci-lint run ./...
+          '
+
       - name: Validate Agent Skills spec conformance
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,3 +73,34 @@ jobs:
 
       - name: Run leak history scans
         run: nix develop .#ci --command bash -c 'gitleaks detect --verbose --redact && betterleaks git --verbose --redact'
+
+  security-report:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Generate govulncheck SARIF
+        run: |
+          nix develop .#ci --command govulncheck -C tools/go -format=sarif ./... |
+            jq 'walk(if type == "object" and .uriBaseId == "%SRCROOT%" then .uri |= "tools/go/" + . else . end)' > govulncheck.sarif
+
+      - name: Upload govulncheck SARIF
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: govulncheck.sarif

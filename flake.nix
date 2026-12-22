@@ -59,7 +59,7 @@
     };
 
     panepals = {
-      url = "github:i9wa4/tmux-panepals/v0.22.0";
+      url = "github:i9wa4/tmux-panepals/v0.23.0";
     };
     waza-overlay.url = "github:i9wa4/waza-overlay";
 
@@ -143,10 +143,7 @@
           devShells = {
             # Local development (includes CI tools + pre-commit hooks)
             default = pkgs.mkShell {
-              packages = [
-                config.packages.reco
-                pkgs.go_1_26
-              ];
+              packages = [ config.packages.reco ];
               shellHook = ''
                 ${config.pre-commit.installationScript}
                 # git then uses its default hooks folder, which linked worktrees share
@@ -158,6 +155,9 @@
             ci = pkgs.mkShell {
               packages = [
                 pkgs.gh
+                pkgs.go
+                pkgs.golangci-lint
+                pkgs.govulncheck
                 pkgs.gitleaks
               ]
               ++ pkgs.lib.optionals (config.packages ? betterleaks) [

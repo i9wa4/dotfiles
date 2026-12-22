@@ -105,6 +105,7 @@ in
       pkgs.fd
       pkgs.fzf
       pkgs.ghq
+      pkgs.go
       pkgs.google-cloud-sdk
       pkgs.gws
       pkgs.harper

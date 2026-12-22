@@ -190,7 +190,7 @@ func (s slackBridge) receive(queue string, e slackEnvelope) error {
 	return enqueue(queue, name, body)
 }
 
-func (s slackBridge) sync(ctx context.Context, dir string) error {
+func (s slackBridge) sync(ctx context.Context, dir string) (resultErr error) {
 	queue, err := s.pending(dir)
 	if err != nil {
 		return err
@@ -199,7 +199,7 @@ func (s slackBridge) sync(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() { resultErr = errors.Join(resultErr, lock.Close()) }()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
 	}
