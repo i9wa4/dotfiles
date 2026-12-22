@@ -50,11 +50,12 @@ func main() {
 	defer stop()
 	bridge, err := newBridge(ctx)
 	if err == nil {
-		if os.Args[1] == "listen" {
+		switch os.Args[1] {
+		case "listen":
 			err = listen(ctx, dir, bridge)
-		} else if os.Args[1] == "enqueue" {
+		case "enqueue":
 			err = bridge.enqueueLocal(dir, os.Stdin)
-		} else {
+		default:
 			err = bridge.sync(ctx, dir)
 		}
 	}

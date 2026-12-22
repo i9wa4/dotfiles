@@ -39,7 +39,7 @@ func parse(args []string) (options, error) {
 	}
 	o.task = args[i+1:]
 	if len(o.task) == 0 || o.task[0] == "" {
-		return o, errors.New("usage: godaemon [--every 5s] -- COMMAND...")
+		return o, errors.New("usage: godaemon [--every 5s] -- COMMAND [ARG...]")
 	}
 	return o, nil
 }
