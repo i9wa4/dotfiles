@@ -58,13 +58,19 @@ Installed rollout and verification remain with #485.
 
 ## 2. Optional top-level external channel
 
-The selected PanePals source implements `channel-sync` and
-`channel-report-heredoc`. A provisioned binding activates them only for the
-exact top-level native interface/session/workspace. The builtin standard team
-does not guess a live session or a machine's mailbox path. Keep machine bindings
-in an explicit custom `panepals.md` copied from the complete builtin default.
-Pass that absolute config consistently to the producer and consoles; do not add
-a generated-config program or shell substitutions to YAML.
+For Slack setup, see the
+[PingPals Slack guide](https://github.com/i9wa4/dotfiles/blob/main/tools/go/pingpals-slack/README.md).
+For the current PanePals mailbox contract, see `panepals help external`.
+
+The rest of this section applies to older PanePals pins that provide both
+`channel-sync` and `channel-report-heredoc`.
+
+A provisioned binding activates them only for the exact top-level native
+interface/session/workspace. The builtin standard team does not guess a live
+session or a machine's mailbox path. Keep machine bindings in an explicit custom
+`panepals.md` copied from the complete builtin default. Pass that absolute
+config consistently to the producer and consoles; do not add a generated-config
+program or shell substitutions to YAML.
 
 For setup, read `panepals help external-filesystem-channel` for the
 selected revision's filesystem contract.
