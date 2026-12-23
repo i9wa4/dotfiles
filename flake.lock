@@ -39,11 +39,11 @@
     "aws-agent-toolkit": {
       "flake": false,
       "locked": {
-        "lastModified": 1797950301,
-        "narHash": "sha256-XYJ3Kimr5Gevn+knMPUSIVoCKzwcMv4WhHIWzldFGos=",
+        "lastModified": 1798033221,
+        "narHash": "sha256-Ia1w5mL5qsSWDkdmJLt6bpelJ8v8oMPNSIPZbSrOs6I=",
         "owner": "aws",
         "repo": "agent-toolkit-for-aws",
-        "rev": "09fdcd414ceed06ac1af20e4b858af80bb4a2563",
+        "rev": "854f7d923d2a5f61457c5df69d52f254afc3e476",
         "type": "github"
       },
       "original": {
@@ -55,11 +55,11 @@
     "azure-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797875125,
-        "narHash": "sha256-pS0aA07jHS/tpJ4zT02QLIebk5UUFt5eCqhOdVVVr3w=",
+        "lastModified": 1797961006,
+        "narHash": "sha256-nT3zBNrXUxF1khjJFR5NfbQdSL0BAfQ+wdxSM99sX1k=",
         "owner": "microsoft",
         "repo": "azure-skills",
-        "rev": "c1ec25e7d32522928a97abf20247435bb4773378",
+        "rev": "0d4ddd407ee765b60b432b58b725ee0a7094e19e",
         "type": "github"
       },
       "original": {
@@ -178,11 +178,11 @@
     "databricks-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797927756,
-        "narHash": "sha256-CyPn9O0GDKdvzZ2acJ3eIGHYq8hQ4fOaqRB5VsG3qes=",
+        "lastModified": 1798014139,
+        "narHash": "sha256-fzFEVNiNDGF3k1tnq7rWyYDaeeh5yWy095Vxnt5Fhmg=",
         "owner": "databricks",
         "repo": "databricks-agent-skills",
-        "rev": "86117a0860b33187de82c7d7029bc525499ada88",
+        "rev": "9b364b84c07280cd1f85636b29b130ccfabe7ae2",
         "type": "github"
       },
       "original": {
@@ -382,11 +382,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797954616,
-        "narHash": "sha256-8o2q1iMALtKvTp4l5ftM/CIbABV4AFOJIdt09jPJwk4=",
+        "lastModified": 1797991361,
+        "narHash": "sha256-SKpW2IuKRXnS8kf8OP7cVaLuNo8Uv++yePcE17DtH2U=",
         "owner": "google",
         "repo": "skills",
-        "rev": "800a8dc94c0853ddf23b9efd788eb95390b3f8e6",
+        "rev": "1e081a7ac3b3b7dcc75d368f6bdef2eb1ffebc89",
         "type": "github"
       },
       "original": {
@@ -456,11 +456,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1797914558,
-        "narHash": "sha256-GfnyDbRNTTvoq4JnLSy+d3jRMTDyklHALmmctLYRoto=",
+        "lastModified": 1798005845,
+        "narHash": "sha256-rIsZCNtX69UwUtzWCSPoAKdZxHiAnJx0MHiueylEz7o=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "e74d995463b46319bf3099c232e768a1316e562c",
+        "rev": "e5e483bbf77175d7f71e3e656021c6644bd2f774",
         "type": "github"
       },
       "original": {
