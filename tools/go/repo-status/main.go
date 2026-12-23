@@ -27,12 +27,12 @@ func run(input io.Reader, stderr io.Writer, name string, args ...string) (string
 	}
 	if errors.Is(err, exec.ErrNotFound) {
 		if stderr != nil {
-			fmt.Fprintf(stderr, "%s: command not found\n", name)
+			_, _ = fmt.Fprintf(stderr, "%s: command not found\n", name)
 		}
 		return output.String(), 127
 	}
 	if stderr != nil {
-		fmt.Fprintln(stderr, err)
+		_, _ = fmt.Fprintln(stderr, err)
 	}
 	return output.String(), 1
 }
