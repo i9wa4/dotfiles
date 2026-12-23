@@ -6,7 +6,6 @@
 #                               (Linux expires Home Manager generations older than 1 day;
 #                                macOS expires system generations older than 1 day)
 #   nix run '.#update'       -- update flake inputs and reco pin; preserve an exact PanePals candidate commit
-#   nix run '.#check'        -- check flake configuration
 #   nix run '.#apt-upgrade'  -- apt-get update && upgrade (Linux only)
 { lib, ... }:
 {
@@ -164,16 +163,6 @@
             RECO_GH=${gh} RECO_NIX=${nix} \
               ${pkgs.bash}/bin/bash ${recoUpdateScript}
           ''}/bin/update";
-        };
-
-        check = {
-          type = "app";
-          program = "${pkgs.writeShellScriptBin "check" ''
-            set -euo pipefail
-            # Match PR CI on the current platform. Cross-platform builds need
-            # configured builders and remain opt-in through --all-systems.
-            nix flake check "$@"
-          ''}/bin/check";
         };
       }
       // lib.optionalAttrs isDarwin {
