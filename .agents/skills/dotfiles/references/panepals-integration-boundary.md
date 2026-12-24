@@ -62,6 +62,12 @@ For Slack setup, see the
 [PingPals Slack guide](https://github.com/i9wa4/dotfiles/blob/main/tools/go/pingpals-slack/README.md).
 For the current PanePals mailbox contract, see `panepals help external`.
 
+PanePals provides the local mailbox. PingPals provides the Slack adapter
+through `pingpals-slack listen` and the one-shot `pingpals-slack sync`.
+`godaemon` supervises the listener and schedules sync.
+[Issue #723](https://github.com/i9wa4/dotfiles/issues/723) tracks recovery of
+Slack posts missed during disconnects.
+
 The rest of this section applies to older PanePals pins that provide both
 `channel-sync` and `channel-report-heredoc`.
 
