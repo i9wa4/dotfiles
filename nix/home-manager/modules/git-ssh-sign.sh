@@ -10,7 +10,7 @@ if [[ ${1:-} == --check ]]; then
 else
   # Leave verification and other signing identities alone.
   signing_key() {
-    while (( $# > 1 )); do
+    while (($# > 1)); do
       if [[ $1 == -f ]]; then
         printf '%s' "$2"
         return
@@ -37,12 +37,12 @@ if ! info=$(/usr/bin/ssh-keygen -E sha256 -lf "$key" 2>/dev/null); then
   echo 'Check that ~/.ssh/github.pub contains the signing public key.' >&2
   exit 1
 fi
-read -r _ fingerprint _ <<< "$info"
+read -r _ fingerprint _ <<<"$info"
 identities=$(/usr/bin/ssh-add -l -E sha256 2>/dev/null) || {
   [[ $? == 1 ]] || unavailable
   identities=
 }
-if ! /usr/bin/awk -v fp="$fingerprint" '$2 == fp { found=1 } END { exit !found }' <<< "$identities"; then
+if ! /usr/bin/awk -v fp="$fingerprint" '$2 == fp { found=1 } END { exit !found }' <<<"$identities"; then
   if [[ $1 == --check ]] || ! /usr/bin/ssh-add -q --apple-use-keychain "$HOME/.ssh/github" </dev/null; then
     echo 'Signing key missing. Run /usr/bin/ssh-add --apple-use-keychain ~/.ssh/github locally.' >&2
     exit 1
