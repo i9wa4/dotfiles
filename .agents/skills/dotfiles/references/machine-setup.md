@@ -21,10 +21,10 @@
    ssh username@hostname
    ```
 
-1. Generate SSH key
+1. Reuse your existing key. Only generate a key if you need a new one
 
    ```sh
-   ssh-keygen -t ed25519 -N "" -f ~/.ssh/github
+   ssh-keygen -t ed25519 -f ~/.ssh/github
    ```
 
 1. Copy public key
@@ -46,7 +46,7 @@
    - Key type: Signing Key
    - Paste the same public key
 
-1. Configure SSH
+1. Configure SSH (skip this block if the host is already configured)
 
    ```sh
    cat >> ~/.ssh/config << 'EOF'
@@ -61,6 +61,43 @@
    ```sh
    ssh -T github.com
    ```
+
+#### macOS commit signing
+
+Once, in a local terminal, add the same key to the login agent and save
+its passphrase in Keychain. Approve the macOS prompt if requested.
+
+```sh
+/usr/bin/ssh-add --apple-use-keychain ~/.ssh/github
+```
+
+For a key without a passphrase, use `/usr/bin/ssh-add ~/.ssh/github`.
+After Home Manager activation, Git resolves the login agent socket at
+signing time and loads this key on demand. No shell or tmux restart is
+needed. `git signing-check` only checks availability. An empty agent before
+the first signature after login is normal.
+
+After a fresh login, run this in a regular terminal and again in a restored
+tmux pane. The fingerprint must match in both. The test creates an
+unreferenced signed commit in a temporary repository and removes it on success.
+
+```sh
+/usr/bin/ssh-keygen -lf ~/.ssh/github.pub
+(
+  set -eu
+  tmp=$(mktemp -d)
+  git init -q "$tmp"
+  cd "$tmp"
+  git commit --allow-empty -S -m 'Signing check'
+  git signing-check
+  git cat-file commit HEAD | grep '^gpgsig -----BEGIN SSH SIGNATURE-----'
+  cd ..
+  rm -rf "$tmp"
+)
+```
+
+This checks signature creation. Git's allowed signers file separately
+controls which signatures you trust.
 
 ### 2.2. Install Nix
 
