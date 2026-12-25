@@ -23,11 +23,11 @@
     "avoid-ai-writing": {
       "flake": false,
       "locked": {
-        "lastModified": 1798158556,
-        "narHash": "sha256-o3bnHV7O/XVMcPr/sAUubZGr31CEhvhd0r6Knf4viw4=",
+        "lastModified": 1798171054,
+        "narHash": "sha256-aA4Ld48WBVOhtg2GotGM+fC4cdkGdYAUuhdLK7fsNqE=",
         "owner": "conorbronsdon",
         "repo": "avoid-ai-writing",
-        "rev": "88809b680ba4956a3990d40c52f265808ae85729",
+        "rev": "31c6a9aab87c6dcb17a42d1769d351613b4e2751",
         "type": "github"
       },
       "original": {
@@ -178,11 +178,11 @@
     "databricks-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798100614,
-        "narHash": "sha256-xLi7U23LJ6GJQCwELyXKNpNn6uTrNlfdLpWjYUn8gQI=",
+        "lastModified": 1798181498,
+        "narHash": "sha256-kEO/C7alo0igdXVHW0ZsrYsft/hX+UC5dv/drbIGtDM=",
         "owner": "databricks",
         "repo": "databricks-agent-skills",
-        "rev": "04951404eb9b1cc94f7717ca178576817af65f90",
+        "rev": "1e19201c20e5e747f3aa13dff6a2c4d6a629b843",
         "type": "github"
       },
       "original": {
@@ -456,11 +456,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1798158634,
-        "narHash": "sha256-pAVkpxn3ZdKt3KFSZd7MgCzDd4TxB07Z89dndggVj3o=",
+        "lastModified": 1798172209,
+        "narHash": "sha256-4WKyfu5aLJGqMKK+vbMgpmVFUO0HDix5ifz749SpQ00=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "e160667e5cdde7c735a8b901c4c90cd13f869b4a",
+        "rev": "5e4913b73623c8c07ac9a52f55744527f7d4e636",
         "type": "github"
       },
       "original": {
