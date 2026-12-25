@@ -62,7 +62,7 @@
    ssh -T github.com
    ```
 
-#### macOS commit signing
+#### 2.1.1. macOS commit signing
 
 Once, in a local terminal, add the same key to the login agent and save
 its passphrase in Keychain. Approve the macOS prompt if requested.

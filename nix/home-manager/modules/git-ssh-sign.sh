@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Invoked by Git through pkgs.writeShellScript (Bash).
 set -eu
 
