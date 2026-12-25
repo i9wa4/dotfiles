@@ -102,9 +102,11 @@ let
     # https://learn.chatgpt.com/docs/config-file/config-reference
     shell_environment_policy.set.BACKLOG_CWD = "${homeDir}/backlog";
 
-    # Apps stay off by default, and each connector asks before running tools
-    # because read access to private connector data is sensitive. Enable an
-    # app only for a measured need.
+    # Apps stay off by default. Slack viewing is available to every Codex role
+    # through this shared config; each read still asks for approval. Tool IDs
+    # and readOnlyHint values were checked against the installed Slack 0.1.8
+    # connector catalog in Codex 0.179.0 on 2026-12-23. New Slack tools stay
+    # disabled until explicitly reviewed and added here.
     apps = {
       _default = {
         enabled = false;
@@ -112,8 +114,39 @@ let
         open_world_enabled = false;
       };
 
-      slack = {
+      "asdk_app_69a1d78e929881919bba0dbda1f6436d" = {
+        enabled = true;
+        default_tools_enabled = false;
         default_tools_approval_mode = "prompt";
+        destructive_enabled = false;
+        open_world_enabled = false;
+        tools =
+          lib.genAttrs
+            [
+              "slack.search_mentions"
+              "slack.slack_get_reactions"
+              "slack.slack_list_channel_members"
+              "slack.slack_list_starred_items"
+              "slack.slack_list_user_channels"
+              "slack.slack_list_user_conversations"
+              "slack.slack_list_user_groups"
+              "slack.slack_list_workspaces"
+              "slack.slack_read_canvas"
+              "slack.slack_read_channel"
+              "slack.slack_read_file"
+              "slack.slack_read_list"
+              "slack.slack_read_list_comments"
+              "slack.slack_read_thread"
+              "slack.slack_read_user_profile"
+              "slack.slack_search_channels"
+              "slack.slack_search_emojis"
+              "slack.slack_search_public"
+              "slack.slack_search_public_and_private"
+              "slack.slack_search_users"
+            ]
+            (_: {
+              enabled = true;
+            });
       };
       gmail = {
         default_tools_approval_mode = "prompt";
