@@ -25,8 +25,7 @@ separate operation.
 
 - [Machine setup](references/machine-setup.md) and
   [Nix operations](references/nix-operations.md)
-- [Operating concepts](references/operating-concepts.md) and
-  [repository boundaries](references/repo-ai-operating-contract.md)
+- [Operating concepts and review responsibilities](references/operating-concepts.md)
 - [PanePals migration and rollback](references/panepals-cutover.md)
 - [Harness](references/harness-guidance.md) — Claude/Codex config and hooks.
 - [Skill Management](references/skills-management.md) — authoring, validation

@@ -10,11 +10,19 @@ installed, validated, or explained.
   `nix/home-manager/agents/` as editable sources. Do not hand-edit installed
   <!-- private-content-scan: allow-next-line -->
   outputs under `~/.claude/` or `~/.codex/`.
-- Prefer prompt or skill guidance when a behavior can be expressed as agent
-  instructions. Use config, hooks, or deny rules for hard guarantees and runtime
-  settings the engine must enforce.
-- Define shared policy once, then emit it to both Claude Code and Codex CLI when
-  possible. Per-runtime forks need a written reason.
+- Put cooperative instructions in the selected PanePals policy or a Skill.
+  Use runtime settings for startup options and enforce hard limits through
+  permissions, the sandbox and hooks. Prompt delivery does not enforce them.
+- Define common policy once under `nix/home-manager/agents/shared/`.
+  Adapt it to the formats each client accepts. Keep a client-specific
+  workaround in its consumer and document the limitation there.
+- Prefer behavior both clients support. Record necessary differences in
+  the [parity map](operating-concepts.md#3-claudecodex-parity-map).
+  For example, Claude uses an environment setting for native scrollback
+  while Codex gets a launch flag.
+- Keep provider packs reference-only until explicitly promoted. When
+  promoting a pack, check both Codex allowlists and Claude's active sources
+  in `agent-skills.nix`. Preserve the `external-references` router.
 - Keep `SKILL.md` short. Put detailed Claude Code, Codex CLI, workspace trust,
   changelog, or release-tracking material in `references/`.
 - Treat Claude workspace trust as part of harness diagnosis. Interactive
@@ -26,25 +34,18 @@ installed, validated, or explained.
 
 ## 2. Source Map
 
-- Harness principles:
-  `.agents/skills/dotfiles/references/agent-config-philosophy.md`
-- Command approval and writable surface:
-  `.agents/skills/dotfiles/references/agent-command-approval-design.md`
-- Software Factory A2A/PanePals boundary:
-  `.agents/skills/dotfiles/references/panepals-integration-boundary.md`
-- Operating model: `.agents/skills/dotfiles/references/operating-concepts.md`
-- AI workflow and artifacts:
-  `.agents/skills/dotfiles/references/repo-ai-operating-contract.md`
-- Hook architecture:
-  `.agents/skills/dotfiles/references/agent-hooks-architecture.md`
-- Bash deny model: `.agents/skills/dotfiles/references/deny-bash-design.md`
+- [Command approval](agent-command-approval-design.md) and
+  [Bash policy](deny-bash-design.md)
+- [Runtime ownership](operating-concepts.md) and
+  [PanePals integration](panepals-integration-boundary.md)
+- [Hook architecture](agent-hooks-architecture.md)
 - Skill installation: `nix/home-manager/agents/shared/agent-skills.nix`
 - Claude runtime config: `nix/home-manager/agents/claude/default.nix` and
   `claude-code.md`
 - Claude workspace trust: `claude-workspace-trust.md`
 - Codex runtime config: `nix/home-manager/agents/codex/default.nix` and
   `codex-cli.md`
-- Herdr terminal workspace manager: `herdr.md`
+- [Herdr terminal workspace manager](https://github.com/herdrdev/herdr)
 - Claude Code and Codex CLI version follow-up: `harness-updates.md`
 - PanePals role contract: `panepals help config`
 
@@ -103,17 +104,3 @@ source-only harness work unless the user explicitly requested that live repair.
 
 - Run `nix run '.#switch'` only when activation output needs to be materialized
   or tested.
-
-## 8. Reference Index
-
-- [Config Philosophy](agent-config-philosophy.md)
-- [Hooks Architecture](agent-hooks-architecture.md)
-- [Deny Bash Design](deny-bash-design.md)
-- [Command Approval Design](agent-command-approval-design.md)
-- [PanePals Integration Boundary](panepals-integration-boundary.md)
-- [AI Operating Contract](repo-ai-operating-contract.md)
-- [AI Review Boundaries](repo-ai-review-boundaries.md)
-- [Claude Code](claude-code.md)
-- [Claude Workspace Trust](claude-workspace-trust.md)
-- [Codex CLI](codex-cli.md)
-- [Harness Updates](harness-updates.md)
