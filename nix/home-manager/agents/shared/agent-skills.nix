@@ -1,7 +1,7 @@
 # Agent skills declarative management via agent-skills-nix.
 # Top-level skills/ holds two global dotfiles-authored Skills; repo-local
 # maintenance lives under .agents/skills/dotfiles. Generic workflows and
-# review procedures come from the pinned PanePals Skills and binary resources.
+# review procedures come from the pinned PanePals Skill packages.
 # This file consumes install-manifest.nix for shared installation targets.
 # Do not edit ~/.claude/skills or ~/.codex/skills directly.
 # cf. https://github.com/Kyure-A/agent-skills-nix
@@ -90,10 +90,10 @@ let
     local = {
       path = local-skills-validated;
     };
-    # Tracked thin Skills from the same PanePals input as the binary.
+    # Canonical Skill packages from the same PanePals input as the binary.
     panepals = {
       path = inputs.panepals;
-      subdir = "dist/skills";
+      subdir = "skills";
     };
     # Keep the upstream nested Skill unchanged, with its required MIT license.
     avoid-ai-writing = {

@@ -34,7 +34,7 @@
         exec ${pkgs.pinact}/bin/pinact run "$@"
       '';
       skillReleaseSurfaceFiles = "^((skills/.*)|(\\.agents/skills/.*)|(config/panepals/panepals\\.md)|(\\.github/workflows/.*\\.(yml|yaml))|(scripts/validation/validate-skill-private-content\\.sh))$";
-      waza = inputs.waza-overlay.packages.${system}.waza;
+      waza = inputs.nix-overlay.packages.${system}.waza;
     in
     {
       packages = if hasBetterleaks then { inherit betterleaks; } else { };

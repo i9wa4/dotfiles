@@ -1,13 +1,13 @@
 # Skills Management
 
-Manage the three authored global Skills in `skills/` and the repository-local
+Manage the authored global Skills in `skills/` and the repository-local
 maintenance Skill in `.agents/skills/dotfiles/`. The Claude pointer at
 `.claude/skills/dotfiles` resolves to the latter. Keep runtime hooks and
 engine configuration in their Nix sources.
 
 **USE FOR:** add, edit, rename, remove, inspect, validate, or publish Agent
 Skills; improve frontmatter, trigger descriptions, body structure, references,
-scripts, assets, or eval files; run Waza, tag-only publish dry-runs,
+scripts, assets, or eval files; run Waza, packaging dry runs,
 pre-commit/CI harnesses, and catalog diagnostics.
 
 **DO NOT USE FOR:** runtime hooks, engine config, broad docs migrations, or
@@ -31,9 +31,8 @@ and `~/.codex/skills` (private-content-scan: allow; generic output).
    Address readiness, trigger clarity, budget, links, eval gaps, and complexity.
 5. Treat Waza as quality/eval readiness. The deterministic commit gates are
    the frontmatter, private-content, and trigger-eval validators wired into
-   pre-commit; a tag push publishes global `skills/` entries via
-   `gh skill publish` (dry-run with `gh skill publish --dry-run`). The
-   repo-local maintenance Skill is excluded from catalog publication.
+   pre-commit. See [Releasing](../../../../RELEASING.md) for tag checks
+   and GitHub Release creation.
 6. Verify the changed surface, then report remaining Waza findings.
 
 ## 2. Troubleshooting
@@ -51,7 +50,7 @@ Commands and fallbacks live in
 | pre-commit (staged files)         | frontmatter, Waza check, private-content scan, trigger matrix | Structural readiness, no private content, trigger mapping consistency |
 | CI (`nix flake check`, all files) | same hooks over the whole tree                                | Catches commits that bypassed local hooks                             |
 | CI (spec conformance)             | `gh skill publish --dry-run`                                  | agentskills.io naming rules, frontmatter shape, allowed-tools format  |
-| Tag push (`v*`)                   | `release.yaml`: flake check, dry-run, `gh skill publish`      | Actual catalog publication                                            |
+| Tag push (`v*`)                   | `release.yaml` validates the flake and Skill packaging        | GitHub Release creation                                               |
 
 Waza validators run from the working tree (`scripts/validation/*.sh`), so
 editing a validator takes effect on the next commit without re-entering the

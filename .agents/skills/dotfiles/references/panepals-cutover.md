@@ -11,8 +11,8 @@ workspace.
 
 The staging input is named `panepals` and, before the repository rename, points
 to an exact published commit in `i9wa4/tmux-a2a-postman`. Its default Nix
-package must export the `panepals` executable and matching `dist/skills`. After
-the human renames the upstream repository, update the URL in a separate
+package must export the `panepals` executable and matching `skills/` packages.
+After the human renames the upstream repository, update the URL in a separate
 authorized cutover. Keep the package and Skill source on the same resolved lock
 revision. Do not substitute an unverified tag or a future repository URL.
 

@@ -25,3 +25,5 @@ For the system model, read the
 [operating concepts](.agents/skills/dotfiles/references/operating-concepts.md).
 For the AI runtime and review contract, read the
 [repo AI operating contract](.agents/skills/dotfiles/references/repo-ai-operating-contract.md).
+
+See [Contributing](CONTRIBUTING.md) and [Releasing](RELEASING.md).

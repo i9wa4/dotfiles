@@ -113,7 +113,8 @@ func TestSharedListenerAndOneShotRetry(t *testing.T) {
 		t.Fatal("failed import was not reported")
 	}
 	path := filepath.Join(queue, entries[0].Name())
-	if raw, err := os.ReadFile(path); err != nil || string(raw) != "<@U1> hello" {
+	const want = "Slack sender: <@U2>\nReplies go to the original Slack thread. Use Slack mrkdwn.\n\n<@U1> hello"
+	if raw, err := os.ReadFile(path); err != nil || string(raw) != want {
 		t.Fatal(string(raw), err)
 	}
 	if err = os.WriteFile(script, []byte(`#!/bin/sh

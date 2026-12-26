@@ -59,9 +59,12 @@
     };
 
     panepals = {
-      url = "github:i9wa4/tmux-panepals/v0.23.0";
+      url = "github:i9wa4/tmux-panepals/v0.24.0";
     };
-    waza-overlay.url = "github:i9wa4/waza-overlay";
+    nix-overlay = {
+      url = "github:i9wa4/nix-overlay";
+      inputs.git-hooks.follows = "git-hooks";
+    };
 
     # Pinned to a commit; no follows (keeps upstream's nixpkgs/bun2nix pin)
     backlog-md = {
@@ -143,7 +146,6 @@
           devShells = {
             # Local development (includes CI tools + pre-commit hooks)
             default = pkgs.mkShell {
-              packages = [ config.packages.reco ];
               shellHook = ''
                 ${config.pre-commit.installationScript}
                 # git then uses its default hooks folder, which linked worktrees share

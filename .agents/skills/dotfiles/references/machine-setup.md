@@ -21,10 +21,10 @@
    ssh username@hostname
    ```
 
-1. Generate SSH key
+1. Reuse your existing key. Only generate a key if you need a new one
 
    ```sh
-   ssh-keygen -t ed25519 -N "" -f ~/.ssh/github
+   ssh-keygen -t ed25519 -f ~/.ssh/github
    ```
 
 1. Copy public key
@@ -46,7 +46,7 @@
    - Key type: Signing Key
    - Paste the same public key
 
-1. Configure SSH
+1. Configure SSH (skip this block if the host is already configured)
 
    ```sh
    cat >> ~/.ssh/config << 'EOF'
@@ -61,6 +61,41 @@
    ```sh
    ssh -T github.com
    ```
+
+#### 2.1.1. macOS commit signing
+
+Once, in a local terminal, add the same key to the login agent and save
+its passphrase in Keychain. Approve the macOS prompt if requested.
+
+```sh
+/usr/bin/ssh-add --apple-use-keychain ~/.ssh/github
+```
+
+For a key without a passphrase, use `/usr/bin/ssh-add ~/.ssh/github`.
+Git uses the shell's SSH agent. On macOS, signing can load this key
+from Keychain into the default launchd agent. `git signing-check` only
+checks availability. An empty agent before the first signature is normal.
+
+After a fresh login, run this in a local terminal. The test creates an
+unreferenced signed commit in a temporary repository and removes it on success.
+
+```sh
+/usr/bin/ssh-keygen -lf ~/.ssh/github.pub
+(
+  set -eu
+  tmp=$(mktemp -d)
+  git init -q "$tmp"
+  cd "$tmp"
+  git commit --allow-empty -S -m 'Signing check'
+  git signing-check
+  git cat-file commit HEAD | grep '^gpgsig -----BEGIN SSH SIGNATURE-----'
+  cd ..
+  rm -rf "$tmp"
+)
+```
+
+This checks signature creation. Git's allowed signers file separately
+controls which signatures you trust.
 
 ### 2.2. Install Nix
 

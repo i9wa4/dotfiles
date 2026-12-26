@@ -269,7 +269,7 @@ tr_dir="$(make_hook_dir tr-fails)"
 cp "$tmp_dir/deny-bash-patterns.sh" "$tr_dir/deny-bash-patterns.sh"
 tr_bin="$tmp_dir/tr-fails-bin"
 mkdir "$tr_bin"
-printf '#!/bin/sh\nexit 1\n' >"$tr_bin/tr"
+printf '#!/bin/sh\ncat >/dev/null\nexit 1\n' >"$tr_bin/tr"
 chmod +x "$tr_bin/tr"
 for c in 'cat .env' 'cat ~/.ssh/id_rsa' 'git show HEAD:.env' 'git -c alias.x=show x HEAD:README.md' 'cat README.md'; do
   tr_payload="$(hook_input "$c")"
