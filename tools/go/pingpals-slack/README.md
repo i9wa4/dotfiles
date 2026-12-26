@@ -170,10 +170,8 @@ across panes to override it. Keep this directory private.
   `panepals help external` before changing the bound destination.
 
 Channel messages include sender IDs and a source link built from the workspace
-URL and message timestamp. Optionally set `SLACK_SENDER_LABELS` before starting
-the listener, for example `export SLACK_SENDER_LABELS='{"U123":"Daiki","B456":"mini-uma"}'`.
-Use your own IDs. Bot labels take precedence over user labels, then the event
-username if present. Without a name, only IDs are shown. Labels are for display only.
+URL and message timestamp. The event username is included only when supplied.
+PanePals receives the literal `<@USER_ID>` without resolving a display name.
 Verify the original post before relying on its author's authority.
 If the workspace URL is missing, the link is omitted. If the header would
 exceed the delivery limit, only the original text is delivered.
