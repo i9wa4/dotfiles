@@ -13,7 +13,7 @@ globally installed or loaded in unrelated repositories.
   chooses host composition and top-level outputs. `nix/nix-darwin/` owns common
   macOS system settings. `nix/home-manager/` owns user-session tools and
   cross-platform behavior.
-- `nix/home-manager/agents/shared/agent-skills.nix` selects the three
+- `nix/home-manager/agents/shared/agent-skills.nix` selects the
   dotfiles-authored personal/global Skills, the pinned PanePals distribution,
   active third-party Skills and reference-only provider packs. It emits Claude
   and Codex installations; generated home directories are outputs, not sources.
@@ -42,6 +42,33 @@ owns repository setup, Nix, hooks, editor/terminal settings and integration.
 Source changes, Nix evaluation, installed-machine activation and live agent
 behavior are different evidence stages; report each separately.
 
+PanePals assigns roles and review routes. Pane titles and VDE layout do
+not grant authority. Preserve scoped human approval and check the concrete
+target and runtime permissions before an effect. Use repository-relative
+paths or stable URLs in public reports.
+
+### 2.1. Review responsibilities
+
+The
+[six review stages](https://zenn.dev/kenimo49/articles/code-review-6-stages-ai-human-boundary)
+have different owners. A designated reviewer can complete an internal review.
+Human authorization still governs external actions.
+
+1. **Format** — run the repository formatters and check the diff.
+2. **Lint** — require the deterministic CI, secret and policy checks.
+   Record any scoped exception. Automate repeated mechanical findings.
+3. **Style** — a responsible reviewer checks local conventions, trigger
+   wording, reader needs and consistency across clients.
+4. **Logic** — the owner checks requirements, edge cases and focused
+   evidence. Include failure behavior, existing data and rollback.
+5. **Design** — the human or designated owner decides which module owns
+   a behavior. Explain cross-module changes and compatibility costs.
+6. **Architecture** — record the human decision before changing sandbox,
+   credentials, role authority, CI strategy or publication boundaries.
+
+AI review informs these decisions. Follow the installed PanePals review
+procedure for perspective selection, coverage and final aggregation.
+
 ## 3. Claude/Codex parity map
 
 The shared Nix sources target comparable worker behavior. These rows describe
@@ -61,11 +88,9 @@ Update them when changing either runtime's setting.
 
 `nix/home-manager/agents/claude/default.nix`,
 `nix/home-manager/agents/codex/default.nix` and the selected PanePals
-configuration are the authoritative settings. Both runtimes use the shared
-Bash deny source
-and curated Skill sources. Claude's MCP servers and Codex Apps remain separate
-product surfaces.
+configuration are the authoritative settings. Both clients receive local
+MCP definitions from `shared/mcp-servers.nix`. Claude.ai account connections
+and Codex Apps are separate from that local server list.
 
-For the concrete agent setup see `nix/home-manager/agents/README.md`,
-[Harness](harness-guidance.md) and
-[Repo AI Contract](repo-ai-operating-contract.md).
+See [Harness](harness-guidance.md) and
+[Command Approval Design](agent-command-approval-design.md).

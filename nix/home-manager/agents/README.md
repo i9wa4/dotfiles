@@ -28,10 +28,8 @@ the builtin default, so changing that selection requires an explicit choice.
 The shared AGENTS/CLAUDE bootstrap does not duplicate the role contract.
 
 For local environment and harness design, start with the
-[repo-local dotfiles Skill](../../../.agents/skills/dotfiles/SKILL.md),
-[operating concepts](../../../.agents/skills/dotfiles/references/operating-concepts.md)
-and
-[repo AI contract](../../../.agents/skills/dotfiles/references/repo-ai-operating-contract.md).
+[repo-local dotfiles Skill](../../../.agents/skills/dotfiles/SKILL.md) and
+[operating concepts](../../../.agents/skills/dotfiles/references/operating-concepts.md).
 Use the current binary's `help config` and matching Skill bodies for PanePals
 behavior. `nix flake check` validates source-level integration;
 `nix run '.#switch'` activates a selected machine profile only when explicitly
