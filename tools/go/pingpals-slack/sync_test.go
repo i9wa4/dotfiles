@@ -16,8 +16,10 @@ func TestSlackRouting(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"type":"events_api","payload":{"team_id":"T1","event":{"type":"message","channel":"C1234","user":"U2","text":"check","ts":"1700000001.000001"}}}`), &e); err != nil {
 		t.Fatal(err)
 	}
+	s.workspace = "https://example.slack.com"
+	s.labels = map[string]string{"U2": "Daiki", "B2": "mini-uma"}
 	name, body := s.request(e)
-	if s.thread(name) != e.Payload.Event.TS || string(body) != "check" {
+	if s.thread(name) != e.Payload.Event.TS || string(body) != "Slack sender: name=\"Daiki\" user=\"U2\" bot=\"\"\nSource: https://example.slack.com/archives/C1234/p1700000001000001\n\ncheck" {
 		t.Fatal(name, string(body))
 	}
 	if retry, _ := s.request(e); retry != name {
@@ -25,7 +27,16 @@ func TestSlackRouting(t *testing.T) {
 	}
 	e.Payload.Event.Thread = "1700000000.000000"
 	e.Payload.Event.Subtype = "bot_message"
-	reply, _ := s.request(e)
+	e.Payload.Event.BotID = "B2"
+	reply, message := s.request(e)
+	if !strings.Contains(string(message), `name="mini-uma" user="U2" bot="B2"`) || !strings.Contains(string(message), "p1700000001000001?thread_ts=1700000000.000000&cid=C1234") {
+		t.Fatal(string(message))
+	}
+	full := e
+	full.Payload.Event.Text = strings.Repeat("x", 32768)
+	if _, got := s.request(full); string(got) != full.Payload.Event.Text {
+		t.Fatal("lost maximum-length message")
+	}
 	if s.thread(reply) != e.Payload.Event.Thread || reply == name {
 		t.Fatal(reply)
 	}
