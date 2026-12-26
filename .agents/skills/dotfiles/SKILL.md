@@ -16,7 +16,7 @@ description: |
 
 This Skill is local to this repository. Read the relevant source, reference and
 Git status before editing. Work in an isolated worktree for changes. Keep the
-macOS Apple Silicon and Ubuntu 24.04/WSL2 targets in view. Use repository checks
+macOS Apple Silicon and Ubuntu 24.04 targets in view. Use repository checks
 for the changed surface; run `nix flake check` for flake or installed-agent
 changes. Report actual results and remaining limits. Machine activation is a
 separate operation.
