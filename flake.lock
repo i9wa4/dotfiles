@@ -456,11 +456,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1798245302,
-        "narHash": "sha256-3A6wskfuXU1Dugv+0Gszlv8JIgfxgqEwDyc6IuLw0X8=",
+        "lastModified": 1798258111,
+        "narHash": "sha256-ZZpncp3LioNppkYrUZq2l+Xb3+U2LFR8hkwO5HYCDDQ=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "a83a6b434d3ab1083723be6a6da99790f0fcf6bd",
+        "rev": "771c2a69cf844dbf47b1e128fe1d47dcc6fd4644",
         "type": "github"
       },
       "original": {
