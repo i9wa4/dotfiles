@@ -32,8 +32,9 @@ separate operation.
   migration boundary and rollback.
 - [Harness](references/harness-guidance.md) — Claude/Codex config, hooks, MCP
   and selected PanePals integration.
-- [Workspace](references/workspace-guidance.md) — tmux, pane identity and
-  environment navigation.
+- [tmux pane operations](references/workspace-tmux-pane-operations.md) and
+  [VDE layout](references/workspace-vde-layout-internals.md) — pane targeting
+  and local layout configuration.
 - [Skill Management](references/skills-management.md) — authoring, validation
   and publishing.
 - [Repo AI Contract](references/repo-ai-operating-contract.md) — local runtime
@@ -44,4 +45,6 @@ separate operation.
 
 PanePals's pinned Skills and CLI help own generic Git/GitHub operations,
 communication, records and review procedures. The installed `panepals.md` owns
-roles, topology and authority; this repository owns its selection and wiring.
+roles, topology and authority. This repository owns its selection and wiring.
+Keep worktrees under the intended parent workspace so PanePals can resolve
+the directory hierarchy.
