@@ -1,4 +1,4 @@
-# Releasing dotfiles
+# Releasing
 
 ## 1. Check the release
 
