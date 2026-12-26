@@ -1,6 +1,6 @@
 # Dotfiles Operating Concepts
 
-This repository manages the macOS Apple Silicon and Ubuntu 24.04/WSL2
+This repository manages the macOS Apple Silicon and Ubuntu 24.04
 engineering environment with Nix. The checked-in configuration binds terminal,
 editor, shell, Claude Code, Codex and tmux behavior to repeatable machine
 profiles. The repo-local [dotfiles Skill](../SKILL.md) is its maintenance entry;
