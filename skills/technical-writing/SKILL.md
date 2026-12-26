@@ -16,27 +16,37 @@ description: |
 
 # Technical Writing
 
-Respect source rights and approved provider/data boundaries; ask if unclear.
+Respect source rights and approved provider/data boundaries. Ask if unclear.
 
-1. Identify source language and task. Load `avoid-ai-writing` for English and
-   `yomiyasu` for Japanese from the Skill catalog.
-2. Route the work:
-   - New Japanese text from notes: draft complete English, revise it with
-     `avoid-ai-writing`, translate faithfully, then refine with `yomiyasu`.
-   - Existing Japanese draft: keep its wording and voice as the baseline;
-     revise with `yomiyasu`. For structural changes, optionally consult
-     `avoid-ai-writing` on argument, edit the Japanese original, then finish
-     with `yomiyasu`.
-   - Existing English text: revise with `avoid-ai-writing`. For new
-     English-only writing, draft then refine English without translating.
-   - Review only: consult `avoid-ai-writing` for English or `yomiyasu` for
-     Japanese. Report findings without editing; preserve claims and qualifiers.
-   - English to Japanese: translate faithfully, refining English first when
-     useful, then use `yomiyasu`. Japanese to English: translate faithfully,
-     then refine English with `avoid-ai-writing`.
+1. Identify the source language and task. Load Skills from the catalog.
+   Refine English with `avoid-ai-writing` and Japanese with `yomiyasu`.
 
-3. Compare final text to **original materials**. Preserve claims, terms,
-   identifiers, units, negation, uncertainty, constraints, citations and intent;
-   flag unsupported additions.
-4. Optionally use [Vale and Harper](references/vale-and-harper.md) for
-   proofreading; treat findings as suggestions.
+2. Follow the language route.
+
+   - New Japanese prose from notes. Draft complete English, refine, translate
+     faithfully, then refine the Japanese.
+   - Japanese draft. Keep wording and voice. For structural changes, optionally
+     consult `avoid-ai-writing` on the argument. Edit the Japanese original,
+     then refine it.
+   - English. Draft if needed, then refine. Keep English-only work in English.
+   - Review. Consult the language's Skill. Report findings without edits.
+     Preserve claims and qualifiers.
+   - English to Japanese. Refine English first if useful, translate faithfully,
+     then refine the Japanese.
+   - Japanese to English. Translate faithfully, then refine the English.
+
+3. Check original materials. Preserve claims, terms, identifiers, units,
+   negation, uncertainty, constraints, citations, and intent. Flag unsupported
+   additions. [Vale and Harper](references/vale-and-harper.md) are optional
+   proofreading aids. Treat findings as suggestions.
+
+## 1. Structure and procedures
+
+Choose a Diátaxis mode by reader goal. A README can mix modes. Tutorials teach
+through observable results. How-tos guide tasks. References support lookup.
+Explanations cover reasons, constraints, alternatives, and trade-offs. Keep
+the author's perspective.
+
+Put prerequisites, conditions, and warnings before steps. State source-backed
+expectations, especially before slow commands. Use exact identifiers and
+consistent terms. Make actors, references, scope, and negation explicit.
