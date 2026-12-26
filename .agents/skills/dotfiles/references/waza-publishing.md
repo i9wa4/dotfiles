@@ -58,11 +58,11 @@ waza --no-update-check check skills/<name> --format json |
   '
 ```
 
-`waza check` can exit 0 even when `.skills[].ready` is false. When making a
-blocking gate, parse JSON instead of trusting the process exit code. The
-dotfiles pre-commit gate blocks invalid spec/frontmatter, broken links, and
-token-budget violations. In Nix build sandboxes, the hook skips the link gate
-because Waza counts external URLs and the sandbox has no network access.
+`waza check` reports readiness findings and can exit 0 even when a Skill
+is not ready. Review spec and link findings directly. The hook no longer
+interprets the JSON report or blocks on broken links. The Nix sandbox has
+no network access. The separate `waza tokens check --strict` command fails
+on token limit violations.
 
 Prioritize Waza findings in this order:
 
@@ -87,22 +87,18 @@ For source-only skill edits:
 
 ```sh
 bash scripts/validation/validate-skill-frontmatter.sh skills
-bash scripts/validation/validate-skill-waza.sh skills/<name>/SKILL.md
+waza --no-update-check check skills/<name>/SKILL.md
+waza --no-update-check tokens check --strict skills/<name>/SKILL.md
 git diff --check
 ```
 
-The pre-commit hook `skill-waza-check` runs
-`scripts/validation/validate-skill-waza.sh` for changed paths under `skills/`.
-Normal commits therefore check only changed skill directories;
-`pre-commit run --all-files` and `nix flake check` check every skill.
+The `skill-waza-check` hook checks all Skill entry points under `skills/`
+and `.agents/skills/` when either tree changes. Local commits and
+`nix flake check` use the same Waza package from nix-overlay.
 
 Run relevant pre-commit hooks for changed skill/docs files. Run `nix flake
 check` when Nix, workflow, or shared harness files changed. `nix run '.#switch'`
 is only needed when verifying installed runtime output.
 
-Keep default pre-commit focused on deterministic, local checks: frontmatter,
-Waza readiness for changed skills, private-content scanning, formatting, and
-shell checks. Put `gh skill publish --dry-run`,
-`waza run` prompt evals, and `waza quality` in release-flow procedures, task
-artifacts, or skill guidance unless a future eval is explicitly cheap, stable,
-and credential-free.
+Pre-commit also runs frontmatter checks, private-content scanning, offline
+trigger tests and formatting. Keep live model evaluation separate.
