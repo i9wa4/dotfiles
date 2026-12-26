@@ -10,16 +10,12 @@ if [[ ${1:-} == --check ]]; then
   fi
 else
   # Leave verification and other signing identities alone.
-  signing_key() {
-    while (($# > 1)); do
-      if [[ $1 == -f ]]; then
-        printf '%s' "$2"
-        return
-      fi
-      shift
-    done
+  signs_github_key() {
+    [[ ${1:-} == -Y && ${2:-} == sign ]] || return 1
+    while (($# > 1)) && [[ $1 != -f ]]; do shift; done
+    [[ ${1:-} == -f && ${2:-} == "$key" ]]
   }
-  if [[ ${1:-} != -Y || ${2:-} != sign || $(signing_key "$@") != "$key" ]]; then
+  if ! signs_github_key "$@"; then
     exec /usr/bin/ssh-keygen "$@"
   fi
 fi
@@ -29,10 +25,11 @@ unavailable() {
   exit 2
 }
 
-# Restored panes can inherit a socket from a previous login.
-SSH_AUTH_SOCK=$(/bin/launchctl getenv SSH_AUTH_SOCK) || unavailable
-export SSH_AUTH_SOCK
-[[ -S $SSH_AUTH_SOCK ]] || unavailable
+# Only use the inherited macOS login socket. Restored panes may have a stale path.
+if [[ ${SSH_AUTH_SOCK:-} != /var/run/com.apple.launchd.*/Listeners || ! -S ${SSH_AUTH_SOCK:-} ]]; then
+  SSH_AUTH_SOCK=$(/bin/launchctl getenv SSH_AUTH_SOCK) || unavailable
+  export SSH_AUTH_SOCK
+fi
 
 if ! info=$(/usr/bin/ssh-keygen -E sha256 -lf "$key" 2>/dev/null); then
   echo 'Check that ~/.ssh/github.pub contains the signing public key.' >&2
@@ -41,7 +38,6 @@ fi
 read -r _ fingerprint _ <<<"$info"
 identities=$(/usr/bin/ssh-add -l -E sha256 2>/dev/null) || {
   [[ $? == 1 ]] || unavailable
-  identities=
 }
 if ! /usr/bin/awk -v fp="$fingerprint" '$2 == fp { found=1 } END { exit !found }' <<<"$identities"; then
   if [[ $1 == --check ]] || ! /usr/bin/ssh-add -q --apple-use-keychain "$HOME/.ssh/github" </dev/null; then
