@@ -42,7 +42,7 @@ Current deterministic gates include:
 - `gitleaks` and `betterleaks` for secret scanning.
 - `waza run` for offline trigger tests.
 - `waza check` and `waza tokens check --strict`.
-- `scripts/validation/validate-skill-private-content.sh`.
+- The pre-commit `private-content` rule for local paths and identifiers.
 - CI checks wired through `.github/workflows/ci.yaml`.
 
 When a Stage 1-2 issue is not covered by automation, the preferred follow-up
