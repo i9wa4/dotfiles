@@ -9,8 +9,8 @@ per-version history that the old tracking notes held stays in Git, at the parent
 commit:
 <https://github.com/i9wa4/dotfiles/tree/304ebb28e043fde4a68e3e4e638b3a7d24b94f37/.agents/skills/dotfiles/references>
 
-The two "Last checked" lines are machine-readable: keep their wording and date
-format exactly.
+`harness-version-gap` reads both "Last checked" lines. Keep their wording and
+date format. Only advance these versions after a full review.
 
 ## 1. Claude Code
 
@@ -51,7 +51,7 @@ Targeted review of v0.179.0 (2026-12-20):
 - Remove ignored top-level `command_attribution` and `network_access` keys.
 - Only Lazygit Ctrl-G sets `approval_policy=never` for its read-only Codex run.
 
-Last full Codex CLI review: v0.167.1 (2026-11-16)
+Last checked Codex CLI version: v0.167.1 (2026-11-16)
 
 Applied to the configuration up to that version:
 
