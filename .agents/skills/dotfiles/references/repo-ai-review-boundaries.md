@@ -149,4 +149,3 @@ No new third-party review service is added. AI review remains evidence for
 Style, Logic, Design, and Architecture, but only deterministic automation can
 fully own Format and Lint. Logic, Design, and Architecture approval must remain
 grounded in human or designated-owner judgment plus explicit verification.
-
