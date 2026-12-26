@@ -111,9 +111,13 @@ in
       pkgs.harper
       pkgs.jq
       pkgs.neovim
-      # nixd 2.9.4 uses the pre-LLVM 23 ParseCommandLineOptions API.
-      # Restore pkgs.nixd once it builds with the default LLVM in nixpkgs.
-      (pkgs.nixd.override { llvmPackages = pkgs.llvmPackages_22; })
+      # Restore pkgs.nixd once nixpkgs handles LLVM's VFS argument.
+      (pkgs.nixd.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + lib.optionalString (old.version == "2.9.4") ''
+          sed -i '/ParseCommandLineOptions(.*", nullptr,$/s/nullptr,$/nullptr, nullptr,/' \
+            tools/nixd.cpp tools/nixd-attrset-eval.cpp
+        '';
+      }))
       pkgs.ripgrep
       pkgs.rumdl
       pkgs.shellcheck
