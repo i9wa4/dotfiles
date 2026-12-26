@@ -64,13 +64,16 @@ type slackEnvelope struct {
 	ID      string `json:"envelope_id"`
 	Payload struct {
 		Team  string `json:"team_id"`
-		Event struct {
-			Type, Subtype, Channel, User, Text, TS string
-			Username                               string
-			BotID                                  string `json:"bot_id"`
-			Thread                                 string `json:"thread_ts"`
-		}
+		Event slackMessage
 	}
+}
+
+type slackMessage struct {
+	Type, Subtype, Channel, User, Text, TS string
+	Username                               string
+	BotID                                  string `json:"bot_id"`
+	Thread                                 string `json:"thread_ts"`
+	Edited                                 *struct{}
 }
 
 var (
@@ -219,6 +222,11 @@ func (s slackBridge) sync(ctx context.Context, dir string) (resultErr error) {
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
 	}
+	h, err := loadHistory(queue, s.started)
+	if err != nil {
+		return err
+	}
+	historyErr := s.catchUp(ctx, queue, &h)
 	entries, err := os.ReadDir(queue)
 	if err != nil {
 		return err
@@ -232,10 +240,33 @@ func (s slackBridge) sync(ctx context.Context, dir string) (resultErr error) {
 		if err != nil {
 			return err
 		}
-		if _, err = s.exchange(ctx, e.Name(), body); err != nil {
-			return err
+		ts := s.postTime(e.Name())
+		if ts == "" || !h.Sent[ts] {
+			if _, err = s.exchange(ctx, e.Name(), body); err != nil {
+				return err
+			}
+			if ts != "" && s.bot != "" {
+				h.Sent[ts] = true
+				if err = h.save(queue); err != nil {
+					return err
+				}
+			}
 		}
 		if err = os.Remove(path); err != nil {
+			return err
+		}
+	}
+	if h.Complete {
+		h.Oldest, h.Upper, h.Latest, h.Complete = h.Upper, "", "", false
+		// Retain recent receipts for delayed socket redeliveries. Never
+		// discard a pending live post just because it predates the scan.
+		cutoff := min(h.Oldest, stamp(s.started-time.Hour.Microseconds()))
+		for ts := range h.Sent {
+			if ts < cutoff {
+				delete(h.Sent, ts)
+			}
+		}
+		if err = h.save(queue); err != nil {
 			return err
 		}
 	}
@@ -243,7 +274,7 @@ func (s slackBridge) sync(ctx context.Context, dir string) (resultErr error) {
 	if err != nil {
 		return err
 	}
-	return s.sendReports(ctx, result.Root, result.Reports)
+	return errors.Join(historyErr, s.sendReports(ctx, result.Root, result.Reports))
 }
 
 type report struct {
