@@ -116,6 +116,7 @@ func (s slackBridge) request(env slackEnvelope) (string, []byte) {
 		}
 		header += "\nSource: " + link
 	}
+	header += "\nReplies go to the original Slack thread. Use Slack mrkdwn."
 	if len(header)+2+len(body) <= 32768 {
 		body = []byte(header + "\n\n" + e.Text)
 	}
@@ -150,19 +151,11 @@ func (s slackBridge) sendReports(ctx context.Context, root string, reports []rep
 		if len([]rune(text)) > 40000 {
 			return errors.New("outgoing Slack report exceeds 40000 characters")
 		}
-		post := map[string]any{"channel": s.channel, "text": text, "mrkdwn": false, "unfurl_links": false, "unfurl_media": false}
-		// Keep text for notifications, screen readers and clients without blocks.
-		if len([]rune(text)) <= 12000 {
-			post["blocks"] = []map[string]string{{"type": "markdown", "text": text}}
-		}
+		post := map[string]any{"channel": s.channel, "text": text, "mrkdwn": true, "unfurl_links": false, "unfurl_media": false}
 		if !r.Fresh {
 			post["thread_ts"] = thread
 		}
-		result, err := s.call(ctx, "chat.postMessage", s.bot, post)
-		if err != nil && result.Error == "invalid_blocks" && post["blocks"] != nil {
-			delete(post, "blocks")
-			_, err = s.call(ctx, "chat.postMessage", s.bot, post)
-		}
+		_, err := s.call(ctx, "chat.postMessage", s.bot, post)
 		if err != nil {
 			return err
 		}
