@@ -23,7 +23,6 @@ import (
 type slackBridge struct {
 	bot, channel, self, team, botID string
 	workspace                       string
-	labels                          map[string]string
 	started                         int64
 	client                          *http.Client
 }
@@ -100,15 +99,9 @@ func (s slackBridge) request(env slackEnvelope) (string, []byte) {
 	if len(body) > 32768 {
 		return "", nil
 	}
-	label := e.Username
-	if alias := s.labels[e.BotID]; e.BotID != "" && alias != "" {
-		label = alias
-	} else if alias := s.labels[e.User]; e.User != "" && alias != "" {
-		label = alias
-	}
 	header := "Slack sender:"
-	if label != "" {
-		header += fmt.Sprintf(" name=%q", label)
+	if e.Username != "" {
+		header += fmt.Sprintf(" name=%q", e.Username)
 	}
 	if e.User != "" {
 		header += " <@" + e.User + ">"
@@ -196,11 +189,6 @@ func newBridge(ctx context.Context) (slackBridge, error) {
 	}
 	if auth.User == "" || auth.Team == "" {
 		return s, errors.New("expected a Slack workspace bot")
-	}
-	if labels := os.Getenv("SLACK_SENDER_LABELS"); labels != "" {
-		if err := json.Unmarshal([]byte(labels), &s.labels); err != nil {
-			return s, errors.New("expected SLACK_SENDER_LABELS to map Slack IDs to names")
-		}
 	}
 	s.workspace = strings.TrimRight(auth.URL, "/")
 	s.self, s.team, s.botID, s.started = auth.User, auth.Team, auth.BotID, started
