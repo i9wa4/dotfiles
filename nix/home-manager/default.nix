@@ -112,6 +112,7 @@ in
       pkgs.jq
       pkgs.neovim
       # nixd 2.9.4 uses the pre-LLVM 23 ParseCommandLineOptions API.
+      # Restore pkgs.nixd once it builds with the default LLVM in nixpkgs.
       (pkgs.nixd.override { llvmPackages = pkgs.llvmPackages_22; })
       pkgs.ripgrep
       pkgs.rumdl
