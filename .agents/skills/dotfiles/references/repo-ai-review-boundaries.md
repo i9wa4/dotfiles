@@ -73,7 +73,7 @@ Logic review covers whether behavior matches the intended contract. In this
 repo, examples include:
 
 - shell scripts that must distinguish command position from inert payload text
-- Nix activation code that must be idempotent across macOS and Ubuntu/WSL2
+- Nix activation code that must be idempotent across macOS and Ubuntu
 - storage cleanup commands where preview, preserve, and rollback semantics
   matter
 - hook policy where a deterministic deny must not scan untrusted prose as
@@ -120,7 +120,7 @@ Architecture-level examples in this repo include:
 - changing the PanePals role topology or approval lane
 - changing branch publication assumptions or shared-base protection strategy
 - making a tool mandatory for CI, switch, or normal daily use across macOS and
-  Ubuntu/WSL2
+  Ubuntu
 
 AI can prepare options, risk tables, and prior-art summaries. It cannot approve
 the architecture. A Stage 6 decision should be captured in an ADR-style doc or
