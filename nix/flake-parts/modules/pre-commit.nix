@@ -125,17 +125,15 @@
           };
           skill-waza-check = {
             enable = true;
-            entry = "${pkgs.writeScript "skill-waza-check" ''
-              #!${pkgs.bash}/bin/bash
-              export WAZA_BIN=${waza}/bin/waza
-              export JQ_BIN=${pkgs.jq}/bin/jq
-              if [ -n "''${NIX_BUILD_TOP:-}" ]; then
-                export SKILL_WAZA_CHECK_LINKS=0
-              fi
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-waza.sh "$@"
+            entry = "${pkgs.writeShellScript "skill-waza-check" ''
+              set -eu
+              for skill in skills/*/SKILL.md .agents/skills/*/SKILL.md; do
+                ${waza}/bin/waza --no-update-check check "$skill"
+              done
+              exec ${waza}/bin/waza --no-update-check tokens check --strict skills/*/SKILL.md .agents/skills/*/SKILL.md
             ''}";
             files = "^(skills/|\\.agents/skills/)";
-            require_serial = true;
+            pass_filenames = false;
           };
           skill-private-content-scan = {
             enable = true;
@@ -226,3 +224,4 @@
       };
     };
 }
+

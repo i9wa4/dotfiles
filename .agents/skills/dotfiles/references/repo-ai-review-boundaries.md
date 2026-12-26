@@ -41,7 +41,7 @@ Current deterministic gates include:
 - `ruff` for Python utilities.
 - `gitleaks` and `betterleaks` for secret scanning.
 - `waza run` for offline trigger tests.
-- `scripts/validation/validate-skill-waza.sh`.
+- `waza check` and `waza tokens check --strict`.
 - `scripts/validation/validate-skill-private-content.sh`.
 - CI checks wired through `.github/workflows/ci.yaml`.
 
@@ -149,3 +149,4 @@ No new third-party review service is added. AI review remains evidence for
 Style, Logic, Design, and Architecture, but only deterministic automation can
 fully own Format and Lint. Logic, Design, and Architecture approval must remain
 grounded in human or designated-owner judgment plus explicit verification.
+
