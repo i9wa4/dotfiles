@@ -1,9 +1,14 @@
 {
   ghqRoot,
   lib,
+  pkgs,
   dotfilesDir,
   ...
 }:
+let
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  sshSigner = pkgs.writeShellScript "git-ssh-sign" (builtins.readFile ./git-ssh-sign.sh);
+in
 {
   # Git configuration (replaces Makefile git-config target)
   programs.git = {
@@ -61,6 +66,8 @@
       };
       ghq.root = ghqRoot;
       gpg.format = "ssh";
+      gpg.ssh.program = lib.mkIf isDarwin "${sshSigner}";
+      alias.signing-check = lib.mkIf isDarwin "!${sshSigner} --check";
       grep.lineNumber = true;
       http.sslVerify = true;
       init.defaultBranch = "main";

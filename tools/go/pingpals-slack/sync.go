@@ -22,6 +22,7 @@ import (
 
 type slackBridge struct {
 	bot, channel, self, team, botID string
+	workspace                       string
 	started                         int64
 	client                          *http.Client
 }
@@ -65,6 +66,7 @@ type slackEnvelope struct {
 		Team  string `json:"team_id"`
 		Event struct {
 			Type, Subtype, Channel, User, Text, TS string
+			Username                               string
 			BotID                                  string `json:"bot_id"`
 			Thread                                 string `json:"thread_ts"`
 		}
@@ -97,6 +99,27 @@ func (s slackBridge) request(env slackEnvelope) (string, []byte) {
 	if len(body) > 32768 {
 		return "", nil
 	}
+	header := "Slack sender:"
+	if e.Username != "" {
+		header += fmt.Sprintf(" name=%q", e.Username)
+	}
+	if e.User != "" {
+		header += " <@" + e.User + ">"
+	}
+	if e.BotID != "" {
+		header += fmt.Sprintf(" bot=%q", e.BotID)
+	}
+	if s.workspace != "" {
+		link := s.workspace + "/archives/" + s.channel + "/p" + strings.Replace(e.TS, ".", "", 1)
+		if thread != e.TS {
+			link += "?thread_ts=" + thread + "&cid=" + s.channel
+		}
+		header += "\nSource: " + link
+	}
+	header += "\nReplies go to the original Slack thread. Use Slack mrkdwn."
+	if len(header)+2+len(body) <= 32768 {
+		body = []byte(header + "\n\n" + e.Text)
+	}
 	return name, body
 }
 
@@ -128,19 +151,11 @@ func (s slackBridge) sendReports(ctx context.Context, root string, reports []rep
 		if len([]rune(text)) > 40000 {
 			return errors.New("outgoing Slack report exceeds 40000 characters")
 		}
-		post := map[string]any{"channel": s.channel, "text": text, "mrkdwn": false, "unfurl_links": false, "unfurl_media": false}
-		// Keep text for notifications, screen readers and clients without blocks.
-		if len([]rune(text)) <= 12000 {
-			post["blocks"] = []map[string]string{{"type": "markdown", "text": text}}
-		}
+		post := map[string]any{"channel": s.channel, "text": text, "mrkdwn": true, "unfurl_links": false, "unfurl_media": false}
 		if !r.Fresh {
 			post["thread_ts"] = thread
 		}
-		result, err := s.call(ctx, "chat.postMessage", s.bot, post)
-		if err != nil && result.Error == "invalid_blocks" && post["blocks"] != nil {
-			delete(post, "blocks")
-			_, err = s.call(ctx, "chat.postMessage", s.bot, post)
-		}
+		_, err := s.call(ctx, "chat.postMessage", s.bot, post)
 		if err != nil {
 			return err
 		}
@@ -168,6 +183,7 @@ func newBridge(ctx context.Context) (slackBridge, error) {
 	if auth.User == "" || auth.Team == "" {
 		return s, errors.New("expected a Slack workspace bot")
 	}
+	s.workspace = strings.TrimRight(auth.URL, "/")
 	s.self, s.team, s.botID, s.started = auth.User, auth.Team, auth.BotID, started
 	return s, nil
 }
