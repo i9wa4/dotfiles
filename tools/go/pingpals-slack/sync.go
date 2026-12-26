@@ -106,7 +106,16 @@ func (s slackBridge) request(env slackEnvelope) (string, []byte) {
 	} else if alias := s.labels[e.User]; e.User != "" && alias != "" {
 		label = alias
 	}
-	header := fmt.Sprintf("Slack sender: name=%q user=%q bot=%q", label, e.User, e.BotID)
+	header := "Slack sender:"
+	if label != "" {
+		header += fmt.Sprintf(" name=%q", label)
+	}
+	if e.User != "" {
+		header += " <@" + e.User + ">"
+	}
+	if e.BotID != "" {
+		header += fmt.Sprintf(" bot=%q", e.BotID)
+	}
 	if s.workspace != "" {
 		link := s.workspace + "/archives/" + s.channel + "/p" + strings.Replace(e.TS, ".", "", 1)
 		if thread != e.TS {
