@@ -201,9 +201,11 @@ cf. <https://github.com/nix-darwin/nix-darwin/issues/149>
 
 ## 5. Recover the macOS Tailscale LaunchDaemon
 
-The macOS `switch` app installs
-`/Library/LaunchDaemons/com.tailscale.tailscaled.plist` and reloads its
-system job. At one boot, launchd reported `Missing executable` for the
+nix-darwin manages `/Library/LaunchDaemons/com.tailscale.tailscaled.plist`.
+It reloads changed definitions. The switch app also recovers an unloaded job
+and starts a stopped daemon without killing a running one.
+
+At one boot, launchd reported `Missing executable` for the
 Nix-store `tailscaled` path before the service became available. The plist now
 starts `/bin/sh`, waits for `/nix/store` with `/bin/wait4path`, then executes
 `tailscaled` ([PR #451](https://github.com/i9wa4/dotfiles/pull/451)). The
