@@ -23,11 +23,7 @@
       panepalsUpdateScript = ./../../../scripts/nix/input-update-panepals.sh;
       tailscaledLabel = "com.tailscale.tailscaled";
 
-      # Neither standalone home-manager (Ubuntu) nor a plain nix-darwin
-      # environment.systemPackages entry (macOS) can declare a root-level
-      # service on their own, so both service definitions are generated here
-      # and (re)installed on every `switch` -- one shared pattern instead of
-      # leaning on nix-darwin's services.tailscale module for macOS only.
+      # Standalone Home Manager cannot install a root systemd unit.
       tailscaledUnit = pkgs.writeText "tailscaled.service" ''
         [Unit]
         Description=Tailscale node agent
@@ -51,34 +47,6 @@
         [Install]
         WantedBy=multi-user.target
       '';
-
-      # macOS equivalent of tailscaledUnit above, as a LaunchDaemon plist.
-      # cf. nix-darwin's modules/services/tailscale.nix (launchd.daemons.tailscaled),
-      # reimplemented directly here to keep the nix-darwin-specific surface at zero.
-      # lib.generators.toPlist renders the XML; only this attrset needs editing.
-      #
-      # /nix is a separate APFS volume that can mount after launchd first
-      # evaluates a boot-time job. A job whose ProgramArguments[0] is a
-      # /nix/store path can then fail with "Missing executable"; in the
-      # observed incident the job did not come back until it was manually
-      # booted out and bootstrapped again. Start through /bin/sh and wait for
-      # /nix/store first, like the other Nix LaunchDaemons (nix-daemon,
-      # activate-system, nix-gc). The waiting program must live outside /nix,
-      # so no wrapper script in the store here. /bin/wait4path has no timeout
-      # and only checks the /nix/store directory, not the tailscaled path
-      # itself.
-      tailscaledPlist = pkgs.writeText "com.tailscale.tailscaled.plist" (
-        lib.generators.toPlist { escape = true; } {
-          Label = tailscaledLabel;
-          ProgramArguments = [
-            "/bin/sh"
-            "-c"
-            "/bin/wait4path /nix/store && exec ${lib.escapeShellArg "${pkgs.tailscale}/bin/tailscaled"}"
-          ];
-          RunAtLoad = true;
-          KeepAlive = true;
-        }
-      );
     in
     {
       apps = {
@@ -98,38 +66,13 @@
                   sudo -H darwin-rebuild switch --impure --flake ".#$profile"
                   sudo -H ${pkgs.nix}/bin/nix-env --profile /nix/var/nix/profiles/system --delete-generations 1d
 
-                  # tailscaled LaunchDaemon: idempotent (re)install, safe to
-                  # run on every switch. Regenerates the plist so it always
-                  # points at the current nixpkgs tailscale store path.
-                  sudo install -m644 ${tailscaledPlist} /Library/LaunchDaemons/com.tailscale.tailscaled.plist
-                  sudo launchctl bootout system /Library/LaunchDaemons/com.tailscale.tailscaled.plist 2>/dev/null || true
-                  sudo launchctl bootstrap system /Library/LaunchDaemons/com.tailscale.tailscaled.plist
+                  service_status() { sudo launchctl print system/${tailscaledLabel}; }
                   sudo launchctl enable system/${tailscaledLabel}
-                  sudo launchctl kickstart -k system/${tailscaledLabel}
-                  sudo launchctl print system/${tailscaledLabel} >/dev/null
-
-                  # Registration is not readiness: the wrapper may still be
-                  # waiting for /nix/store, or tailscaled may have exited.
-                  tailscale_ready=false
-                  tailscale_status_error=
-                  for (( attempt = 1; attempt <= 12; attempt++ )); do
-                    if tailscale_status_error=$(
-                      ${pkgs.coreutils}/bin/timeout --kill-after=2s 5s \
-                        ${pkgs.tailscale}/bin/tailscale status --json 2>&1 >/dev/null
-                    ); then
-                      tailscale_ready=true
-                      break
-                    fi
-                    [ "$attempt" -eq 12 ] || sleep 1
-                  done
-                  if [ "$tailscale_ready" != true ]; then
-                    printf 'tailscaled did not answer the local CLI after 12 attempts\n' >&2
-                    if [ -n "$tailscale_status_error" ]; then
-                      printf 'Last tailscale status error: %s\n' "$tailscale_status_error" >&2
-                    fi
-                    sudo launchctl print system/${tailscaledLabel} >&2 || true
-                    exit 1
+                  if ! service_status >/dev/null 2>&1; then
+                    sudo launchctl bootstrap system /Library/LaunchDaemons/${tailscaledLabel}.plist
                   fi
+                  # Without -k, kickstart leaves a running daemon alone.
+                  sudo launchctl kickstart system/${tailscaledLabel}
                 ''
               else
                 ''
@@ -139,15 +82,42 @@
                   nix run --access-tokens "github.com=$access_token" \
                     home-manager -- expire-generations '-1 days'
 
-                  # tailscaled systemd unit: idempotent (re)install, safe to
-                  # run on every switch. Regenerates the unit so it always
-                  # points at the current nixpkgs tailscale store path.
-                  sudo install -m644 ${tailscaledUnit} /etc/systemd/system/tailscaled.service
-                  sudo systemctl daemon-reload
-                  sudo systemctl enable --now tailscaled
+                  service_status() { sudo systemctl status --no-pager tailscaled; }
+                  unit=/etc/systemd/system/tailscaled.service
+                  action=start
+                  if ! cmp -s ${tailscaledUnit} "$unit"; then
+                    sudo install -m644 ${tailscaledUnit} "$unit"
+                    sudo systemctl daemon-reload
+                    action=restart
+                  fi
+                  sudo systemctl enable tailscaled
+                  sudo systemctl "$action" tailscaled
                   sudo systemctl is-active --quiet tailscaled
                 ''
             }
+
+            # Registration is not readiness: the wrapper may still be
+            # waiting for /nix/store, or tailscaled may have exited.
+            tailscale_ready=false
+            tailscale_status_error=
+            for (( attempt = 1; attempt <= 12; attempt++ )); do
+              if tailscale_status_error=$(
+                ${pkgs.coreutils}/bin/timeout --kill-after=2s 5s \
+                  ${pkgs.tailscale}/bin/tailscale status --json 2>&1 >/dev/null
+              ); then
+                tailscale_ready=true
+                break
+              fi
+              [ "$attempt" -eq 12 ] || sleep 1
+            done
+            if [ "$tailscale_ready" != true ]; then
+              printf 'tailscaled did not answer the local CLI after 12 attempts\n' >&2
+              if [ -n "$tailscale_status_error" ]; then
+                printf 'Last tailscale status error: %s\n' "$tailscale_status_error" >&2
+              fi
+              service_status >&2 || true
+              exit 1
+            fi
           ''}/bin/switch";
         };
 
