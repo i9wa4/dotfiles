@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Check the generated allowed-command lookup (allowed-bash-commands.txt).
-# Run from anywhere inside the repository; needs nix. Renders the file with
-# nix eval (or reads pre-rendered files, see `rendered` below; nix flake check
-# does this), then checks that its hand-written parts agree with the deny list
-# and with the hook. It only reads files and changes no allow or deny decision.
+# Run through nix flake check so the lookup and patterns use the same inputs.
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -14,29 +10,7 @@ fail() {
   exit 1
 }
 
-# Values normally come from nix eval. nix flake check cannot run nix eval in its
-# sandbox, so there RENDERED_DIR names a directory of files that Nix rendered
-# beforehand (lookup, patterns, escaped-hostile and the other escape inputs).
-rendered() {
-  local name=$1
-  shift
-  if [[ -n ${RENDERED_DIR:-} ]]; then
-    cat "$RENDERED_DIR/$name"
-  else
-    nix eval "$@"
-  fi
-}
-
-lookup=$(
-  rendered lookup --impure --raw --expr "
-    let
-      flake = builtins.getFlake \"$repo_root\";
-      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
-      denied = import $repo_root/nix/home-manager/agents/shared/bash-commands-denied.nix { inherit pkgs; };
-    in
-    builtins.readFile denied.claudeCode.lookupFile
-  "
-) || fail "the lookup file does not render"
+lookup=$(cat "${RENDERED_DIR:?Run nix flake check}/lookup")
 [[ -n $lookup ]] || fail "the lookup file is empty"
 
 # Section 2: the examples must not be commands that section 3 denies.
@@ -63,24 +37,15 @@ fi
 # The fixed sentence parts of the grep/rg summary and the limits.
 for phrase in \
   'grep, rg, ripgrep: allowed as a single command' \
-  'exactly one &&' \
+  'one simple command per call' \
   'Limits for every allowed command' \
   'Do not request approval for forms listed in section 3; follow their hint instead.' \
-  'no ; or && chaining onto other commands except the grep/rg form above'; do
+  'No pipelines, chaining, background jobs'; do
   grep -Fq -- "$phrase" <<<"$lookup" || fail "the lookup lacks: $phrase"
 done
 
 # The one-line allowed list in the denial message comes from the entries.
-patterns=$(
-  rendered patterns --impure --raw --expr "
-    let
-      flake = builtins.getFlake \"$repo_root\";
-      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
-      denied = import $repo_root/nix/home-manager/agents/shared/bash-commands-denied.nix { inherit pkgs; };
-    in
-    builtins.readFile denied.claudeCode.patternsFile
-  "
-) || fail "the patterns file does not render"
+patterns=$(cat "$RENDERED_DIR/patterns")
 summary=$(bash -c 'source /dev/stdin; printf "%s" "${ALLOWED_SUMMARY:-}"' <<<"$patterns") ||
   fail "the patterns file does not source"
 [[ $summary == 'Allowed without approval: '* ]] || fail "ALLOWED_SUMMARY is missing from the patterns file"
@@ -90,13 +55,7 @@ summary=$(bash -c 'source /dev/stdin; printf "%s" "${ALLOWED_SUMMARY:-}"' <<<"$p
 # a quote and a command substitution are neither executed nor altered.
 marker_dir=$(mktemp -d)
 hostile="it's \$(touch $marker_dir/should-not-exist) \`touch $marker_dir/should-not-exist\` x"
-escaped=$(HOSTILE_VALUE="$hostile" rendered escaped-hostile --impure --raw --expr "
-    let
-      flake = builtins.getFlake \"$repo_root\";
-      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
-    in
-    pkgs.lib.escapeShellArg (builtins.getEnv \"HOSTILE_VALUE\")
-  ") || fail "the escape path does not render"
+escaped=$(cat "$RENDERED_DIR/escaped-hostile")
 # The pre-rendered value holds a placeholder for the temporary directory.
 escaped=${escaped//@MARKER@/$marker_dir}
 round_trip=$(bash -c "V=$escaped; printf '%s' \"\$V\"") || fail "the escaped value does not source"
@@ -107,25 +66,12 @@ rm -rf "$marker_dir"
 # A deny regex that holds a single quote survives the same escaping as one
 # array element, and the generated deny arrays stay the same length.
 regex_literal="^it's([[:space:]]|\$)"
-escaped_regex=$(REGEX_VALUE="$regex_literal" rendered escaped-regex --impure --raw --expr "
-    let
-      flake = builtins.getFlake \"$repo_root\";
-      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
-    in
-    pkgs.lib.escapeShellArg (builtins.getEnv \"REGEX_VALUE\")
-  ") || fail "the regex escape path does not render"
+escaped_regex=$(cat "$RENDERED_DIR/escaped-regex")
 regex_round=$(bash -c "A=($escaped_regex); printf '%s' \"\${A[0]}\"") || fail "the escaped regex does not source"
 [[ $regex_round == "$regex_literal" ]] || fail "the escaped regex did not round-trip literally"
 # The same holds for an allow regex: an entry whose regex holds a single quote
 # is rendered by the real allow-fragment function as one literal array element.
-allow_fragment=$(rendered allow-fragment-hostile --impure --raw --expr "
-    let
-      flake = builtins.getFlake \"$repo_root\";
-      pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
-      allowed = import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { };
-    in
-    allowed.mkAllowPatternsFragmentFor pkgs.lib.escapeShellArg [ { argv = [ \"it's\" ]; note = \"test entry\"; } ]
-  ") || fail "the allow fragment does not render"
+allow_fragment=$(cat "$RENDERED_DIR/allow-fragment-hostile")
 allow_round=$(bash -c "$allow_fragment"$'\n''printf "%s %s" "${#ALLOW_PATTERNS[@]}" "${ALLOW_PATTERNS[0]}"') ||
   fail "the allow fragment does not source"
 [[ $allow_round == "1 $regex_literal" ]] || fail "the allow fragment did not keep the quoted regex literal: $allow_round"
@@ -176,6 +122,7 @@ rg foo .env
 ripgrep token .
 ripgrep foo .env | cat
 grep foo; ls
+cd /tmp && grep foo file.txt
 DENY_CASES
 while IFS= read -r c; do
   [[ $(decision "$c") == allow ]] || fail "expected allow: $c"
@@ -183,7 +130,6 @@ done <<'ALLOW_CASES'
 grep foo file.txt
 rg -n foo .
 ripgrep foo src
-cd /tmp && grep foo file.txt
 ALLOW_CASES
 # Shell shapes and risky words inside grep/rg arguments stay denied.
 # shellcheck disable=SC2016 # literal command text, not an expansion
