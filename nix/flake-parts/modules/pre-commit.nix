@@ -154,7 +154,9 @@
               for skill in skills/*/SKILL.md .agents/skills/*/SKILL.md; do
                 suite="''${skill%/*}/evals"
                 test -s "$suite/eval.yaml"
-                compgen -G "$suite/tasks/*.yaml" >/dev/null
+                for task in "$suite"/tasks/*.yaml; do
+                  test -s "$task"
+                done
                 ${waza}/bin/waza --no-update-check run "$suite/eval.yaml"
               done
             ''}";
