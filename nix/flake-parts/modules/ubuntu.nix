@@ -29,7 +29,6 @@ let
         (
           {
             pkgs,
-            lib,
             ...
           }:
           {
@@ -57,12 +56,6 @@ let
               packages = [ pkgs.tailscale ];
               # Timezone data (not needed on macOS)
               sessionVariables.TZDIR = "${pkgs.tzdata}/share/zoneinfo";
-              # Start ssh-agent if not running
-              activation.startSshAgent = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-                if [ -z "''${SSH_AUTH_SOCK:-}" ]; then
-                  eval $(${pkgs.openssh}/bin/ssh-agent)
-                fi
-              '';
             };
           }
         )
