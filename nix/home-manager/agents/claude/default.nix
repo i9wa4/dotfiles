@@ -104,7 +104,11 @@ let
           hooks = [
             {
               type = "command";
-              command = "$CLAUDE_CONFIG_DIR/scripts/pretooluse-deny-bash.sh";
+              command = toString (
+                import ../shared/bash-hook.nix {
+                  inherit pkgs scriptsDir;
+                }
+              );
             }
           ];
         }

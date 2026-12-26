@@ -33,7 +33,9 @@ updates:
       prefix: "chore(deps)"
 
   - package-ecosystem: "gomod"
-    directory: "/tools/go"
+    directories:
+      - "/tools/go"
+      - "/tools/shell-guard"
     schedule:
       interval: "monthly"
     cooldown:

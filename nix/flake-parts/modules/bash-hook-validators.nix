@@ -52,6 +52,7 @@
       ];
     in
     {
+      checks.shell-guard = pkgs.callPackage ../../packages/shell-guard.nix { };
       checks.bash-hook-validators =
         pkgs.runCommand "bash-hook-validators"
           {

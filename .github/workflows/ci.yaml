@@ -60,10 +60,11 @@ jobs:
       - name: Check Go modules and lint tools
         run: |
           nix develop .#ci --command bash -euc '
-            cd tools/go
-            go mod tidy -diff
-            go mod verify
-            golangci-lint run ./...
+            for module in tools/go tools/shell-guard; do
+              go -C "$module" mod tidy -diff
+              go -C "$module" mod verify
+              (cd "$module" && golangci-lint run ./...)
+            done
           '
 
       - name: Validate Agent Skills spec conformance
