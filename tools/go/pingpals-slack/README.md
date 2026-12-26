@@ -144,7 +144,9 @@ governs the agent's use of any other tools it has.
 
 To reply in the original Slack thread, substitute the claimed Slack message
 ID. The second example starts a new channel post with the default owner.
-Both examples send real messages on the next sync.
+Both examples send real messages on the next sync. Use Slack `mrkdwn`
+for replies and new posts. Use `*bold*` for emphasis and avoid Markdown tables.
+Do not copy sender mentions into replies unless you intend to notify them.
 
 ```sh
 panepals send-heredoc --to CLAIMED_ID <<'BODY'
