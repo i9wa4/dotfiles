@@ -149,11 +149,15 @@
           };
           skill-trigger-evals-check = {
             enable = true;
-            entry = "${pkgs.writeScript "skill-trigger-evals-check" ''
-              #!${pkgs.bash}/bin/bash
-              export WAZA_BIN=${waza}/bin/waza
-              for root in skills .agents/skills; do
-                ${pkgs.bash}/bin/bash scripts/validation/validate-skill-trigger-evals.sh "$root" || exit 1
+            entry = "${pkgs.writeShellScript "skill-trigger-evals-check" ''
+              set -eu
+              for skill in skills/*/SKILL.md .agents/skills/*/SKILL.md; do
+                suite="''${skill%/*}/evals"
+                test -s "$suite/eval.yaml"
+                for task in "$suite"/tasks/*.yaml; do
+                  test -s "$task"
+                done
+                ${waza}/bin/waza --no-update-check run "$suite/eval.yaml"
               done
             ''}";
             files = "^(skills/|\\.agents/skills/).*(SKILL\\.md|evals/.*)$";
