@@ -51,7 +51,7 @@ Japanese prompts when they reflect actual use.
   nix-overlay for both trees. Pre-commit and `nix flake check` use the same
   hooks. Command failures, strict token limits and failed offline evaluations
   block the check. Readiness and link findings can be advisory.
-- Pre-commit's built-in `pygrep` checks release text for local paths,
+- The pre-commit hook runs ripgrep on release text for local paths,
   runtime IDs and cloud identifiers. It honors inline and next-line
   exceptions. GitLeaks and Betterleaks still scan for secrets. The old
   custom staged-file discovery and report mode are gone.
