@@ -149,7 +149,10 @@ class PnpmActivationTest(unittest.TestCase):
         result = self.run_activation("success")
         self.assertCountEqual(
             [c for c in self.calls() if c.startswith("aikido-pnpm")],
-            [f"aikido-pnpm remove -g {pkg}" for pkg in ("cf", "vde-layout", "vde-monitor")],
+            [
+                f"aikido-pnpm remove -g {pkg}"
+                for pkg in ("cf", "vde-layout", "vde-monitor")
+            ],
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(SENTINEL, result.stdout)
