@@ -34,10 +34,7 @@ in
       packages = {
         go-tools = pkgs.callPackage ../packages/go-tools.nix { };
         inherit (pkgs) gh-actions-lock;
-        waza = inputs.waza-overlay.packages.${system}.waza;
-        reco = pkgs.callPackage ../packages/reco.nix {
-          inherit system;
-        };
+        inherit (inputs.nix-overlay.packages.${system}) reco waza;
       };
     };
 }

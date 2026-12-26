@@ -31,7 +31,7 @@ let
   backlogMd = inputs.backlog-md.packages.${system}.default;
   markdownFormatter = inputs.markdown-formatter.packages.${system}.default;
   panepalsPackage = inputs.panepals.packages.${system}.default;
-  wazaPackage = inputs.waza-overlay.packages.${system}.waza;
+  overlayPackages = inputs.nix-overlay.packages.${system};
 
 in
 {
@@ -101,7 +101,6 @@ in
       pkgs.acli
       pkgs.awscli2
       pkgs.azure-cli
-      pkgs.databricks-cli
       pkgs.fd
       pkgs.fzf
       pkgs.ghq
@@ -132,7 +131,11 @@ in
       pnpmPackage
       (pkgs.callPackage ../packages/go-tools.nix { })
       panepalsPackage
-      wazaPackage
+      overlayPackages.cf
+      overlayPackages.databricks-cli
+      overlayPackages.vde-layout
+      overlayPackages.vde-monitor
+      overlayPackages.waza
       # AI agent CLIs (versions tracked by flake.lock; was previously installed via nix profile)
       # ccusage includes Codex usage subcommands.
       # Antigravity exposes the `agy` command.

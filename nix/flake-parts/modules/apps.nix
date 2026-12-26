@@ -5,7 +5,7 @@
 #   nix run '.#switch'       -- rebuild and activate configuration
 #                               (Linux expires Home Manager generations older than 1 day;
 #                                macOS expires system generations older than 1 day)
-#   nix run '.#update'       -- update flake inputs and reco pin; preserve an exact PanePals candidate commit
+#   nix run '.#update'       -- update flake inputs; preserve an exact PanePals candidate commit
 #   nix run '.#check'        -- check flake configuration
 #   nix run '.#apt-upgrade'  -- apt-get update && upgrade (Linux only)
 { lib, ... }:
@@ -22,7 +22,6 @@
       gh = lib.getExe pkgs.gh;
       nix = lib.getExe pkgs.nix;
       panepalsUpdateScript = ./../../../scripts/nix/input-update-panepals.sh;
-      recoUpdateScript = ./../../../scripts/nix/package-update-reco.sh;
       tailscaledLabel = "com.tailscale.tailscaled";
 
       # Neither standalone home-manager (Ubuntu) nor a plain nix-darwin
@@ -161,8 +160,6 @@
             PANEPALS_GH=${gh} PANEPALS_JQ=${lib.getExe pkgs.jq} PANEPALS_PYTHON=${lib.getExe pkgs.python3} \
               ${pkgs.bash}/bin/bash ${panepalsUpdateScript}
             ${nix} flake update --access-tokens "github.com=$access_token"
-            RECO_GH=${gh} RECO_NIX=${nix} \
-              ${pkgs.bash}/bin/bash ${recoUpdateScript}
           ''}/bin/update";
         };
 
