@@ -28,23 +28,14 @@ __snippet_add "(macOS) caffeinate" "caffeinate" "sudo pmset disablesleep" ""
 __snippet_add "(vde-layout) main" "vm" "vde-layout main" ""
 
 __snippet_expand() {
-  local suffix="${1:-}"
-  local keyword prefix context index
+  local keyword="${LBUFFER##*[[:space:]]}" index context
+  # (ie) finds the first literal match, even for shell metacharacters.
+  index=${__snippet_keywords[(ie)$keyword]}
+  (( index <= $#__snippet_keywords )) || return 1
+  context="${__snippet_contexts[$index]}"
+  [[ -z "$context" || "$LBUFFER" =~ $context ]] || return 1
 
-  keyword="${LBUFFER##*[[:space:]]}"
-  [[ -n "$keyword" ]] || return 1
-
-  prefix="${LBUFFER[1,$(( ${#LBUFFER} - ${#keyword} ))]}"
-  for index in {1..$#__snippet_keywords}; do
-    [[ "${__snippet_keywords[$index]}" == "$keyword" ]] || continue
-    context="${__snippet_contexts[$index]}"
-    [[ -z "$context" || "$LBUFFER" =~ $context ]] || continue
-
-    LBUFFER="${prefix}${__snippet_bodies[$index]}${suffix}"
-    return 0
-  done
-
-  return 1
+  LBUFFER="${LBUFFER%"$keyword"}${__snippet_bodies[$index]}${1:-}"
 }
 
 __snippet_magic_space() {
