@@ -133,11 +133,18 @@ in
       markdownFormatter
       (pkgs.callPackage ../packages/go-tools.nix { })
       panepalsPackage
-      overlayPackages.cf
+      # Keep private node_modules out of the shared profile.
+      (pkgs.buildEnv {
+        name = "npm-clis";
+        paths = [
+          overlayPackages.cf
+          overlayPackages.vde-layout
+          overlayPackages.vde-monitor
+        ];
+        pathsToLink = [ "/bin" ];
+      })
       overlayPackages.databricks-cli
       overlayPackages.safe-chain
-      overlayPackages.vde-layout
-      overlayPackages.vde-monitor
       overlayPackages.waza
       # AI agent CLIs (versions tracked by flake.lock; was previously installed via nix profile)
       # ccusage includes Codex usage subcommands.
