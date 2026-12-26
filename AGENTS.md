@@ -1,8 +1,8 @@
-# Dotfiles
+# AGENTS.md
 
-Start with @CONTRIBUTING.md and the repository-local
-[dotfiles Skill](.agents/skills/dotfiles/SKILL.md). Keep machine-specific
-procedures in the Skill references. Leave host activation to the user.
+Follow @CONTRIBUTING.md for setup and checks. Read the
+[dotfiles Skill](.agents/skills/dotfiles/SKILL.md) for machine-specific
+procedures. Keep those procedures in the Skill references. Leave host
+activation to the user.
 
-Follow @RELEASING.md only for an explicit release request. A PR or successful
-check does not authorize tagging or publishing.
+Follow @RELEASING.md only when the user explicitly requests a release.
