@@ -6,6 +6,7 @@
   lib,
   config,
   dotfilesDir,
+  overlayPackages,
   ...
 }:
 let
@@ -167,12 +168,12 @@ in
       source "${zshDir}/tmux-session.zsh"
       source "${zshDir}/navigation.zsh"
 
-      # Safe-chain
-      if [[ -f ~/.safe-chain/scripts/init-posix.sh ]]; then
-        source ~/.safe-chain/scripts/init-posix.sh
-        # Keep npm/npx absent while retaining Safe-chain wrappers for pnpm, uv, etc.
-        unfunction npm npx 2>/dev/null || true
-      fi
+      # Use the pinned binary even if an old pnpm shim is still on PATH.
+      safe-chain() { ${overlayPackages.safe-chain}/bin/safe-chain "$@"; }
+      for tool in uv uvx pip pip3 pipx poetry pdm python python3; do
+        alias "$tool=safe-chain $tool"
+      done
+      unset tool
 
       # Local config (machine-specific, not version controlled)
       if [[ -f ~/.zshrc.local ]]; then
