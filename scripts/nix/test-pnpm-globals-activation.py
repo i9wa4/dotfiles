@@ -49,13 +49,8 @@ pnpm)
   case "$1" in
   config) exit 0 ;;
   list)
-    if [ "$SCENARIO" = "success" ]; then
-      echo '[{"dependencies":{"@aikidosec/safe-chain":{},"vde-layout":{},"vde-monitor":{}}}]'
-    else
-      echo '[{"dependencies":{"@aikidosec/safe-chain":{}}}]'
-    fi
+    echo '[{"dependencies":{"@aikidosec/safe-chain":{},"cf":{},"vde-layout":{},"vde-monitor":{},"other":{}}}]'
     ;;
-  outdated) echo '[]' ;;
   add)
     case "$SCENARIO" in
     registry-failure) echo "ERR_PNPM_FETCH_404" >&2; exit 1 ;;
@@ -74,9 +69,7 @@ safe-chain) mkdir -p "$HOME/.safe-chain/scripts"; : >"$HOME/.safe-chain/scripts/
 aikido-pnpm)
   [ "$SCENARIO" = "guarded-exit-3" ] && exit 3
   [ "$SCENARIO" = "guarded-registry-failure" ] && exit 1
-  make_tool vde-layout
-  make_tool vde-monitor
-  make_tool vde-monitor-hook
+  exit 0
   ;;
 esac
 """
@@ -154,6 +147,13 @@ class PnpmActivationTest(unittest.TestCase):
 
     def test_success_is_silent_and_reaches_next_step(self):
         result = self.run_activation("success")
+        self.assertCountEqual(
+            [c for c in self.calls() if c.startswith("aikido-pnpm")],
+            [
+                f"aikido-pnpm remove -g {pkg}"
+                for pkg in ("cf", "vde-layout", "vde-monitor")
+            ],
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(SENTINEL, result.stdout)
         self.assertNotIn(WARNING, result.stderr)
@@ -196,14 +196,14 @@ class PnpmActivationTest(unittest.TestCase):
         self.assertNotIn(WARNING, result.stderr)
         self.assertFalse(any(c.startswith("aikido-pnpm") for c in self.calls()))
 
-    def test_guarded_install_failure_warns_and_continues(self):
+    def test_guarded_remove_failure_warns_and_continues(self):
         result = self.run_activation("guarded-registry-failure")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(SENTINEL, result.stdout)
         self.assertIn(f"{WARNING} (exit 1); activation continues", result.stderr)
 
     def test_child_exit_3_is_not_mistaken_for_a_missing_guard(self):
-        # The guarded install (aikido-pnpm) exiting 3 on its own is an ordinary
+        # The guarded removal (aikido-pnpm) exiting 3 on its own is an ordinary
         # failure: the trap reports it as exit 1, so activation only warns.
         result = self.run_activation("guarded-exit-3")
         self.assertEqual(result.returncode, 0, result.stderr)

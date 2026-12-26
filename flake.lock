@@ -572,6 +572,27 @@
         "type": "github"
       }
     },
+    "nix-overlay": {
+      "inputs": {
+        "git-hooks": [
+          "git-hooks"
+        ],
+        "nixpkgs": "nixpkgs_5"
+      },
+      "locked": {
+        "lastModified": 1798285754,
+        "narHash": "sha256-x0kHjSB8cIZsVFxf0zFsFGIU/WwCOlP1UtkC4ILcWQg=",
+        "owner": "i9wa4",
+        "repo": "nix-overlay",
+        "rev": "de1431064dd12497276de811301df73c98af03c1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "i9wa4",
+        "repo": "nix-overlay",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1794890597,
@@ -727,11 +748,11 @@
         "markdown-formatter": "markdown-formatter",
         "nix-darwin": "nix-darwin",
         "nix-index-database": "nix-index-database",
+        "nix-overlay": "nix-overlay",
         "nixpkgs": "nixpkgs_3",
         "panepals": "panepals",
         "tmux-resurrect": "tmux-resurrect",
         "treefmt-nix": "treefmt-nix_3",
-        "waza-overlay": "waza-overlay_2",
         "yomiyasu": "yomiyasu"
       }
     },
@@ -872,24 +893,6 @@
         "owner": "i9wa4",
         "repo": "waza-overlay",
         "rev": "6c23f4e7aab3e62ea80e22b65359c1ab10d5476c",
-        "type": "github"
-      },
-      "original": {
-        "owner": "i9wa4",
-        "repo": "waza-overlay",
-        "type": "github"
-      }
-    },
-    "waza-overlay_2": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_5"
-      },
-      "locked": {
-        "lastModified": 1797918625,
-        "narHash": "sha256-FJYBBYdl159Vycqqi7GqdRO9WETuWC8I8GrBr7lXhCg=",
-        "owner": "i9wa4",
-        "repo": "waza-overlay",
-        "rev": "fbf4a4c950390cc4ecb46e1eeb53f6152e8dbd43",
         "type": "github"
       },
       "original": {

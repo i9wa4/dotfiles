@@ -63,37 +63,6 @@ pnpm_package_installed() {
     ' >/dev/null
 }
 
-# Version pins for upstream releases that are broken at install time.
-# A pinned package is installed at the pinned version and skipped by the
-# auto-update loop; remove the pin once a fixed release ships.
-pnpm_package_spec() {
-  case "$1" in
-  "vde-monitor")
-    # 0.9.3 ships an unresolvable "zod@catalog:" dependency spec.
-    echo "vde-monitor@0.9.2"
-    ;;
-  *)
-    echo "$1"
-    ;;
-  esac
-}
-
-pnpm_package_ready() {
-  pnpm_package_installed "$1" || return 1
-  case "$1" in
-  "vde-layout")
-    [ -x "${pnpm_bin}/vde-layout" ]
-    ;;
-  "vde-monitor")
-    [ -x "${pnpm_bin}/vde-monitor" ] &&
-      [ -x "${pnpm_bin}/vde-monitor-hook" ]
-    ;;
-  *)
-    return 0
-    ;;
-  esac
-}
-
 remove_legacy_npm_package_dir() {
   pkg="$1"
   pkg_dir="${legacy_npm_prefix}/lib/node_modules/$pkg"
@@ -128,20 +97,12 @@ remove_legacy_npm_shim() {
 }
 
 safe_chain_package="@aikidosec/safe-chain"
-pnpm_packages=(
-  "cf" # Cloudflare unified CLI (binaries: cf, cloudflare).
-  "vde-layout"
-  "vde-monitor"
-)
-retained_pnpm_packages=(
-  "$safe_chain_package"
-  "${pnpm_packages[@]}"
-)
+overlay_packages=(cf vde-layout vde-monitor)
 
 legacy_npm_packages=(
   "$safe_chain_package"
   "ctx7" # Retired CLI: remove old npm installs during the next switch.
-  "${pnpm_packages[@]}"
+  "${overlay_packages[@]}"
 )
 legacy_npm_shims=(
   "aikido-bun"
@@ -159,6 +120,8 @@ legacy_npm_shims=(
   "aikido-uv"
   "aikido-uvx"
   "aikido-yarn"
+  "cf"
+  "cloudflare"
   "ctx7"
   "devcontainer"
   "safe-chain"
@@ -216,74 +179,9 @@ fi
 export SAFE_CHAIN_LOGGING=silent
 export SAFE_CHAIN_MINIMUM_PACKAGE_AGE_HOURS="$pnpm_minimum_release_age_hours"
 
-installed_json=$("$pnpm" list -g --depth=0 --json 2>/dev/null || true)
-installed_packages=""
-if [ -n "$installed_json" ]; then
-  installed_packages=$(printf '%s\n' "$installed_json" |
-    "$jq_bin" -r '
-      if type == "array" then
-        (.[0].dependencies // {})
-      else
-        (.dependencies // {})
-      end | keys[]?
-    ' || true)
-fi
-for pkg in $installed_packages; do
-  keep=0
-  for want in "${retained_pnpm_packages[@]}"; do
-    if [ "$pkg" = "$want" ]; then
-      keep=1
-      break
-    fi
-  done
-  if [ "$keep" -eq 0 ]; then
-    echo "Uninstalling unmanaged pnpm package $pkg..."
-    "$pnpm" remove -g "$pkg"
+# Remove former dotfiles globals so their shims cannot shadow Nix.
+for pkg in "${overlay_packages[@]}"; do
+  if pnpm_package_installed "$pkg"; then
+    "$guarded_pnpm" remove -g "$pkg"
   fi
 done
-
-missing_packages=()
-for pkg in "${pnpm_packages[@]}"; do
-  if ! pnpm_package_ready "$pkg"; then
-    echo "Installing $pkg..."
-    missing_packages+=("$(pnpm_package_spec "$pkg")")
-  fi
-done
-if [ "${#missing_packages[@]}" -gt 0 ]; then
-  "$guarded_pnpm" add -g "${missing_packages[@]}"
-fi
-
-# Update only repo-managed packages; the pnpm global directory may contain
-# user-managed globals too.
-outdated_json=$("$pnpm" outdated -g --format json 2>/dev/null || true)
-outdated=""
-if [ -n "$outdated_json" ]; then
-  outdated=$(printf '%s\n' "$outdated_json" |
-    "$jq_bin" -r '
-      if type == "array" then
-        .[] | .name? // .packageName? // empty
-      else
-        keys[]?
-      end
-    ' || true)
-fi
-managed_outdated_packages=()
-for pkg in $outdated; do
-  if [ "$(pnpm_package_spec "$pkg")" != "$pkg" ]; then
-    echo "Skipping pinned pnpm package $pkg."
-    continue
-  fi
-  for want in "${pnpm_packages[@]}"; do
-    if [ "$pkg" = "$want" ]; then
-      managed_outdated_packages+=("$pkg")
-      break
-    fi
-  done
-done
-if [ "${#managed_outdated_packages[@]}" -gt 0 ]; then
-  echo "Updating outdated packages:"
-  printf '%s\n' "${managed_outdated_packages[@]}"
-  "$guarded_pnpm" add -g "${managed_outdated_packages[@]}"
-else
-  echo "No managed pnpm package updates needed."
-fi
