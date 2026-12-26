@@ -178,11 +178,11 @@
     "databricks-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798181498,
-        "narHash": "sha256-kEO/C7alo0igdXVHW0ZsrYsft/hX+UC5dv/drbIGtDM=",
+        "lastModified": 1798186917,
+        "narHash": "sha256-WPSTfoIw/Frmx2zYWy8riwia0uZsTeeMNKc7dZ5q3/8=",
         "owner": "databricks",
         "repo": "databricks-agent-skills",
-        "rev": "1e19201c20e5e747f3aa13dff6a2c4d6a629b843",
+        "rev": "c61d17f5a939328dc0bb4befd66920cd5146ff22",
         "type": "github"
       },
       "original": {
@@ -434,11 +434,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798081427,
-        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
+        "lastModified": 1798249372,
+        "narHash": "sha256-yM6W4sQ/zq3zhPxuGWHf+3YWEmdH2kLDiOzrBLToFt4=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
+        "rev": "b6cc56a63aff4bbf35f9b147820d3ff55a4acdce",
         "type": "github"
       },
       "original": {
@@ -456,11 +456,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1798172209,
-        "narHash": "sha256-4WKyfu5aLJGqMKK+vbMgpmVFUO0HDix5ifz749SpQ00=",
+        "lastModified": 1798258111,
+        "narHash": "sha256-ZZpncp3LioNppkYrUZq2l+Xb3+U2LFR8hkwO5HYCDDQ=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "5e4913b73623c8c07ac9a52f55744527f7d4e636",
+        "rev": "771c2a69cf844dbf47b1e128fe1d47dcc6fd4644",
         "type": "github"
       },
       "original": {
@@ -572,6 +572,27 @@
         "type": "github"
       }
     },
+    "nix-overlay": {
+      "inputs": {
+        "git-hooks": [
+          "git-hooks"
+        ],
+        "nixpkgs": "nixpkgs_5"
+      },
+      "locked": {
+        "lastModified": 1798286989,
+        "narHash": "sha256-tBb4McPMzfU3joWLptbdfirINIfwaGpNrqwSxhVxejE=",
+        "owner": "i9wa4",
+        "repo": "nix-overlay",
+        "rev": "cdc0073fec0bb942c512a6a7d4c819215508eb3f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "i9wa4",
+        "repo": "nix-overlay",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1794890597,
@@ -636,11 +657,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1797493581,
-        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "lastModified": 1798117420,
+        "narHash": "sha256-3JbMOm22c9+edqJPdHHyrNy2zn7h1H2W5NJuYBT8C/M=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "rev": "c6886d43ba48ee635b6fdd0959ce725b4d72efd2",
         "type": "github"
       },
       "original": {
@@ -692,16 +713,16 @@
         "waza-overlay": "waza-overlay"
       },
       "locked": {
-        "lastModified": 1797950109,
-        "narHash": "sha256-bi+X6qrtedJoyX/U0lO4Wkt6yg3ztkk27bYiKUrDPOg=",
+        "lastModified": 1798224396,
+        "narHash": "sha256-3cQQD23kouFpFXnEh3Q2mL+eoq78N/mal3I/2SU1jDA=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "0f625db45d0b978775d9d2dbea753afa174a1afd",
+        "rev": "a0c14dfbc75111c67ba547d96aaa2600216f246b",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.23.0",
+        "ref": "v0.24.0",
         "repo": "tmux-panepals",
         "type": "github"
       }
@@ -727,11 +748,11 @@
         "markdown-formatter": "markdown-formatter",
         "nix-darwin": "nix-darwin",
         "nix-index-database": "nix-index-database",
+        "nix-overlay": "nix-overlay",
         "nixpkgs": "nixpkgs_3",
         "panepals": "panepals",
         "tmux-resurrect": "tmux-resurrect",
         "treefmt-nix": "treefmt-nix_3",
-        "waza-overlay": "waza-overlay_2",
         "yomiyasu": "yomiyasu"
       }
     },
@@ -872,24 +893,6 @@
         "owner": "i9wa4",
         "repo": "waza-overlay",
         "rev": "6c23f4e7aab3e62ea80e22b65359c1ab10d5476c",
-        "type": "github"
-      },
-      "original": {
-        "owner": "i9wa4",
-        "repo": "waza-overlay",
-        "type": "github"
-      }
-    },
-    "waza-overlay_2": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_5"
-      },
-      "locked": {
-        "lastModified": 1797918625,
-        "narHash": "sha256-FJYBBYdl159Vycqqi7GqdRO9WETuWC8I8GrBr7lXhCg=",
-        "owner": "i9wa4",
-        "repo": "waza-overlay",
-        "rev": "fbf4a4c950390cc4ecb46e1eeb53f6152e8dbd43",
         "type": "github"
       },
       "original": {
