@@ -29,7 +29,7 @@ esac
 echo "$input" >> "$CALLS"
 echo '{"Root":"/test"}'
 `
-	if err = os.WriteFile(filepath.Join(dir, "panepals"), []byte(script), 0700); err != nil {
+	if err = os.WriteFile(filepath.Join(dir, "panepals"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	calls := 0

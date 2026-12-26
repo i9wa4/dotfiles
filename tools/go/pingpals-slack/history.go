@@ -58,7 +58,7 @@ func (h history) save(queue string) error {
 		return err
 	}
 	tmp := filepath.Join(queue, ".history.tmp")
-	if err = os.WriteFile(tmp, data, 0600); err != nil {
+	if err = os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
 	}
 	return os.Rename(tmp, filepath.Join(queue, ".history.json"))
@@ -71,7 +71,7 @@ func (s slackBridge) catchUp(ctx context.Context, queue string, h *history) erro
 		return nil
 	}
 	stage := filepath.Join(queue, ".backfill")
-	if err := os.MkdirAll(stage, 0700); err != nil {
+	if err := os.MkdirAll(stage, 0o700); err != nil {
 		return err
 	}
 	if h.Upper == "" {
