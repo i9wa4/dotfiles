@@ -355,11 +355,11 @@ NOTE: `*` matches single directory, `**` matches recursively.
 
 ### 14.6. Managed Settings Locations
 
-| Platform  | Path                                                            |
-| --------- | --------------------------------------------------------------- |
-| macOS     | `/Library/Application Support/ClaudeCode/managed-settings.json` |
-| Linux     | `/etc/claude-code/managed-settings.json`                        |
-| Windows   | `C:\Program Files\ClaudeCode\managed-settings.json`             |
+| Platform | Path                                                            |
+| -------- | --------------------------------------------------------------- |
+| macOS    | `/Library/Application Support/ClaudeCode/managed-settings.json` |
+| Linux    | `/etc/claude-code/managed-settings.json`                        |
+| Windows  | `C:\Program Files\ClaudeCode\managed-settings.json`             |
 
 ### 14.7. Managed-Only Settings
 
