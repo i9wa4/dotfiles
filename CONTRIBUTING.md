@@ -13,7 +13,8 @@ nix flake check --print-build-logs
 git diff --check
 ```
 
-See [Nix operations](.agents/skills/dotfiles/references/nix-operations.md)
+See
+[Nix operations](.agents/skills/dotfiles/references/machine-operations.md#6-daily-usage)
 for host-specific checks. Activation is a separate user action.
 
 Submit a focused PR. Follow [Releasing](RELEASING.md) only when publishing
