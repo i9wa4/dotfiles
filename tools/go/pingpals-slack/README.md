@@ -169,6 +169,15 @@ across panes to override it. Keep this directory private.
 - PanePals stores exchanged mail in `panepals/external/`. Read
   `panepals help external` before changing the bound destination.
 
+Channel messages include sender IDs and a source link built from the workspace
+URL and message timestamp. Optionally set `SLACK_SENDER_LABELS` before starting
+the listener, for example `export SLACK_SENDER_LABELS='{"U123":"Daiki","B456":"mini-uma"}'`.
+Use your own IDs. Bot labels take precedence over user labels, then the event
+username if present. A missing name stays empty. Labels are for display only.
+Verify the original post before relying on its author's authority.
+If the workspace URL is missing, the link is omitted. If the header would
+exceed the delivery limit, only the original text is delivered.
+
 Channel intake needs no mention. It skips the bot's own posts, edits, earlier
 messages and text over 32768 bytes. There is no history backfill. Disconnects
 can lose events. Personal permalink lookups are best effort. A crash after
