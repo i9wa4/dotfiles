@@ -9,8 +9,8 @@ per-version history that the old tracking notes held stays in Git, at the parent
 commit:
 <https://github.com/i9wa4/dotfiles/tree/304ebb28e043fde4a68e3e4e638b3a7d24b94f37/.agents/skills/dotfiles/references>
 
-`harness-version-gap` reads both "Last checked" lines. Keep their wording and date
-format. Only advance these versions after a full review.
+`harness-version-gap` reads both "Last checked" lines. Keep their wording and
+date format. Only advance these versions after a full review.
 
 ## 1. Claude Code
 
