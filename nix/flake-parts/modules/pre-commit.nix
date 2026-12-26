@@ -33,7 +33,6 @@
 
         exec ${pkgs.pinact}/bin/pinact run "$@"
       '';
-      skillReleaseSurfaceFiles = "^((skills/.*)|(\\.agents/skills/.*)|(config/panepals/panepals\\.md)|(\\.github/workflows/.*\\.(yml|yaml))|(scripts/validation/validate-skill-private-content\\.sh))$";
       waza = inputs.nix-overlay.packages.${system}.waza;
     in
     {
@@ -125,15 +124,23 @@
             files = "^(skills/|\\.agents/skills/)";
             pass_filenames = false;
           };
-          skill-private-content-scan = {
+          # Keep private paths and identifiers out of published text.
+          # pygrep uses pre-commit's file selection and staged working tree.
+          private-content = {
             enable = true;
-            entry = "${pkgs.writeScript "skill-private-content-scan" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-private-content.sh --staged
-            ''}";
-            files = skillReleaseSurfaceFiles;
-            types = [ "file" ];
-            pass_filenames = false;
+            language = "pygrep";
+            files = ''^(skills/|\.agents/skills/|config/panepals/panepals\.md$|\.github/workflows/.*\.ya?ml$)'';
+            types = [ "text" ];
+            args = [ "--multiline" ];
+            entry = ''
+              (?x)
+              (?: \A | ^ (?! [^\n]* private-content-scan:\s*allow-next-line ) [^\n]* \n )
+              (?! [^\n]* private-content-scan:\s*allow )
+              [^\n]* (?: /(?:home|Users)/[\w.-]+/ | /nix/store/[a-zA-Z0-9]{5}
+                | ~/(?:ghq/|\.(?:local/state|claude|codex|dbt|config/vde))
+                | 20\d{6}-\d{6}-sf[a-zA-Z0-9]+-r[a-zA-Z0-9]+-from-
+                | (?:AKIA|ASIA)[A-Z0-9]{16} | arn:aws:[^:\n]+:[^:\n]*:\d{12}: | \d{12}\.dkr\.ecr\. )
+            '';
           };
           skill-trigger-evals-check = {
             enable = true;

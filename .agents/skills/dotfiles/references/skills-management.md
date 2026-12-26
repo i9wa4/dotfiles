@@ -51,11 +51,15 @@ Japanese prompts when they reflect actual use.
   nix-overlay for both trees. Pre-commit and `nix flake check` use the same
   hooks. Command failures, strict token limits and failed offline evaluations
   block the check. Readiness and link findings can be advisory.
-- The private-content scan checks staged release files for local paths and
-  private data. Keep it separate from the general secret scanners.
+- Pre-commit's built-in `pygrep` checks release text for local paths,
+  runtime IDs and cloud identifiers. It honors inline and next-line
+  exceptions. GitLeaks and Betterleaks still scan for secrets. The old
+  custom staged-file discovery and report mode are gone.
 - CI runs `gh skill publish --dry-run` to check packaging. Home Manager
   consumes the local Skill tree directly. Neither step enforces the former
   custom check for a second frontmatter block later in a document.
+  The 138-character description advisory and custom JSON readiness
+  gate have also been retired.
 
 ## 4. Eval Suites
 
