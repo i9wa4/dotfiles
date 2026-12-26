@@ -15,14 +15,12 @@ let
 
   # Direct symlink (not via Nix store) - changes reflect immediately
   symlink = config.lib.file.mkOutOfStoreSymlink;
-  # Use pinned nixpkgs pnpm and its own Node runtime to avoid a separate Node package.
-  pnpmPackage = pkgs.pnpm;
   system = pkgs.stdenv.hostPlatform.system;
 
   # Use nix-darwin's filtered CA bundle through its stable /etc path on macOS.
   # Node normally uses bundled roots, so opt it into OpenSSL's CA settings.
   clientNode = pkgs.writeShellScript "node" ''
-    exec ${pnpmPackage.nodejs-slim}/bin/node --use-openssl-ca "$@"
+    exec ${pkgs.nodejs_24}/bin/node --use-openssl-ca "$@"
   '';
 
   # AI agent CLIs from llm-agents.nix flake input
@@ -40,7 +38,7 @@ in
       dotfilesDir
       ghqRoot
       homeDir
-      pnpmPackage
+      overlayPackages
       ;
   };
 
@@ -54,7 +52,6 @@ in
     # xdg.configFile
     ./modules/editorconfig.nix
     # home.activation
-    ./modules/pnpm.nix
     # AI agent tools
     ./agents
   ];
@@ -77,6 +74,10 @@ in
     # PATH additions (prepended to $PATH)
     # cf. https://nix-community.github.io/home-manager/options.xhtml#opt-home.sessionPath
     sessionPath = [
+      # Prefer Nix over leftover global npm shims on existing machines.
+      "${overlayPackages.cf}/bin"
+      "${overlayPackages.vde-layout}/bin"
+      "${overlayPackages.vde-monitor}/bin"
       "${homeDir}/.local/bin"
       "${dotfilesDir}/scripts/bin"
     ];
@@ -130,11 +131,11 @@ in
       # Other Tools
       backlogMd
       markdownFormatter
-      pnpmPackage
       (pkgs.callPackage ../packages/go-tools.nix { })
       panepalsPackage
       overlayPackages.cf
       overlayPackages.databricks-cli
+      overlayPackages.safe-chain
       overlayPackages.vde-layout
       overlayPackages.vde-monitor
       overlayPackages.waza
@@ -164,9 +165,8 @@ in
     # ==========================================================================
     file = {
       ".vale.ini".source = symlink "${dotfilesDir}/config/vale/.vale.ini";
-      # pnpm global shims look for ~/.local/bin/node before falling back to PATH.
-      # Expose pnpm's own Node runtime without adding a separate Node package.
-      ".local/bin/node".source = if isDarwin then clientNode else "${pnpmPackage.nodejs-slim}/bin/node";
+      # Expose only node, without npm or npx.
+      ".local/bin/node".source = if isDarwin then clientNode else "${pkgs.nodejs_24}/bin/node";
     };
   };
 
