@@ -17,12 +17,8 @@ func TestSlackRouting(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.workspace = "https://example.slack.com"
-	if _, got := s.request(e); !strings.HasPrefix(string(got), "Slack sender: <@U2>\n") {
-		t.Fatal(string(got))
-	}
-	s.labels = map[string]string{"U2": "Daiki", "B2": "mini-uma"}
 	name, body := s.request(e)
-	if s.thread(name) != e.Payload.Event.TS || string(body) != "Slack sender: name=\"Daiki\" <@U2>\nSource: https://example.slack.com/archives/C1234/p1700000001000001\n\ncheck" {
+	if s.thread(name) != e.Payload.Event.TS || string(body) != "Slack sender: <@U2>\nSource: https://example.slack.com/archives/C1234/p1700000001000001\n\ncheck" {
 		t.Fatal(name, string(body))
 	}
 	if retry, _ := s.request(e); retry != name {
@@ -31,6 +27,7 @@ func TestSlackRouting(t *testing.T) {
 	e.Payload.Event.Thread = "1700000000.000000"
 	e.Payload.Event.Subtype = "bot_message"
 	e.Payload.Event.BotID = "B2"
+	e.Payload.Event.Username = "mini-uma"
 	reply, message := s.request(e)
 	if !strings.Contains(string(message), `name="mini-uma" <@U2> bot="B2"`) || !strings.Contains(string(message), "p1700000001000001?thread_ts=1700000000.000000&cid=C1234") {
 		t.Fatal(string(message))
