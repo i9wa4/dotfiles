@@ -72,13 +72,11 @@ its passphrase in Keychain. Approve the macOS prompt if requested.
 ```
 
 For a key without a passphrase, use `/usr/bin/ssh-add ~/.ssh/github`.
-After Home Manager activation, Git resolves the login agent socket at
-signing time and loads this key on demand. No shell or tmux restart is
-needed. `git signing-check` only checks availability. An empty agent before
-the first signature after login is normal.
+Git uses the shell's SSH agent. On macOS, signing can load this key
+from Keychain into the default launchd agent. `git signing-check` only
+checks availability. An empty agent before the first signature is normal.
 
-After a fresh login, run this in a regular terminal and again in a restored
-tmux pane. The fingerprint must match in both. The test creates an
+After a fresh login, run this in a local terminal. The test creates an
 unreferenced signed commit in a temporary repository and removes it on success.
 
 ```sh
