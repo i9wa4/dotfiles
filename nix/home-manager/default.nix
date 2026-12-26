@@ -111,7 +111,8 @@ in
       pkgs.harper
       pkgs.jq
       pkgs.neovim
-      pkgs.nixd
+      # nixd 2.9.4 uses the pre-LLVM 23 ParseCommandLineOptions API.
+      (pkgs.nixd.override { llvmPackages = pkgs.llvmPackages_22; })
       pkgs.ripgrep
       pkgs.rumdl
       pkgs.shellcheck
