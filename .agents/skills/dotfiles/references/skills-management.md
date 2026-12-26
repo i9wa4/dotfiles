@@ -26,35 +26,36 @@ and `~/.codex/skills` (private-content-scan: allow; generic output).
    change. For a new skill, scaffold with
    `waza new eval <name> --output skills/<name>/evals/eval.yaml`, set
    `executor: mock`, and use `trigger` graders (deterministic, no model).
-4. Run Waza before and after edits for the target path (for example,
-   `waza --no-update-check check .agents/skills/dotfiles --format json`).
-   Address readiness, trigger clarity, budget, links, eval gaps, and complexity.
-5. Treat Waza as quality/eval readiness. The deterministic commit gates are
-   the frontmatter, private-content, and trigger-eval validators wired into
-   pre-commit. See [Releasing](../../../../RELEASING.md) for tag checks
-   and GitHub Release creation.
-6. Verify the changed surface, then report remaining Waza findings.
+4. Check the target before and after edits. Substitute the Skill directory
+   for `skills/example` in the commands below.
+5. Report remaining findings. Follow [Releasing](../../../../RELEASING.md)
+   for tag checks and GitHub Release creation.
 
 ## 2. Troubleshooting
 
-If `waza check` exits 0 with `.ready=false`, parse `--format json`; do not treat
-the process exit alone as readiness.
+```sh
+waza --no-update-check check skills/example/SKILL.md --format json
+waza --no-update-check tokens check --strict skills/example/SKILL.md
+waza --no-update-check run skills/example/evals/eval.yaml
+git diff --check
+```
 
-Commands and fallbacks live in
-[Waza and Publishing](waza-publishing.md).
+Inspect each entry in `.skills[]`. A successful check can still report
+`.ready=false`. Review frontmatter, directory names, broken links, trigger
+wording and token budgets. Move optional material to references. Include
+Japanese prompts when they reflect actual use.
 
 ## 3. Validation Stages
 
-| Stage                             | Gate                                                          | What it enforces                                                      |
-| --------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------- |
-| pre-commit (staged files)         | frontmatter, Waza check, private-content scan, trigger matrix | Structural readiness, no private content, trigger mapping consistency |
-| CI (`nix flake check`, all files) | same hooks over the whole tree                                | Catches commits that bypassed local hooks                             |
-| CI (spec conformance)             | `gh skill publish --dry-run`                                  | agentskills.io naming rules, frontmatter shape, allowed-tools format  |
-| Tag push (`v*`)                   | `release.yaml` validates the flake and Skill packaging        | GitHub Release creation                                               |
-
-Waza validators run from the working tree (`scripts/validation/*.sh`), so
-editing a validator takes effect on the next commit without re-entering the
-dev shell.
+- Changes under `skills/` or `.agents/skills/` trigger the pinned Waza from
+  nix-overlay for both trees. Pre-commit and `nix flake check` use the same
+  hooks. Command failures, strict token limits and failed offline evaluations
+  block the check. Readiness and link findings can be advisory.
+- The private-content scan checks staged release files for local paths and
+  private data. Keep it separate from the general secret scanners.
+- CI runs `gh skill publish --dry-run` to check packaging. Home Manager
+  consumes the local Skill tree directly. Neither step enforces the former
+  custom check for a second frontmatter block later in a document.
 
 ## 4. Eval Suites
 
@@ -80,7 +81,3 @@ Deliberately deferred (needs a real model):
 
 When adding or renaming a skill, update its eval suite in the same change;
 the suite is the enforced record of the skill's trigger surface.
-
-## 5. Reference Index
-
-- [Waza and Publishing](waza-publishing.md)

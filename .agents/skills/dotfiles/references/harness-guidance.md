@@ -95,15 +95,8 @@ source-only harness work unless the user explicitly requested that live repair.
 
 ## 7. Verification
 
-- Validate skill frontmatter after skill edits:
-
-  ```sh
-  bash scripts/validation/validate-skill-frontmatter.sh .agents/skills/dotfiles
-  ```
-
-- For publishable skill changes, rely on the pre-commit gates (frontmatter,
-  private-content, Waza, offline trigger evals). `gh skill publish --dry-run` is
-  reserved for the tag-push release flow.
+- Follow [Skills Management](skills-management.md) for Waza checks,
+  private-content scanning, offline tests and package validation.
 
 - Run `nix flake check` when feasible after changes that affect installed agent
   sources or Nix validation.

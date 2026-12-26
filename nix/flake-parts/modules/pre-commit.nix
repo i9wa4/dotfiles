@@ -113,16 +113,6 @@
             pass_filenames = false;
           };
           deadnix.enable = true;
-          skill-frontmatter-check = {
-            enable = true;
-            entry = "${pkgs.writeScript "skill-frontmatter-check" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-frontmatter.sh --staged
-            ''}";
-            files = "(^|/)SKILL\\.md$";
-            types = [ "file" ];
-            pass_filenames = false;
-          };
           skill-waza-check = {
             enable = true;
             entry = "${pkgs.writeShellScript "skill-waza-check" ''

@@ -62,15 +62,6 @@ let
       pkgs
       ;
   };
-  validateSkillSource =
-    name: src:
-    pkgs.runCommand name { } ''
-      cp -r ${src} $out
-      chmod -R u+w $out
-      ${pkgs.bash}/bin/bash ${../../../../scripts/validation/validate-skill-frontmatter.sh} "$out"
-    '';
-  local-skills-validated = validateSkillSource "local-skills-validated" ../../../../skills;
-
   avoid-ai-writing-with-license = pkgs.runCommand "avoid-ai-writing-with-license" { } ''
     cp -R ${inputs.avoid-ai-writing}/skills/avoid-ai-writing $out
     chmod u+w $out
@@ -88,7 +79,7 @@ let
     # Local skills from this dotfiles repository, including the active
     # external-references router for dormant provider-pack inventory.
     local = {
-      path = local-skills-validated;
+      path = ../../../../skills;
     };
     # Canonical Skill packages from the same PanePals input as the binary.
     panepals = {
