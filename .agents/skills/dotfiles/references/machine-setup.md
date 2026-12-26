@@ -3,7 +3,7 @@
 ## 1. Target OS
 
 - macOS (Apple Silicon)
-- Ubuntu 24.04 LTS (including WSL2)
+- Ubuntu 24.04 LTS
 
 ## 2. Common Setup
 

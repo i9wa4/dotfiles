@@ -10,7 +10,7 @@ Clipboard behavior should be boring:
 - Yank in Neovim and paste in the host OS.
 - Keep Vim's clipboard behavior close to Vim defaults.
 - Copy in the host OS and paste in Vim or Neovim.
-- Keep the same behavior inside tmux, SSH, Ubuntu, WSL2, and macOS as much as
+- Keep the same behavior inside tmux, SSH, Ubuntu, and macOS as much as
   the terminal allows.
 - Keep editor config understandable. Prefer fewer providers over perfect
   handling of every historical clipboard distinction.
@@ -43,13 +43,13 @@ Use these register meanings:
 | Register         | Meaning                                             | Repo policy                                                        |
 | ---------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
 | unnamed register | Default yank, delete, and paste register            | Keep normal Vim behavior unless `clipboard` redirects it           |
-| `+`              | System clipboard                                    | Primary target on Linux, WSL2, and terminal clipboard paths        |
+| `+`              | System clipboard                                    | Primary target on Linux and terminal clipboard paths               |
 | `*`              | Primary selection on X11, system clipboard on macOS | Nice to preserve when cheap, but not required for minimal strategy |
 
 The repo currently sets clipboard redirection only in Neovim:
 
 - macOS: `set clipboard^=unnamed`
-- Linux and WSL2: `set clipboard^=unnamedplus`
+- Linux: `set clipboard^=unnamedplus`
 
 That means ordinary Neovim yanks are expected to reach the OS clipboard on the
 normal daily platforms. Vim intentionally keeps its default register behavior.
@@ -160,12 +160,12 @@ usually outside the editor. Check in this order:
 
 Keep provider ownership narrow:
 
-| Platform      | Editor | Preferred provider behavior                           |
-| ------------- | ------ | ----------------------------------------------------- |
-| macOS         | Neovim | Neovim default provider, plus tmux mirror inside tmux |
-| macOS         | Vim    | No custom clipboard provider in `vimrc`               |
-| Linux or WSL2 | Neovim | Neovim default provider, plus tmux mirror inside tmux |
-| Linux or WSL2 | Vim    | No custom clipboard provider in `vimrc`               |
+| Platform | Editor | Preferred provider behavior                           |
+| -------- | ------ | ----------------------------------------------------- |
+| macOS    | Neovim | Neovim default provider, plus tmux mirror inside tmux |
+| macOS    | Vim    | No custom clipboard provider in `vimrc`               |
+| Linux    | Neovim | Neovim default provider, plus tmux mirror inside tmux |
+| Linux    | Vim    | No custom clipboard provider in `vimrc`               |
 
 This keeps Neovim simple because Neovim already knows how to auto-detect common
 clipboard tools. Vim stays simple because `vimrc` does not own clipboard
@@ -240,8 +240,7 @@ proves whether the SSH pane can reach the Mac terminal clipboard.
 
 ## 10. Design Decision
 
-Keep tmux as a fallback provider. It is the most portable escape hatch for WSL2,
-SSH, and terminal-only sessions.
+Keep tmux as a fallback clipboard provider for SSH and terminal-only sessions.
 
 Do not optimize the editor config for perfect X11 primary selection behavior
 unless that workflow becomes important. The simpler target is:

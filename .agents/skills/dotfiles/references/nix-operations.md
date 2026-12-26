@@ -61,10 +61,10 @@ convenient; routine switches leave the current input session alone.
 
 ## 2. Scheduled Nix Cleanup
 
-Cleanup uses the same 30 day retention threshold on Ubuntu/WSL and macOS, but
+Cleanup uses the same 30 day retention threshold on Ubuntu and macOS, but
 the mechanisms are intentionally different.
 
-- Ubuntu/WSL: Home Manager enables `programs.nh.clean` on non-Darwin targets
+- Ubuntu: Home Manager enables `programs.nh.clean` on non-Darwin targets
   with `dates = "weekly"` and `extraArgs = "--keep-since 30d --keep-one"`.
   The standalone Home Manager `nix.gc.automatic` timer stays disabled in
   `nix/flake-parts/modules/ubuntu.nix` to avoid overlapping cleanup timers.

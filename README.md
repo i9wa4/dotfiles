@@ -6,7 +6,7 @@
 [![Commit Activity](https://img.shields.io/github/commit-activity/m/i9wa4/dotfiles)](https://github.com/i9wa4/dotfiles/commits/main)
 
 Nix-managed machine configuration for macOS (Apple Silicon) and Ubuntu 24.04
-LTS (including WSL2), plus a reproducible local engineering and agent harness.
+LTS, plus a reproducible local engineering and agent harness.
 The harness manages tmux role identity, `panepals` control-plane
 integration, Claude/Codex parity, hooks, review and approval boundaries,
 durable task artifacts, and active versus reference-only skills.
