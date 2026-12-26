@@ -61,7 +61,12 @@ let
           hooks = [
             {
               type = "command";
-              command = "$HOME/.codex/scripts/pretooluse-deny-bash.sh";
+              command = toString (
+                import ../shared/bash-hook.nix {
+                  inherit pkgs;
+                  scriptsDir = codexScriptsDir;
+                }
+              );
               statusMessage = "Checking Bash policy";
             }
           ];

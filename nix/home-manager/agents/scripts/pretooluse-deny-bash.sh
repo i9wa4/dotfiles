@@ -873,43 +873,17 @@ emit_allow_success() {
   :
 }
 
-# Ported verbatim (behavior-for-behavior) from the already approver-reviewed
-# (twice) standalone grep/rg auto-allow hook (issue #342). Operates on the
-# WHOLE raw command, not a split fragment, exactly as it did as a
-# standalone hook: any chaining/substitution/redirection metacharacter
-# anywhere in the command is an outright reject, and at most one `&&` is
-# tolerated, only in the exact `cd <path> && grep/rg ...` shape.
+# Check grep against the entire command before generic policy matching.
 check_grep_rg_allow() {
-  local c="$1"
-  local tmp
-  local amp_count
-  local rest
-  local lc
-
+  local c="$1" lc
   if contains_any "$c" "${GREP_RG_REJECTED_SUBSTRINGS[@]}"; then
-    return 1
-  fi
-
-  tmp="${c//&&/}"
-  case "$tmp" in
-  *'&'*) return 1 ;;
-  esac
-
-  amp_count=$(printf '%s' "$c" | grep -o '&&' | wc -l | tr -d ' ')
-  rest="$c"
-  if [ "$amp_count" = "1" ]; then
-    case "$c" in
-    cd\ *' && '*) rest="${c#*' && '}" ;;
-    *) return 1 ;;
-    esac
-  elif [ "$amp_count" != "0" ]; then
     return 1
   fi
 
   local command_word
   local command_accepted=1
   for command_word in "${GREP_RG_COMMAND_WORDS[@]}"; do
-    if [[ $rest == "$command_word" || $rest == "$command_word "* ]]; then
+    if [[ $c == "$command_word" || $c == "$command_word "* ]]; then
       command_accepted=0
       break
     fi
@@ -933,7 +907,7 @@ check_grep_rg_allow() {
     return 1
   fi
 
-  if contains_any "$rest" "${GREP_RG_REJECTED_WORDS[@]}"; then
+  if contains_any "$c" "${GREP_RG_REJECTED_WORDS[@]}"; then
     return 1
   fi
 

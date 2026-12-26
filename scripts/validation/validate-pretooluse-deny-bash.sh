@@ -33,28 +33,8 @@ hook_input() {
   jq -n --arg command "$1" '{tool_input: {command: $command}}'
 }
 
-# The parameter lists of the grep/rg and git checks are not written out here:
-# they are rendered from bash-commands-allowed.nix (allowParams), exactly as the
-# generated patterns file carries them. Normally rendered with nix eval; inside
-# nix flake check (no nix in the sandbox) RENDERED_DIR holds the same text,
-# rendered beforehand (see nix/flake-parts/modules/bash-hook-validators.nix).
-if [[ -n ${RENDERED_DIR:-} ]]; then
-  params_fragment=$(cat "$RENDERED_DIR/params-fragment")
-else
-  params_fragment=$(
-    nix eval --impure --raw --expr "
-      let
-        flake = builtins.getFlake \"$repo_root\";
-        pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
-        allowed = import $repo_root/nix/home-manager/agents/shared/bash-commands-allowed.nix { };
-      in
-      allowed.mkParamsFragment pkgs.lib.escapeShellArg
-    "
-  )
-fi || {
-  printf 'not ok - the allow parameter lists do not render\n' >&2
-  exit 1
-}
+# Use the same Nix-rendered parameters as the installed hook.
+params_fragment=$(cat "${RENDERED_DIR:?Run nix flake check}/params-fragment")
 printf '%s\n' "$params_fragment" >>"$tmp_dir/deny-bash-patterns.sh"
 
 run_hook() {
@@ -753,7 +733,7 @@ assert_denied 'grep rejected word (rm) stays denied' 'grep -rn rm src'
 assert_denied 'grep newline-chained command stays denied' $'grep foo x\nls'
 assert_denied 'grep with two && stays denied' 'cd /a && cd /b && grep foo x'
 assert_allowed 'grep plain pattern stays allowed' 'grep -n foo file.txt'
-assert_allowed 'cd path then grep stays allowed' 'cd /tmp && grep -rn foo src'
+assert_denied 'cd and grep require separate calls' 'cd /tmp && grep -rn foo src'
 assert_allowed 'grep .envrc stays allowed' 'grep foo .envrc'
 assert_allowed 'grep .env.example stays allowed' 'grep foo .env.example'
 assert_denied 'cat plural secret word stays denied' 'cat tokens.txt'

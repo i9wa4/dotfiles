@@ -1,11 +1,4 @@
-# Runs the Bash hook validators in `nix flake check` (and so in CI).
-#
-# - validate-pretooluse-deny-bash.sh needs only bash, jq and git; it reads the
-#   rendered parameter lists (params-fragment) through RENDERED_DIR as well.
-# - validate-allowed-bash-lookup.sh normally calls `nix eval`, which cannot run
-#   inside a check sandbox. Here Nix renders the values it needs (the lookup
-#   file, the patterns file and escaped hostile values) and passes them in
-#   through RENDERED_DIR.
+# Render the policy and test inputs once for both Bash validators.
 { lib, ... }:
 {
   perSystem =
@@ -52,6 +45,7 @@
       ];
     in
     {
+      checks.shell-guard = pkgs.callPackage ../../packages/shell-guard.nix { };
       checks.bash-hook-validators =
         pkgs.runCommand "bash-hook-validators"
           {
