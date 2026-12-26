@@ -18,7 +18,7 @@ func TestSlackRouting(t *testing.T) {
 	}
 	s.workspace = "https://example.slack.com"
 	name, body := s.request(e)
-	if s.thread(name) != e.Payload.Event.TS || string(body) != "Slack sender: <@U2>\nSource: https://example.slack.com/archives/C1234/p1700000001000001\n\ncheck" {
+	if s.thread(name) != e.Payload.Event.TS || string(body) != "Slack sender: <@U2>\nSource: https://example.slack.com/archives/C1234/p1700000001000001\nReplies go to the original Slack thread. Use Slack mrkdwn.\n\ncheck" {
 		t.Fatal(name, string(body))
 	}
 	if retry, _ := s.request(e); retry != name {
@@ -75,10 +75,10 @@ func TestSlackThreadedReportRetry(t *testing.T) {
 		if r.URL.Path != "/api/chat.postMessage" || data["channel"] != "C1234" || data["thread_ts"] != "1700000000.000000" || data["text"] != "[done] result" {
 			t.Fatal(data)
 		}
-		result := `{"ok":true}`
-		if calls == 1 {
-			result = `{"ok":false,"error":"ratelimited"}`
+		if !data.Mrkdwn || data.Blocks != nil {
+			t.Fatal(data)
 		}
+		result := `{"ok":true}`
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(result))}, nil
 	})}
 	reports := []report{
@@ -95,8 +95,8 @@ func TestSlackThreadedReportRetry(t *testing.T) {
 	}
 }
 
-func TestSlackFreshMarkdown(t *testing.T) {
-	text := "## Results\n\n| test | status |\n| --- | --- |\n| A | OK |"
+func TestSlackFreshMrkdwn(t *testing.T) {
+	text := "*Results*\n• A: OK"
 	calls := 0
 	s := slackBridge{channel: "C1234"}
 	s.client = &http.Client{Transport: slackTransport(func(r *http.Request) (*http.Response, error) {
@@ -104,7 +104,8 @@ func TestSlackFreshMarkdown(t *testing.T) {
 		var data struct {
 			Text   string
 			Thread string `json:"thread_ts"`
-			Blocks []struct{ Type, Text string }
+			Blocks json.RawMessage
+			Mrkdwn bool
 		}
 		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
 			t.Fatal(err)
@@ -113,17 +114,12 @@ func TestSlackFreshMarkdown(t *testing.T) {
 			t.Fatal(data)
 		}
 		result := `{"ok":true}`
-		if calls == 1 {
-			if len(data.Blocks) != 1 || data.Blocks[0].Type != "markdown" || data.Blocks[0].Text != text {
-				t.Fatal(data)
-			}
-			result = `{"ok":false,"error":"invalid_blocks"}`
-		} else if len(data.Blocks) != 0 {
-			t.Fatal("fallback still has blocks")
+		if !data.Mrkdwn || data.Blocks != nil {
+			t.Fatal(data)
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(result))}, nil
 	})}
-	if err := s.sendReports(t.Context(), t.TempDir(), []report{{ID: "fresh", Fresh: true, Body: text}}); err != nil || calls != 2 {
+	if err := s.sendReports(t.Context(), t.TempDir(), []report{{ID: "fresh", Fresh: true, Body: text}}); err != nil || calls != 1 {
 		t.Fatal(err, calls)
 	}
 }
