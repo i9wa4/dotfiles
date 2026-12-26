@@ -10,29 +10,15 @@ if [[ ${1:-} == --check ]]; then
   fi
 else
   # Leave verification and other signing identities alone.
-  signing_key() {
-    while (($# > 1)); do
-      if [[ $1 == -f ]]; then
-        printf '%s' "$2"
-        return
-      fi
-      shift
-    done
+  signs_github_key() {
+    [[ ${1:-} == -Y && ${2:-} == sign ]] || return 1
+    while (($# > 1)) && [[ $1 != -f ]]; do shift; done
+    [[ ${1:-} == -f && ${2:-} == "$key" ]]
   }
-  if [[ ${1:-} != -Y || ${2:-} != sign || $(signing_key "$@") != "$key" ]]; then
+  if ! signs_github_key "$@"; then
     exec /usr/bin/ssh-keygen "$@"
   fi
 fi
-
-unavailable() {
-  echo 'Login SSH agent unavailable. Sign in locally again and run git signing-check.' >&2
-  exit 2
-}
-
-# Restored panes can inherit a socket from a previous login.
-SSH_AUTH_SOCK=$(/bin/launchctl getenv SSH_AUTH_SOCK) || unavailable
-export SSH_AUTH_SOCK
-[[ -S $SSH_AUTH_SOCK ]] || unavailable
 
 if ! info=$(/usr/bin/ssh-keygen -E sha256 -lf "$key" 2>/dev/null); then
   echo 'Check that ~/.ssh/github.pub contains the signing public key.' >&2
@@ -40,11 +26,14 @@ if ! info=$(/usr/bin/ssh-keygen -E sha256 -lf "$key" 2>/dev/null); then
 fi
 read -r _ fingerprint _ <<<"$info"
 identities=$(/usr/bin/ssh-add -l -E sha256 2>/dev/null) || {
-  [[ $? == 1 ]] || unavailable
-  identities=
+  if [[ $? != 1 ]]; then
+    echo 'SSH agent unavailable. Check SSH_AUTH_SOCK and run git signing-check.' >&2
+    exit 2
+  fi
 }
 if ! /usr/bin/awk -v fp="$fingerprint" '$2 == fp { found=1 } END { exit !found }' <<<"$identities"; then
-  if [[ $1 == --check ]] || ! /usr/bin/ssh-add -q --apple-use-keychain "$HOME/.ssh/github" </dev/null; then
+  if [[ $1 == --check || ${SSH_AUTH_SOCK:-} != /var/run/com.apple.launchd.*/Listeners ]] ||
+    ! /usr/bin/ssh-add -q --apple-use-keychain "$HOME/.ssh/github" </dev/null; then
     echo 'Signing key missing. Run /usr/bin/ssh-add --apple-use-keychain ~/.ssh/github locally.' >&2
     exit 1
   fi

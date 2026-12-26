@@ -15,14 +15,12 @@ let
 
   # Direct symlink (not via Nix store) - changes reflect immediately
   symlink = config.lib.file.mkOutOfStoreSymlink;
-  # Use pinned nixpkgs pnpm and its own Node runtime to avoid a separate Node package.
-  pnpmPackage = pkgs.pnpm;
   system = pkgs.stdenv.hostPlatform.system;
 
   # Use nix-darwin's filtered CA bundle through its stable /etc path on macOS.
   # Node normally uses bundled roots, so opt it into OpenSSL's CA settings.
   clientNode = pkgs.writeShellScript "node" ''
-    exec ${pnpmPackage.nodejs-slim}/bin/node --use-openssl-ca "$@"
+    exec ${pkgs.nodejs_24}/bin/node --use-openssl-ca "$@"
   '';
 
   # AI agent CLIs from llm-agents.nix flake input
@@ -31,7 +29,7 @@ let
   backlogMd = inputs.backlog-md.packages.${system}.default;
   markdownFormatter = inputs.markdown-formatter.packages.${system}.default;
   panepalsPackage = inputs.panepals.packages.${system}.default;
-  wazaPackage = inputs.waza-overlay.packages.${system}.waza;
+  overlayPackages = inputs.nix-overlay.packages.${system};
 
 in
 {
@@ -40,7 +38,7 @@ in
       dotfilesDir
       ghqRoot
       homeDir
-      pnpmPackage
+      overlayPackages
       ;
   };
 
@@ -54,7 +52,6 @@ in
     # xdg.configFile
     ./modules/editorconfig.nix
     # home.activation
-    ./modules/pnpm.nix
     # AI agent tools
     ./agents
   ];
@@ -77,6 +74,10 @@ in
     # PATH additions (prepended to $PATH)
     # cf. https://nix-community.github.io/home-manager/options.xhtml#opt-home.sessionPath
     sessionPath = [
+      # Prefer Nix over leftover global npm shims on existing machines.
+      "${overlayPackages.cf}/bin"
+      "${overlayPackages.vde-layout}/bin"
+      "${overlayPackages.vde-monitor}/bin"
       "${homeDir}/.local/bin"
       "${dotfilesDir}/scripts/bin"
     ];
@@ -101,7 +102,6 @@ in
       pkgs.acli
       pkgs.awscli2
       pkgs.azure-cli
-      pkgs.databricks-cli
       pkgs.fd
       pkgs.fzf
       pkgs.ghq
@@ -113,10 +113,12 @@ in
       pkgs.neovim
       # Restore pkgs.nixd once nixpkgs handles LLVM's VFS argument.
       (pkgs.nixd.overrideAttrs (old: {
-        postPatch = (old.postPatch or "") + lib.optionalString (old.version == "2.9.4") ''
-          sed -i '/ParseCommandLineOptions(.*", nullptr,$/s/nullptr,$/nullptr, nullptr,/' \
-            tools/nixd.cpp tools/nixd-attrset-eval.cpp
-        '';
+        postPatch =
+          (old.postPatch or "")
+          + lib.optionalString (old.version == "2.9.4") ''
+            sed -i '/ParseCommandLineOptions(.*", nullptr,$/s/nullptr,$/nullptr, nullptr,/' \
+              tools/nixd.cpp tools/nixd-attrset-eval.cpp
+          '';
       }))
       pkgs.ripgrep
       pkgs.rumdl
@@ -129,10 +131,14 @@ in
       # Other Tools
       backlogMd
       markdownFormatter
-      pnpmPackage
       (pkgs.callPackage ../packages/go-tools.nix { })
       panepalsPackage
-      wazaPackage
+      overlayPackages.cf
+      overlayPackages.databricks-cli
+      overlayPackages.safe-chain
+      overlayPackages.vde-layout
+      overlayPackages.vde-monitor
+      overlayPackages.waza
       # AI agent CLIs (versions tracked by flake.lock; was previously installed via nix profile)
       # ccusage includes Codex usage subcommands.
       # Antigravity exposes the `agy` command.
@@ -159,9 +165,8 @@ in
     # ==========================================================================
     file = {
       ".vale.ini".source = symlink "${dotfilesDir}/config/vale/.vale.ini";
-      # pnpm global shims look for ~/.local/bin/node before falling back to PATH.
-      # Expose pnpm's own Node runtime without adding a separate Node package.
-      ".local/bin/node".source = if isDarwin then clientNode else "${pnpmPackage.nodejs-slim}/bin/node";
+      # Expose only node, without npm or npx.
+      ".local/bin/node".source = if isDarwin then clientNode else "${pkgs.nodejs_24}/bin/node";
     };
   };
 
