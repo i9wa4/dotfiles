@@ -144,7 +144,9 @@ governs the agent's use of any other tools it has.
 
 To reply in the original Slack thread, substitute the claimed Slack message
 ID. The second example starts a new channel post with the default owner.
-Both examples send real messages on the next sync.
+Both examples send real messages on the next sync. Use Slack `mrkdwn`
+for replies and new posts. Use `*bold*` for emphasis and avoid Markdown tables.
+Do not copy sender mentions into replies unless you intend to notify them.
 
 ```sh
 panepals send-heredoc --to CLAIMED_ID <<'BODY'
@@ -168,6 +170,13 @@ across panes to override it. Keep this directory private.
   until PanePals accepts it. A failed sync leaves unconfirmed files for retry.
 - PanePals stores exchanged mail in `panepals/external/`. Read
   `panepals help external` before changing the bound destination.
+
+Channel messages include sender IDs and a source link built from the workspace
+URL and message timestamp. The event username is included only when supplied.
+PanePals receives the literal `<@USER_ID>` without resolving a display name.
+Verify the original post before relying on its author's authority.
+If the workspace URL is missing, the link is omitted. If the header would
+exceed the delivery limit, only the original text is delivered.
 
 Channel intake needs no mention. It skips the bot's own posts, edits, earlier
 messages and text over 32768 bytes. There is no history backfill. Disconnects
