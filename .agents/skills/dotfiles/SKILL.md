@@ -35,7 +35,7 @@ separate operation.
   [VDE layout](references/workspace-vde-layout-internals.md)
 - [macSKK](references/macskk.md), [Clipboard](references/clipboard-strategy.md),
   [Tailscale](references/tailscale-operations.md) and
-  [Missing tools](references/missing-tools.md)
+  [Missing tools](../../../skills/missing-tools/SKILL.md)
 
 Use pinned PanePals Skills and CLI help for Git, communication, records and
 review. Keep worktrees under the intended parent workspace. The installed

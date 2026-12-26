@@ -1,5 +1,5 @@
 # Agent skills declarative management via agent-skills-nix.
-# Top-level skills/ holds two global dotfiles-authored Skills; repo-local
+# Top-level skills/ holds global dotfiles-authored Skills; repo-local
 # maintenance lives under .agents/skills/dotfiles. Generic workflows and
 # review procedures come from the pinned PanePals Skill packages.
 # This file consumes install-manifest.nix for shared installation targets.
