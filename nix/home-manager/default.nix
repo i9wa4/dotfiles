@@ -79,7 +79,6 @@ in
       "${overlayPackages.vde-layout}/bin"
       "${overlayPackages.vde-monitor}/bin"
       "${homeDir}/.local/bin"
-      "${dotfilesDir}/scripts/bin"
     ];
 
     # nix-darwin already blacklists compromised eMudhra trust paths in its
