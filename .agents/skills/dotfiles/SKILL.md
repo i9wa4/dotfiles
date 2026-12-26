@@ -28,8 +28,9 @@ separate operation.
 - [Operating concepts](references/operating-concepts.md) and
   [repository boundaries](references/repo-ai-operating-contract.md)
 - [PanePals migration and rollback](references/panepals-cutover.md)
-- [Claude and Codex](references/harness-guidance.md) and
-  [Skill management](references/skills-management.md)
+- [Harness](references/harness-guidance.md) — Claude/Codex config and hooks.
+- [Skill Management](references/skills-management.md) — authoring, validation
+  and publishing.
 - [tmux pane operations](references/workspace-tmux-pane-operations.md) and
   [VDE layout](references/workspace-vde-layout-internals.md)
 - [macSKK](references/macskk.md), [Clipboard](references/clipboard-strategy.md),
