@@ -96,7 +96,7 @@ func (s slackBridge) catchUp(ctx context.Context, queue string, h *history) erro
 	}
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return errors.New("Slack history request failed")
+		return errors.New("could not request Slack history")
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusTooManyRequests {
@@ -114,7 +114,7 @@ func (s slackBridge) catchUp(ctx context.Context, queue string, h *history) erro
 		} `json:"response_metadata"`
 	}
 	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(&page) != nil || !page.OK || page.Messages == nil {
-		return errors.New("Slack conversations.history failed")
+		return errors.New("calling Slack conversations.history failed")
 	}
 	oldest := h.Latest
 	s.started = 0
@@ -136,7 +136,7 @@ func (s slackBridge) catchUp(ctx context.Context, queue string, h *history) erro
 	}
 	if page.More || page.Metadata.Cursor != "" {
 		if oldest == h.Latest {
-			return errors.New("Slack history did not advance")
+			return errors.New("no progress paging Slack history")
 		}
 		h.Latest = oldest
 		return h.save(queue)
