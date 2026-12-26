@@ -61,10 +61,10 @@ dev shell.
 Every retained Skill has a deterministic trigger-accuracy eval at
 `<skill-root>/<skill>/evals/eval.yaml` (mock executor, offline `trigger`
 graders): positives are curated realistic prompts, negatives come from a
-far-domain skill's prompt. `validate-skill-trigger-evals.sh` runs both `skills`
-and `.agents/skills` suites at commit time and in `nix flake check`; a failing
-suite means a prompt and a description have drifted apart, and the fix is
-usually description keywords, not the eval.
+far-domain skill's prompt. The pre-commit hook runs the pinned Waza once per
+Skill in both roots. A missing suite or empty task directory fails the check.
+The same hook runs in `nix flake check`. For a failed prompt, check whether
+the description still matches the intended task.
 
 Deliberately deferred (needs a real model):
 
