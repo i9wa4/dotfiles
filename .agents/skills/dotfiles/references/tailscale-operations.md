@@ -310,3 +310,47 @@ identities, or generated recovery commands in an issue or agent transcript.
 Signing, signer-key changes, revocation, disablement, and machine removal are
 separate human-approved changes. Verify each result before proceeding. Tailnet
 Lock proves key trust; grants or ACLs still govern permitted traffic.
+
+## 4. Verify OpenSSH access
+
+Use the OS OpenSSH service over the tailnet. Keep a local console and the
+current session open. Before tightening access, confirm a fresh public-key
+login from a peer and save the current service and firewall configuration.
+Stop if either recovery path is missing.
+
+- On macOS, check
+  [Remote Login](https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac),
+  the permitted account and System Settings → General → Software Update. For
+  daemon startup use the
+  [launchd checks](nix-operations.md#51-diagnose-before-recovery).
+- On Ubuntu, follow the
+  [Ubuntu OpenSSH guide](https://documentation.ubuntu.com/server/how-to/security/openssh-server/).
+  Check `systemctl status ssh.socket ssh.service tailscaled.service` and
+  `systemctl is-enabled ssh.socket ssh.service tailscaled.service`. A socket can
+  start sshd on demand. Check the active listener as well as boot enablement.
+
+Use `sudo sshd -t` before reloading any configuration. Check the effective
+settings with [sshd -T](https://man.openbsd.org/sshd.8) and use `-C`
+for each applicable Match context. Confirm the intended account, public-key
+authentication, disabled password and keyboard-interactive authentication,
+and disabled direct root login. Check the host firewall separately. Tailnet
+grants alone cannot restrict direct LAN traffic.
+
+For each host, record the revision and the following outcomes without
+publishing addresses, credentials or machine identifiers.
+
+1. Check the same node identity and peer reachability. An unchanged switch
+   should preserve the daemon PID and SSH session. Verify recovery after a
+   stopped service and an upgrade with fallback access available.
+2. Confirm a new key-based session over Tailscale. Verify that LAN access
+   fails over IPv4 and IPv6 where available, and that password-only,
+   keyboard-interactive, root and other-account access fail. Record
+   unavailable cases separately.
+3. After an operator-scheduled reboot, record any disk unlock prerequisite.
+   Check peer access before interactive login or another switch. In a fresh
+   shell confirm GitHub authentication and SSH commit signing independently.
+
+If a new authorized session fails, keep the original session open. From the
+console restore the saved firewall and service settings, validate them and
+reload only the affected service. Recheck a new connection before ending
+the recovery session. This checklist does not install an access policy.

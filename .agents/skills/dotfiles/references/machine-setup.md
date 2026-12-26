@@ -9,17 +9,10 @@
 
 ### 2.1. GitHub Authentication
 
-1. Connect to the machine via SSH with OpenSSH or so if needed
-
-   ```sh
-   # server side
-   hostname -I
-   ```
-
-   ```sh
-   # client side
-   ssh username@hostname
-   ```
+For a remote setup, first verify
+[host access over Tailscale](tailscale-operations.md#4-verify-openssh-access).
+Keep console access available for initial provisioning. GitHub authentication
+and inbound host access have separate keys and policies.
 
 1. Reuse your existing key. Only generate a key if you need a new one
 
@@ -146,6 +139,11 @@ echo "use flake" > .envrc
 ```
 
 ## 3. Ubuntu
+
+Select **Install OpenSSH server** during Ubuntu Server setup when remote
+access is required. Ubuntu owns the service, socket and security updates.
+Check `apt policy openssh-server` and the system update status. Home Manager
+does not install a second daemon or start a login agent for the caller.
 
 ### 3.1. Create a User with sudo Privileges
 
