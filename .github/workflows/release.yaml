@@ -20,7 +20,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: write
 
@@ -31,16 +31,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Verify the release commit is on main
+        run: git merge-base --is-ancestor HEAD origin/main
+
       - name: Install Nix
         uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           github_access_token: ${{ github.token }}
-
-      - name: Cache Nix store
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2 # zizmor: ignore[cache-poisoning] tag-only workflow; untrusted PRs cannot reach this job.
-        with:
-          primary-key: nix-daemon-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.nix', 'flake.lock') }}
-          restore-prefixes-first-match: nix-daemon-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Run nix flake check
         run: nix flake check --print-build-logs

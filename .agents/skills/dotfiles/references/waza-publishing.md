@@ -78,28 +78,8 @@ Prioritize Waza findings in this order:
 Use `gh skill publish --dry-run` for release-flow publishability. In the GitHub
 CLI versions used here, validate-only behavior is exposed through
 `publish --dry-run`; there is no separate `gh skill validate` subcommand.
-Because this still uses the `skill publish` surface, keep it in the tag-push
-release flow, not ordinary pre-commit or CI validation.
-
-Check capability before relying on `gh skill`:
-
-```sh
-gh --version
-gh skill publish --dry-run
-```
-
-If plain `gh` lacks `skill`, use the repo-supported newer CLI. In this
-dotfiles repo, the release workflow uses `nix run nixpkgs#gh -- skill publish
---dry-run` before the tag publish step.
-
-Keep validation and publishing separate:
-
-```sh
-gh skill publish --dry-run
-gh skill publish --tag "$TAG"
-```
-
-The tag-push release job validates with `--dry-run` before publishing.
+CI checks Skill packaging without publishing. For the release workflow and
+its pinned CLI command, see [Releasing](../../../../RELEASING.md).
 
 ## 4. Dotfiles Checks
 

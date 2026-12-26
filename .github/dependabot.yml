@@ -42,5 +42,9 @@ updates:
       go-tools:
         patterns:
           - "*"
+      go-tools-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
     commit-message:
       prefix: "chore(deps)"
