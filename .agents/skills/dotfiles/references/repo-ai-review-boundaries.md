@@ -40,7 +40,7 @@ Current deterministic gates include:
 - `shellcheck` for shell scripts.
 - `ruff` for Python utilities.
 - `gitleaks` and `betterleaks` for secret scanning.
-- `scripts/validation/validate-skill-trigger-evals.sh`.
+- `waza run` for offline trigger tests.
 - `scripts/validation/validate-skill-waza.sh`.
 - `scripts/validation/validate-skill-private-content.sh`.
 - CI checks wired through `.github/workflows/ci.yaml`.
