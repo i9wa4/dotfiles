@@ -1,5 +1,12 @@
 # Tailscale Operations
 
+Keep local access available for the first switch or a Tailscale upgrade.
+A changed service definition can interrupt SSH. On macOS, nix-darwin manages
+`/etc/resolver/ts.net` for MagicDNS. Check that file before migrating if
+you have custom resolver settings. The global DNS override stays off.
+On Ubuntu, a changed unit or Nix store path triggers a restart. An unchanged
+switch starts a stopped daemon on either platform.
+
 Run these commands on the PC after `nix run '.#switch'` has completed. The
 service should already be running. On a new PC, you still need to sign in to
 your tailnet.
@@ -15,7 +22,7 @@ your tailnet.
 2. If the CLI cannot contact the daemon, start the installed service for your
    system, then run `tailscale status` again:
 
-   - macOS: `sudo launchctl kickstart -k system/com.tailscale.tailscaled`
+   - macOS: `sudo launchctl kickstart system/com.tailscale.tailscaled`
    - Ubuntu: `sudo systemctl start tailscaled.service`
 
 3. Connect and authenticate:
