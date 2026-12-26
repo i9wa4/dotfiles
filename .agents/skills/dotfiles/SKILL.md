@@ -25,11 +25,10 @@ separate operation.
 
 - [Machine setup](references/machine-operations.md) and
   [Nix operations](references/machine-operations.md#6-daily-usage)
-- [Operating concepts and review responsibilities](references/operating-concepts.md)
+- [Agent configuration and review](references/agent-configuration.md)
 - [PanePals migration and rollback](references/panepals-cutover.md)
-- [Harness](references/harness-guidance.md) — Claude/Codex config and hooks.
-- [Skill Management](references/skills-management.md) — authoring, validation
-  and publishing.
+- [Claude workspace trust](references/agent-configuration.md#41-claude-workspace-trust)
+- [Skill validation and publishing](references/agent-configuration.md#6-skill-maintenance)
 - [tmux pane operations](references/workspace-tmux-pane-operations.md) and
   [VDE layout](references/workspace-vde-layout-internals.md)
 - [macSKK](references/machine-operations.md#61-macskk-maintenance),

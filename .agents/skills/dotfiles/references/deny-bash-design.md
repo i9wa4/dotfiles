@@ -177,7 +177,7 @@ human/runtime gates; it is not confined by this direct-Bash allowlist.
 
 ## 6. References
 
-- `.agents/skills/dotfiles/references/harness-guidance.md` — the design
+- `.agents/skills/dotfiles/references/agent-configuration.md` — the design
   principles this hook system follows (prompt-first, shared SSOT,
   vendor-specific as compensation).
 - `nix/home-manager/agents/shared/bash-commands-allowed.nix` — default-deny
