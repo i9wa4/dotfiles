@@ -29,7 +29,7 @@
     optimise.automatic = false;
     # Garbage collection (daily at noon, retain the last 30 days)
     # Keep the retention window aligned with Home Manager's nh clean policy on
-    # Ubuntu/WSL while using nix-darwin's system GC path on macOS.
+    # Ubuntu while using nix-darwin's system GC path on macOS.
     # cf. https://mynixos.com/nix-darwin/option/nix.gc.interval
     gc = {
       automatic = true;

@@ -1,4 +1,4 @@
-# Home Manager configurations (standalone, for Linux/WSL2)
+# Home Manager configurations (standalone, for Linux)
 # This module is imported by flake.nix via flake-parts
 {
   inputs,
@@ -58,7 +58,6 @@ let
               # Timezone data (not needed on macOS)
               sessionVariables.TZDIR = "${pkgs.tzdata}/share/zoneinfo";
               # Start ssh-agent if not running
-              # cf. https://inno-tech-life.com/dev/infra/wsl2-ssh-agent/
               activation.startSshAgent = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
                 if [ -z "''${SSH_AUTH_SOCK:-}" ]; then
                   eval $(${pkgs.openssh}/bin/ssh-agent)
@@ -99,7 +98,7 @@ let
 in
 {
   # home-manager switch --flake '.#ubuntu' --impure
-  # For Ubuntu / WSL2 (standalone home-manager without nix-darwin)
+  # For Ubuntu (standalone home-manager without nix-darwin)
   flake.homeConfigurations = homeConfigurations;
 
   perSystem =
