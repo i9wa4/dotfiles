@@ -580,11 +580,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1798285754,
-        "narHash": "sha256-x0kHjSB8cIZsVFxf0zFsFGIU/WwCOlP1UtkC4ILcWQg=",
+        "lastModified": 1798286989,
+        "narHash": "sha256-tBb4McPMzfU3joWLptbdfirINIfwaGpNrqwSxhVxejE=",
         "owner": "i9wa4",
         "repo": "nix-overlay",
-        "rev": "de1431064dd12497276de811301df73c98af03c1",
+        "rev": "cdc0073fec0bb942c512a6a7d4c819215508eb3f",
         "type": "github"
       },
       "original": {
