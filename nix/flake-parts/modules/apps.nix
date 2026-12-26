@@ -6,7 +6,6 @@
 #                               (Linux expires Home Manager generations older than 1 day;
 #                                macOS expires system generations older than 1 day)
 #   nix run '.#update'       -- update flake inputs; preserve an exact PanePals candidate commit
-#   nix run '.#check'        -- check flake configuration
 #   nix run '.#apt-upgrade'  -- apt-get update && upgrade (Linux only)
 { lib, ... }:
 {
@@ -161,16 +160,6 @@
               ${pkgs.bash}/bin/bash ${panepalsUpdateScript}
             ${nix} flake update --access-tokens "github.com=$access_token"
           ''}/bin/update";
-        };
-
-        check = {
-          type = "app";
-          program = "${pkgs.writeShellScriptBin "check" ''
-            set -euo pipefail
-            # Match PR CI on the current platform. Cross-platform builds need
-            # configured builders and remain opt-in through --all-systems.
-            nix flake check "$@"
-          ''}/bin/check";
         };
       }
       // lib.optionalAttrs isDarwin {

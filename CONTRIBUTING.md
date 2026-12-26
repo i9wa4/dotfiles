@@ -13,7 +13,6 @@ nix flake check --print-build-logs
 git diff --check
 ```
 
-For flake or installed-agent changes, run `nix run '.#check'` as well.
 See [Nix operations](.agents/skills/dotfiles/references/nix-operations.md)
 for host-specific checks. Activation is a separate user action.
 
