@@ -22,6 +22,8 @@ import (
 
 type slackBridge struct {
 	bot, channel, self, team, botID string
+	workspace                       string
+	labels                          map[string]string
 	started                         int64
 	client                          *http.Client
 }
@@ -65,6 +67,7 @@ type slackEnvelope struct {
 		Team  string `json:"team_id"`
 		Event struct {
 			Type, Subtype, Channel, User, Text, TS string
+			Username                               string
 			BotID                                  string `json:"bot_id"`
 			Thread                                 string `json:"thread_ts"`
 		}
@@ -96,6 +99,23 @@ func (s slackBridge) request(env slackEnvelope) (string, []byte) {
 	body := []byte(e.Text)
 	if len(body) > 32768 {
 		return "", nil
+	}
+	label := e.Username
+	if alias := s.labels[e.BotID]; e.BotID != "" && alias != "" {
+		label = alias
+	} else if alias := s.labels[e.User]; e.User != "" && alias != "" {
+		label = alias
+	}
+	header := fmt.Sprintf("Slack sender: name=%q user=%q bot=%q", label, e.User, e.BotID)
+	if s.workspace != "" {
+		link := s.workspace + "/archives/" + s.channel + "/p" + strings.Replace(e.TS, ".", "", 1)
+		if thread != e.TS {
+			link += "?thread_ts=" + thread + "&cid=" + s.channel
+		}
+		header += "\nSource: " + link
+	}
+	if len(header)+2+len(body) <= 32768 {
+		body = []byte(header + "\n\n" + e.Text)
 	}
 	return name, body
 }
@@ -168,6 +188,12 @@ func newBridge(ctx context.Context) (slackBridge, error) {
 	if auth.User == "" || auth.Team == "" {
 		return s, errors.New("expected a Slack workspace bot")
 	}
+	if labels := os.Getenv("SLACK_SENDER_LABELS"); labels != "" {
+		if err := json.Unmarshal([]byte(labels), &s.labels); err != nil {
+			return s, errors.New("expected SLACK_SENDER_LABELS to map Slack IDs to names")
+		}
+	}
+	s.workspace = strings.TrimRight(auth.URL, "/")
 	s.self, s.team, s.botID, s.started = auth.User, auth.Team, auth.BotID, started
 	return s, nil
 }
