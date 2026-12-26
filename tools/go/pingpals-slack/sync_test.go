@@ -75,10 +75,13 @@ func TestSlackThreadedReportRetry(t *testing.T) {
 		if r.URL.Path != "/api/chat.postMessage" || data["channel"] != "C1234" || data["thread_ts"] != "1700000000.000000" || data["text"] != "[done] result" {
 			t.Fatal(data)
 		}
-		if !data.Mrkdwn || data.Blocks != nil {
+		if data["mrkdwn"] != true || data["blocks"] != nil {
 			t.Fatal(data)
 		}
 		result := `{"ok":true}`
+		if calls == 1 {
+			result = `{"ok":false,"error":"ratelimited"}`
+		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(result))}, nil
 	})}
 	reports := []report{
