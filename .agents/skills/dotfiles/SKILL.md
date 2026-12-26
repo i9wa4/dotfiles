@@ -23,25 +23,21 @@ separate operation.
 
 ## 1. References
 
-- [Machine Setup](references/machine-setup.md) and
-  [Nix Operations](references/nix-operations.md) — bootstrap, updates and
-  recovery.
-- [Operating Concepts](references/operating-concepts.md) — source and runtime
-  ownership.
-- [PanePals Cutover](references/panepals-cutover.md) — source staging, live
-  migration boundary and rollback.
-- [Harness](references/harness-guidance.md) — Claude/Codex config, hooks, MCP
-  and selected PanePals integration.
-- [Workspace](references/workspace-guidance.md) — tmux, pane identity and
-  environment navigation.
+- [Machine setup](references/machine-setup.md) and
+  [Nix operations](references/nix-operations.md)
+- [Operating concepts](references/operating-concepts.md) and
+  [repository boundaries](references/repo-ai-operating-contract.md)
+- [PanePals migration and rollback](references/panepals-cutover.md)
+- [Harness](references/harness-guidance.md) — Claude/Codex config and hooks.
 - [Skill Management](references/skills-management.md) — authoring, validation
   and publishing.
-- [Repo AI Contract](references/repo-ai-operating-contract.md) — local runtime
-  and repository boundaries.
+- [tmux pane operations](references/workspace-tmux-pane-operations.md) and
+  [VDE layout](references/workspace-vde-layout-internals.md)
 - [macSKK](references/macskk.md), [Clipboard](references/clipboard-strategy.md),
-  [Tailscale](references/tailscale-operations.md), and
-  [Missing Tools](references/missing-tools.md) — focused environment operations.
+  [Tailscale](references/tailscale-operations.md) and
+  [Missing tools](references/missing-tools.md)
 
-PanePals's pinned Skills and CLI help own generic Git/GitHub operations,
-communication, records and review procedures. The installed `panepals.md` owns
-roles, topology and authority; this repository owns its selection and wiring.
+Use pinned PanePals Skills and CLI help for Git, communication, records and
+review. Keep worktrees under the intended parent workspace. The installed
+`panepals.md` defines roles, topology and authority. Dotfiles selects and
+wires it into both clients.

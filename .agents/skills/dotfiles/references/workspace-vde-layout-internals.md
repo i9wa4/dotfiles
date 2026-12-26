@@ -4,8 +4,8 @@ Short reference for vde-layout config resolution and preset structure.
 
 ## 1. Config Resolution
 
-- Binary: user-local npm/global package path, commonly
-  `$HOME/.local/lib/node_modules/vde-layout/dist/index.mjs`
+- Home Manager puts the pinned `vde-layout` from `nix-overlay` on PATH.
+  Use `command -v vde-layout` to check which binary the shell selects.
 - Config loaded from `$VDE_CONFIG_PATH` env var, or default XDG path:
   `$XDG_CONFIG_HOME/vde/layout.yml` or `$HOME/.config/vde/layout.yml`
 - `$XDG_CONFIG_HOME/vde` is Home Manager-managed; the layout file resolves to
