@@ -28,7 +28,8 @@ separate operation.
 - [Agent configuration and review](references/agent-configuration.md)
 - [PanePals migration and rollback](references/panepals-cutover.md)
 - [Claude workspace trust](references/agent-configuration.md#41-claude-workspace-trust)
-- [Skill validation and publishing](references/agent-configuration.md#6-skill-maintenance)
+- [Skill Management](references/agent-configuration.md#6-skill-maintenance) —
+  authoring, Waza validation and publishing.
 - [tmux pane operations](references/workspace-tmux-pane-operations.md) and
   [VDE layout](references/workspace-vde-layout-internals.md)
 - [macSKK](references/machine-operations.md#61-macskk-maintenance),
