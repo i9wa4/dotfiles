@@ -27,4 +27,5 @@ Try these in order and stop at the first option that works.
 Avoid ad hoc global installs. For a permanent dependency, propose a change
 to Home Manager in the dotfiles repository. Leave activation to the user.
 
-Adapted from [ryoppippi's missing-tools guide](https://github.com/ryoppippi/dotfiles/blob/main/agents/skills/missing-tools/SKILL.md).
+Adapted from
+[ryoppippi's missing-tools guide](https://github.com/ryoppippi/dotfiles/blob/main/agents/skills/missing-tools/SKILL.md).
