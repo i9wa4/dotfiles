@@ -5,9 +5,9 @@ sources and verify the build; installed home directories are outputs.
 
 | Concern                                   | Source                                                           | Installed behavior                                                                                                                                      |
 | ----------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Standard team, roles and generic workflow | Pinned PanePals binary and its generated thin Skill entries      | Full archive policy plus on-demand Skill bodies/HelpDocs from one revision                                                                              |
+| Standard team, roles and generic workflow | Pinned PanePals binary and its canonical Skill packages      | Full archive policy plus on-demand Skill bodies/HelpDocs from one revision                                                                              |
 | Notification bootstrap                    | `shared/AGENTS.md`                                               | Small shared Claude/Codex notification and POP guidance                                                                                                 |
-| Personal/global Skills                    | Top-level `skills/`                                              | Two authored entries in both clients: `external-references`, `technical-writing` (`create-pr-review-comment` now comes from the PanePals `dist/skills`) |
+| Personal/global Skills                    | Top-level `skills/`                                              | Two authored entries in both clients: `external-references`, `technical-writing` (`create-pr-review-comment` now comes from the PanePals `skills`) |
 | Repository maintenance                    | `.agents/skills/dotfiles/` and `.claude/skills/dotfiles` pointer | Local discovery only in this repository                                                                                                                 |
 | Active/reference provider packs           | `shared/agent-skills.nix`                                        | Curated active client paths and separate flat reference-only inventory                                                                                  |
 | Hook and deny data                        | `shared/bash-commands-denied.nix`, `scripts/`                    | Shared Bash deny intent in both clients                                                                                                                 |
@@ -21,9 +21,9 @@ not enter it automatically. Broad provider packs remain under the flat
 reference-only tree, outside normal client loaders. Source changes require
 repository validation and a later, separate machine activation.
 
-The PanePals binary and its tracked `dist/skills` must come from the same exact
-input revision. Thin entries are discovery pointers; bodies and required
-resources are read from that binary. A complete custom `panepals.md` shadows
+The PanePals binary and complete Skill directories come from one input.
+The native client and PanePals can read the same SKILL.md and references.
+A complete custom `panepals.md` shadows
 the builtin default, so changing that selection requires an explicit choice.
 The shared AGENTS/CLAUDE bootstrap does not duplicate the role contract.
 
