@@ -6,7 +6,7 @@ Personal Nix configuration for macOS (Apple Silicon) and Ubuntu 24.04 LTS.
 
 [Machine setup](.agents/skills/dotfiles/references/machine-operations.md)
 
-## Video thumbnails
+## 1. Video thumbnails
 
 ```sh
 video-thumbnail --path movie.mp4 --time 1:00 --text '["有線イヤホン","への回帰"]'
