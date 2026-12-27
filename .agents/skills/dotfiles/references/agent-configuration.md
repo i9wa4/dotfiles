@@ -117,9 +117,7 @@ for drift after changing shared inputs.
 - Both clients run the syntax check before permission evaluation. Passing the
   guard grants no permission. Do not rely on hook ordering across separate
   registrations or assume Codex will prompt on an ask result. See
-  [command approval](agent-command-approval-design.md),
-  [hook ownership](agent-hooks-architecture.md) and
-  [Bash policy](deny-bash-design.md).
+  [command approval and Bash hooks](agent-command-approval-design.md).
 - Check `claude --version` and `codex --version` before reviewing
   [Claude changes](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
   or [Codex releases](https://github.com/openai/codex/releases). Compare

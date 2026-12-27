@@ -186,7 +186,7 @@ in
     "kitty".source = symlink "${dotfilesDir}/config/kitty";
     "nvim".source = symlink "${dotfilesDir}/config/nvim/nvim";
     # These source links change as soon as the primary checkout changes; see
-    # panepals-cutover.md before merging the renamed tmux/VDE configuration.
+    # panepals-cutover.md before changing a live tmux or VDE setup.
     "tmux".source = symlink "${dotfilesDir}/config/tmux";
     # PanePals supplies the standard team; custom panepals.md is an explicit user override.
     "vde".source = symlink "${dotfilesDir}/config/vde";
