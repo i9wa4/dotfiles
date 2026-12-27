@@ -7,7 +7,7 @@
   ...
 }:
 let
-  inherit (inputs) nix-darwin home-manager nix-index-database;
+  inherit (inputs) nix-darwin nix-index-database;
   skhdTap = "asmvik/formulae";
   commonHomebrewBrews = [
     "${skhdTap}/skhd"
@@ -72,7 +72,6 @@ let
       };
       modules = [
         ../../nix-darwin
-        home-manager.darwinModules.home-manager
         nix-index-database.darwinModules.nix-index
         {
           # Host identification
@@ -91,7 +90,7 @@ let
               autoUpdate = true;
               upgrade = true;
               # Remove Homebrew packages and casks not declared in this module
-              # during `nix run '.#switch'`.
+              # during `nix run '.#switch-darwin'`.
               cleanup = "uninstall";
             };
             # Google Chrome updates itself, so Homebrew keeps it pinned and
@@ -150,26 +149,6 @@ let
                 PATH = "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin";
               };
             };
-          };
-
-          # Home Manager integration
-          home-manager = {
-            useGlobalPkgs = true;
-            useUserPackages = true;
-            backupFileExtension = "backup";
-            extraSpecialArgs = {
-              inherit username inputs;
-            };
-            users.${username} =
-              {
-                ...
-              }:
-              {
-                imports = [
-                  nix-index-database.homeModules.nix-index
-                  ../../home-manager
-                ];
-              };
           };
         }
       ];

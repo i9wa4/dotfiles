@@ -19,7 +19,7 @@ in
     ./modules/pre-commit.nix
     ./modules/treefmt.nix
     ./modules/darwin.nix
-    ./modules/ubuntu.nix
+    ./modules/home.nix
   ];
 
   perSystem =

@@ -1,7 +1,7 @@
 # Machine Operations
 
-Operators perform all activation, login and restart steps. Agents can check
-source and review results. For an existing host, start with
+Operators handle system activation, login and restarts. Agents can apply
+Home Manager changes after initial setup. For an existing host, start with
 [daily usage](#6-daily-usage) or [Tailscale recovery](tailscale-operations.md).
 
 ## 1. Target OS
@@ -414,17 +414,29 @@ gh auth status -h github.com
 
 ## 6. Daily Usage
 
-| Command              | Description                                                                                                                                                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nix run '.#switch'` | Rebuild and activate configuration. After a successful switch, Linux expires Home Manager generations older than 1 day and macOS expires system generations older than 1 day; scheduled cleanup remains separate |
-| `nix run '.#update'` | Pin PanePals to the latest published stable release tag, update all flake inputs (including Waza). This changes sources and lock data; it does not activate the machine.                                         |
-| `nix flake check`    | Check flake configuration                                                                                                                                                                                        |
+- `nix run '.#switch'` applies Home Manager on either OS without sudo or a
+  host prompt. It leaves tailscaled running and expires Home Manager
+  generations older than one day.
+- `nix run '.#switch-darwin'` applies nix-darwin, Homebrew and tailscaled.
+  It expires system generations older than one day. It reuses the macOS
+  HostName or prompts for an unknown host. Append `-- --select` to reselect.
+- `nix run '.#switch-ubuntu'` manages the Ubuntu tailscaled unit. A changed
+  unit or Nix store path restarts tailscaled and can interrupt SSH.
+- `nix run '.#apt-upgrade'` upgrades Ubuntu packages separately with sudo.
+- `nix run '.#update'` updates flake inputs without activating them.
+- `nix flake check` checks the configuration.
 
-The operator runs the switch locally. macOS needs an interactive sudo
-prompt. Never send activation through an agent or an approval queue.
+On macOS, after initial darwin-rebuild or when migrating from integrated Home
+Manager, keep a local shell open. Build the user configuration first with
+`nix build '.#homeConfigurations.macos.activationPackage' --impure --no-link`.
+Run `nix run '.#switch-darwin'` followed by `nix run '.#switch'` as the regular
+user. Verify CLI paths in a new login shell before closing the old one. On
+Ubuntu, run `nix run '.#switch-ubuntu'` after initial Home Manager setup and
+after Tailscale updates. Only the operator runs the system commands.
+
 For Ubuntu storage, see [root expansion](#33-expand-ubuntu-lvm-root-if-needed).
 
-Both Mac profiles pin Chrome and macSKK during normal switches.
+Both Mac profiles pin Chrome and macSKK during `switch-darwin`.
 Check the Homebrew pin after activation and use
 `chrome://settings/help` to check for updates in Chrome.
 
@@ -473,7 +485,7 @@ the mechanisms are intentionally different.
 - Ubuntu: Home Manager enables `programs.nh.clean` on non-Darwin targets
   with `dates = "weekly"` and `extraArgs = "--keep-since 30d --keep-one"`.
   The standalone Home Manager `nix.gc.automatic` timer stays disabled in
-  `nix/flake-parts/modules/ubuntu.nix` to avoid overlapping cleanup timers.
+  `nix/flake-parts/modules/home.nix` to avoid overlapping cleanup timers.
 - macOS: nix-darwin owns system cleanup. It runs plain Nix GC daily at noon
   with `--delete-older-than 30d` in `nix/nix-darwin/default.nix`.
 - Caveat: macOS is not using scheduled Home Manager `nh clean`. The current
@@ -520,7 +532,7 @@ rm -rf "$HOME/Library/Caches/pre-commit" "$HOME/Library/Caches/ruff"
 ## 9. Upgrade Nix
 
 Nix upgrade ownership differs by OS. On macOS, `nix-darwin` manages
-`nix-daemon` declaratively, so the daily `update` + `switch` flow covers
+`nix-daemon` declaratively, so the daily `update` + `switch-darwin` flow covers
 upgrades. On Ubuntu, the system `nix-daemon` is outside home-manager's scope,
 so upgrade it separately from the root Nix profile.
 
@@ -553,10 +565,10 @@ whenever `pkgs.nix` resolves to a new store path.
 
 ```sh
 nix run '.#update'    # Bump flake.lock (nixpkgs → new Nix)
-nix run '.#switch'    # Rebuild; nix-darwin reloads nix-daemon
+nix run '.#switch-darwin'    # Rebuild; nix-darwin reloads nix-daemon
 ```
 
-Do NOT re-run the curl installer on macOS. The next `nix run '.#switch'`
+Do NOT re-run the curl installer on macOS. The next `nix run '.#switch-darwin'`
 reverts the daemon plist to what `nixpkgs` pins, effectively undoing (or even
 downgrading) any version the installer put in place.
 

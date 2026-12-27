@@ -1,5 +1,8 @@
 # Tailscale Operations
 
+Use `nix run '.#switch-darwin'` on macOS or `nix run '.#switch-ubuntu'`
+on Ubuntu for every system switch below. Home Manager does not start the daemon.
+
 Keep local access available for the first switch or a Tailscale upgrade.
 A changed service definition can interrupt SSH. On macOS, nix-darwin manages
 the service. Leave `/etc/resolver/ts.net` to `tailscaled` so it can update
@@ -8,7 +11,7 @@ The global DNS override stays off.
 On Ubuntu, a changed unit or Nix store path triggers a restart. An unchanged
 switch starts a stopped daemon on either platform.
 
-Run these commands on the PC after `nix run '.#switch'` has completed. The
+Run these commands on the PC after the system switch has completed. The
 service should already be running. On a new PC, you still need to sign in to
 your tailnet.
 
@@ -404,8 +407,8 @@ log show --last 1h --style compact \
 log show --last 1h --style compact --predicate 'process == "tailscaled"'
 ```
 
-Record the time of the failed `switch` or reboot alongside the launchd output
-and logs. `launchctl print` proves that the job is registered, not that the
+Record when `switch-darwin` or reboot failed. Save the launchd logs.
+`launchctl print` proves that the job is registered, not that the
 daemon has finished waiting, is running, or answers the CLI. A login-required
 response from `tailscale status` differs from `failed to connect to local
 Tailscale service`; investigate authentication separately if the daemon is
@@ -417,7 +420,7 @@ directly, the merged fix has not been activated on this Mac.
 First confirm `/nix/store` is mounted and stop any foreground `sudo tailscaled`
 used as a temporary workaround. Run recovery locally: restarting the job can
 briefly disconnect a remote Tailscale session. If the installed plist is old,
-have the operator run `nix run '.#switch'` to install the current version;
+have the operator run the system switch to install the current version;
 agents must not run system activation themselves.
 
 With the current plist installed, unload the system job first:
@@ -439,7 +442,7 @@ sudo launchctl bootstrap system \
 ```
 
 Repeat the checks in section 5.1. Confirm that `tailscaled` is running and
-`tailscale status` can contact it. If it still cannot, preserve the launchd
-and daemon logs before trying another reload. Verify the same checks after
-the next successful `switch` and after reboot; manual reloading alone does
-not close [#422](https://github.com/i9wa4/dotfiles/issues/422).
+`tailscale status` can contact it. If it still cannot, preserve the launchd and
+daemon logs before trying another reload. Verify the same checks after the next
+`switch-darwin` and reboot. A manual reload alone cannot close
+[#422](https://github.com/i9wa4/dotfiles/issues/422).

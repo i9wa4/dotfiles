@@ -27,7 +27,7 @@ After changing Go dependencies or imports, run `go -C tools/go mod tidy` and
 
 See
 [Nix operations](.agents/skills/dotfiles/references/machine-operations.md#6-daily-usage)
-for host-specific checks. Activation is a separate user action.
+for host-specific checks. Leave system activation to the user.
 
 Submit a focused PR. Follow [Releasing](RELEASING.md) only when publishing
 a requested version.
