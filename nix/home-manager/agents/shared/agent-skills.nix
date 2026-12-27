@@ -77,7 +77,9 @@ let
     local.path = ../../../../skills;
     panepals = skills inputs.panepals;
     cloudflare-security-audit = skills inputs.cloudflare-security-audit-skill;
-    yomiyasu = skills inputs.yomiyasu // { filter.nameRegex = "yomiyasu"; };
+    yomiyasu = skills inputs.yomiyasu // {
+      filter.nameRegex = "yomiyasu";
+    };
     avoid-ai-writing = {
       path = inputs.avoid-ai-writing;
       subdir = "skills/avoid-ai-writing";
@@ -90,7 +92,9 @@ let
       path = inputs.dbt-agent-skills;
       subdir = "skills/dbt/skills";
     };
-    azure = skills inputs.azure-skills // { filter.maxDepth = 1; };
+    azure = skills inputs.azure-skills // {
+      filter.maxDepth = 1;
+    };
     databricks-official = skills inputs.databricks-agent-skills;
     googleworkspace-cli = skills inputs.googleworkspace-cli;
     hashicorp-terraform = {
@@ -111,7 +115,9 @@ let
     selection = active;
   };
   paths = lib.mapAttrs (id: _: "${bundle}/${id}") active;
-  claude = paths // { avoid-ai-writing = avoid-ai-writing-with-license; };
+  claude = paths // {
+    avoid-ai-writing = avoid-ai-writing-with-license;
+  };
 
   # Wrapper sources are Claude-only, even when promoting a reference pack.
   codexSources = [

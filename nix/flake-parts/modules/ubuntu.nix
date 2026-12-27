@@ -100,20 +100,60 @@ in
       let
         mkHomeCheck =
           hostname: configuration:
+          let
+            fixture = (home-manager.lib.homeManagerConfiguration {
+              inherit pkgs;
+              extraSpecialArgs = { inherit inputs; };
+              modules = [
+                ../../home-manager/agents/shared/agent-skills.nix
+                {
+                  home.username = "fixture";
+                  home.homeDirectory = "/home/fixture";
+                  home.stateVersion = "25.11";
+                  i9wa4.agentSkills.extraSources.promoted = {
+                    path = inputs.hashicorp-agent-skills;
+                    subdir = "plugins/terraform/skills";
+                  };
+                }
+              ];
+            }).config;
+          in
           pkgs.runCommandLocal "check-homeConfigurations-${hostname}-config"
             {
               checkedActivationPackageName = configuration.activationPackage.name;
               checkedPackageCount = toString (builtins.length configuration.config.home.packages);
-              claude = configuration.config.home.file.".claude/skills".source;
-              codex = configuration.config.home.file.".codex/skills/avoid-ai-writing".source;
-              refs = configuration.config.home.file.".local/share/skills".source;
               checkedUsername = configuration.config.home.username;
             }
             ''
-              test -f "$claude/technical-writing/SKILL.md"
-              test -f "$claude/avoid-ai-writing/LICENSE"
-              test -f "$refs/terraform-style-guide/SKILL.md"
-              grep 'allow_implicit_invocation: true' "$codex/agents/openai.yaml"
+              export HOME_MANAGER_BACKUP_EXT=backup
+              newGenPath="$PWD/gen"
+              mkdir "$newGenPath"
+              ln -s ${fixture.home-files} "$newGenPath/home-files"
+              _i() { echo "$@"; }
+              for mode in fresh existing repeat; do
+                if [ "$mode" != repeat ]; then export HOME="$PWD/$mode"; fi
+                mkdir -p "$HOME"
+                if [ "$mode" = existing ]; then
+                  mkdir -p "$HOME/.codex/skills/.system" "$HOME/.claude/skills" "$HOME/.local/share/skills"
+                  touch "$HOME/.codex/skills/.system/keep" "$HOME/.claude/skills/old" "$HOME/.local/share/skills/old"
+                  ln -s ${inputs.panepals}/skills "$HOME/.codex/skills/technical-writing"
+                fi
+                ${fixture.home.activation.checkLinkTargets.data}
+                ${fixture.home.activation.linkGeneration.data}
+                test -f "$HOME/.claude/skills/technical-writing/SKILL.md"
+                test -f "$HOME/.claude/skills/avoid-ai-writing/LICENSE"
+                test -f "$HOME/.claude/skills/terraform-style-guide/SKILL.md"
+                test -f "$HOME/.local/share/skills/terraform-style-guide/SKILL.md"
+                test ! -e "$HOME/.codex/skills/terraform-style-guide"
+                test -f "$HOME/.codex/skills/technical-writing/SKILL.md"
+                grep 'allow_implicit_invocation: true' "$HOME/.codex/skills/avoid-ai-writing/agents/openai.yaml"
+                if [ "$mode" != fresh ]; then
+                  test -f "$HOME/.codex/skills/.system/keep"
+                  test -f "$HOME/.claude/skills.backup/old"
+                  test -f "$HOME/.local/share/skills.backup/old"
+                fi
+                echo "Skill links OK for $mode"
+              done
               printf '%s\n' "$checkedActivationPackageName" "$checkedPackageCount" "$checkedUsername" >"$out"
             '';
       in
