@@ -47,6 +47,8 @@ func ensureIdentity(key string, check bool) string {
 	}
 	fp := fields[1]
 	out, available := listIdentities()
+	// Codex can start a local MCP server without SSH_AUTH_SOCK even when
+	// signing works in the parent shell. Resolve it only for this signer.
 	if !available && useLoginAgent() {
 		out, available = listIdentities()
 	}

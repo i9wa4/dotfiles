@@ -74,6 +74,24 @@ the macOS signer asks launchd for the login agent. An empty agent stays
 selected. Only the login agent can load this key from Keychain.
 `git signing-check` checks availability without loading a key.
 
+A commit from Backlog can fail even when signing works in the same tmux
+pane. [PanePals v0.28.2][team-launch] starts Codex with `--no-daemon`.
+Codex 0.180.0 [clears the child environment][child-env] and
+[passes selected variables][stdio-launch] to local stdio MCP servers.
+Its [Unix defaults][mcp-env] omit `SSH_AUTH_SOCK`. Our
+[Backlog configuration](../../../../nix/home-manager/agents/shared/mcp-servers.nix)
+runs `backlog mcp start --cwd ~/backlog` without adding it.
+
+The signer looks up the login socket for its own process so callers need
+no MCP-specific configuration. With the key already loaded, run
+`env -u SSH_AUTH_SOCK git signing-check` to check this fallback from a
+terminal. This requires access to the macOS login session.
+
+[team-launch]: https://github.com/i9wa4/tmux-panepals/blob/v0.28.2/config/panepals.md#L12-L28
+[child-env]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/utils/pty/src/child_command.rs#L96-L104
+[stdio-launch]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rmcp-client/src/stdio_server_launcher.rs#L479-L487
+[mcp-env]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rmcp-client/src/utils.rs#L163-L175
+
 After a fresh login, run this in a local terminal. The test creates an
 unreferenced signed commit in a temporary repository and removes it on success.
 
