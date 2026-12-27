@@ -8,11 +8,9 @@
 }:
 let
   inherit (inputs) nix-darwin home-manager nix-index-database;
-  homebrewTaps = [
-    "asmvik/formulae"
-  ];
+  skhdTap = "asmvik/formulae";
   commonHomebrewBrews = [
-    "asmvik/formulae/skhd"
+    "${skhdTap}/skhd"
     "ca-certificates"
     "macmon"
     "mise"
@@ -60,7 +58,6 @@ let
       hostname,
       username ? getUsername,
       system ? "aarch64-darwin",
-      taps ? homebrewTaps,
       brews ? commonHomebrewBrews,
       casks ? [ ],
     }:
@@ -88,11 +85,8 @@ let
           # formulae and casks.
           homebrew = {
             enable = true;
-            inherit
-              taps
-              brews
-              casks
-              ;
+            taps = [ skhdTap ];
+            inherit brews casks;
             onActivation = {
               autoUpdate = true;
               upgrade = true;
@@ -123,10 +117,8 @@ let
                 echo >&2 "macSKK pin preflight failed; refusing an unprotected Homebrew Bundle run"
                 exit 1
               fi
-              for tap in ${lib.escapeShellArgs taps}; do
-                brew_user /opt/homebrew/bin/brew tap "$tap" >/dev/null
-                brew_user /opt/homebrew/bin/brew trust --tap "$tap" >/dev/null
-              done
+              brew_user /opt/homebrew/bin/brew tap ${skhdTap} >/dev/null
+              brew_user /opt/homebrew/bin/brew trust --tap ${skhdTap} >/dev/null
             fi
           '';
 
