@@ -40,6 +40,7 @@
 
       pre-commit = {
         check.enable = true;
+        settings.excludes = [ "^tools/go/vendor/" ];
         settings.hooks = {
           # === General file checks ===
           end-of-file-fixer.enable = true;

@@ -75,6 +75,7 @@ _: {
             ".git"
             "*.lock"
             "config/zsh/*"
+            "tools/go/vendor/**"
           ];
         };
       };
