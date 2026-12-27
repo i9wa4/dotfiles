@@ -172,10 +172,6 @@ in
     };
   };
 
-  home.activation.setupEnvrc = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    [[ -f "${dotfilesDir}/.envrc" ]] || echo 'use flake' | tee "${dotfilesDir}/.envrc" >/dev/null
-  '';
-
   xdg.configFile = {
     "tmux-plugins.conf".text = "run-shell ${inputs.tmux-resurrect}/resurrect.tmux\n";
     "kitty".source = ../../config/kitty;
