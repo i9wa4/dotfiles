@@ -21,8 +21,7 @@ for the changed surface; run `nix flake check` for flake or installed-agent
 changes. Report actual results and remaining limits.
 
 After setup, agents may run `nix run '.#switch'` for Home Manager changes.
-For system changes, tell the user which command to run and why. Leave
-`switch-darwin`, `switch-ubuntu` and `apt-upgrade` to the user.
+Leave system commands to the user.
 
 ## 1. References
 
