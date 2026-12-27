@@ -34,8 +34,8 @@ let
       });
     }
   ) mcpServers;
-  deniedBash = import ../shared/bash-commands-denied.nix { inherit pkgs; };
-  inherit (deniedBash) scriptsDir;
+  bashPolicy = import ../shared/bash-policy.nix { inherit pkgs; };
+  inherit (bashPolicy) scriptsDir;
 
   tomlFormat = pkgs.formats.toml { };
   jsonFormat = pkgs.formats.json { };
@@ -144,7 +144,7 @@ in
     ".codex/AGENTS.md".source = ../shared/AGENTS.md;
     # Shared Bash command-deny policy is installed through .codex/scripts and
     # .codex/hooks.json, not duplicated into embedded Codex rules.
-    # Hook scripts (Nix store, rebuild required to update)
+    # Shared policy and command lookup.
     ".codex/scripts".source = scriptsDir;
     # Hooks config (Nix store, rebuild required to update)
     ".codex/hooks.json".source = hooksFile;

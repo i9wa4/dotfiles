@@ -6,14 +6,9 @@
 }:
 let
   guard = pkgs.callPackage ../../../packages/go-tools.nix { };
-  policy = pkgs.writeShellScript "bash-policy" ''
-    event=$(${pkgs.coreutils}/bin/cat) || exit 2
-    ${guard}/bin/shell-guard <<<"$event" || exit 2
-    exec ${pkgs.bash}/bin/bash "${scriptsDir}/pretooluse-deny-bash.sh" <<<"$event"
-  '';
   # Convert startup errors and stalls to a blocking exit before the client timeout.
   wrapper = pkgs.writeShellScript "check-bash" ''
-    ${pkgs.coreutils}/bin/timeout -k 1s ${deadline} ${policy} || {
+    ${pkgs.coreutils}/bin/timeout -k 1s ${deadline} ${guard}/bin/shell-guard "${scriptsDir}" || {
       echo "Bash policy did not pass. Command blocked." >&2
       exit 2
     }

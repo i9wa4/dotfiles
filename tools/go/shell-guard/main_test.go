@@ -22,7 +22,7 @@ func TestCommands(t *testing.T) {
 	} {
 		for _, command := range commands {
 			input := fmt.Appendf(nil, `{"tool_input":{"command":%q}}`, command)
-			if accepts(input) != want {
+			if stmt, _ := parse(input); (stmt != nil) != want {
 				t.Errorf("command %q: want %t", command, want)
 			}
 		}
@@ -31,7 +31,7 @@ func TestCommands(t *testing.T) {
 
 func TestInvalidEvent(t *testing.T) {
 	for _, input := range []string{"", "{", "{}", "{}{}", `{"tool_input":{"command":false}}`, `{"tool_input":{"command":"pwd\u0000"}}`} {
-		if accepts([]byte(input)) {
+		if stmt, _ := parse([]byte(input)); stmt != nil {
 			t.Errorf("accepted %q", input)
 		}
 	}
