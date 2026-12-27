@@ -157,15 +157,38 @@ in
       }
     ];
 
-    home.file = {
-      ".claude/skills".source = pkgs.linkFarm "claude-skills" claude;
-      ".local/share/skills".source = agentLib.mkBundle {
-        inherit pkgs;
-        name = "agent-skills-reference-only-bundle";
-        selection = lib.mapAttrs (id: skill: skill // { id = builtins.baseNameOf id; }) references;
-      };
-    }
-    # Codex creates .system at runtime, so keep the parent directory writable.
-    // lib.mapAttrs' (id: source: lib.nameValuePair ".codex/skills/${id}" { inherit source; }) codex;
+    # These directories are exclusively managed. Remove manual installs after
+    # preflight, before Home Manager can turn them into discoverable backups.
+    home.activation.cleanSkillDirectories = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
+      (
+        for dir in "$HOME/.claude/skills" "$HOME/.local/share/skills"; do
+          [[ -L "$dir" ]] || run rm -rf -- "$dir"
+        done
+
+        dir="$HOME/.codex/skills"
+        if [[ -L "$dir" || ! -d "$dir" ]]; then
+          run rm -f -- "$dir"
+        else
+          run ${pkgs.findutils}/bin/find "$dir" -mindepth 1 -maxdepth 1 ! -name .system \
+            ! -lname '/nix/store/*-home-manager-files/*' -exec rm -rf -- {} +
+        fi
+      )
+    '';
+
+    home.file =
+      lib.mapAttrs (_: source: {
+        inherit source;
+        force = true;
+      }) (
+        {
+          ".claude/skills" = pkgs.linkFarm "claude-skills" claude;
+          ".local/share/skills" = agentLib.mkBundle {
+            inherit pkgs;
+            name = "agent-skills-reference-only-bundle";
+            selection = lib.mapAttrs (id: skill: skill // { id = builtins.baseNameOf id; }) references;
+          };
+        }
+        // lib.mapAttrs' (id: source: lib.nameValuePair ".codex/skills/${id}" source) codex
+      );
   };
 }

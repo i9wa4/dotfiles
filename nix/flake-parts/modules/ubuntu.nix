@@ -101,22 +101,23 @@ in
         mkHomeCheck =
           hostname: configuration:
           let
-            fixture = (home-manager.lib.homeManagerConfiguration {
-              inherit pkgs;
-              extraSpecialArgs = { inherit inputs; };
-              modules = [
-                ../../home-manager/agents/shared/agent-skills.nix
-                {
-                  home.username = "fixture";
-                  home.homeDirectory = "/home/fixture";
-                  home.stateVersion = "25.11";
-                  i9wa4.agentSkills.extraSources.promoted = {
-                    path = inputs.hashicorp-agent-skills;
-                    subdir = "plugins/terraform/skills";
-                  };
-                }
-              ];
-            }).config;
+            fixture =
+                (home-manager.lib.homeManagerConfiguration {
+                inherit pkgs;
+                extraSpecialArgs = { inherit inputs; };
+                modules = [
+                  ../../home-manager/agents/shared/agent-skills.nix
+                  {
+                    home.username = "fixture";
+                    home.homeDirectory = "/home/fixture";
+                    home.stateVersion = "25.11";
+                    i9wa4.agentSkills.extraSources.promoted = {
+                      path = inputs.hashicorp-agent-skills;
+                      subdir = "plugins/terraform/skills";
+                    };
+                  }
+                ];
+              }).config;
           in
           pkgs.runCommandLocal "check-homeConfigurations-${hostname}-config"
             {
@@ -136,9 +137,14 @@ in
                 if [ "$mode" = existing ]; then
                   mkdir -p "$HOME/.codex/skills/.system" "$HOME/.claude/skills" "$HOME/.local/share/skills"
                   touch "$HOME/.codex/skills/.system/keep" "$HOME/.claude/skills/old" "$HOME/.local/share/skills/old"
+                  mkdir -p "$HOME/.codex/skills/manual" "$HOME/.claude/skills.backup" "$HOME/.local/share/skills.backup"
+                  touch "$HOME/.codex/skills/manual/SKILL.md" "$HOME/.claude/skills.backup/keep"
+                  ln -s "$HOME/.claude/skills.backup" "$HOME/.codex/skills/manual-link"
                   ln -s ${inputs.panepals}/skills "$HOME/.codex/skills/technical-writing"
                 fi
                 ${fixture.home.activation.checkLinkTargets.data}
+                run() { "$@"; }
+                ${fixture.home.activation.cleanSkillDirectories.data}
                 ${fixture.home.activation.linkGeneration.data}
                 test -f "$HOME/.claude/skills/technical-writing/SKILL.md"
                 test -f "$HOME/.claude/skills/avoid-ai-writing/LICENSE"
@@ -149,8 +155,11 @@ in
                 grep 'allow_implicit_invocation: true' "$HOME/.codex/skills/avoid-ai-writing/agents/openai.yaml"
                 if [ "$mode" != fresh ]; then
                   test -f "$HOME/.codex/skills/.system/keep"
-                  test -f "$HOME/.claude/skills.backup/old"
-                  test -f "$HOME/.local/share/skills.backup/old"
+                  test -f "$HOME/.claude/skills.backup/keep"
+                  test ! -e "$HOME/.codex/skills/manual"
+                  test ! -L "$HOME/.codex/skills/manual-link"
+                  test ! -e "$HOME/.claude/skills/old"
+                  test ! -e "$HOME/.local/share/skills/old"
                 fi
                 echo "Skill links OK for $mode"
               done
