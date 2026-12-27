@@ -442,6 +442,7 @@ sudo launchctl bootstrap system \
 ```
 
 Repeat the checks in section 5.1. Confirm that `tailscaled` is running and
-`tailscale status` can contact it. If it still cannot, preserve the launchd
-and daemon logs before trying another reload. Verify the same checks after
-the next `switch-darwin` and reboot. A manual reload alone cannot close [#422](https://github.com/i9wa4/dotfiles/issues/422).
+`tailscale status` can contact it. If it still cannot, preserve the launchd and
+daemon logs before trying another reload. Verify the same checks after the next
+`switch-darwin` and reboot. A manual reload alone cannot close
+[#422](https://github.com/i9wa4/dotfiles/issues/422).
