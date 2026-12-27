@@ -8,6 +8,9 @@ buildGoModule {
     path = ../../tools/go;
   };
   vendorHash = null;
+  # Build ./... together and reuse the trimmed build cache for tests.
+  subPackages = [ "..." ];
+  checkFlags = [ "-trimpath" ];
 
   postInstall = ''
     ln -s repo-status "$out/bin/ghq-repo-status"
