@@ -1,6 +1,3 @@
-# Flake apps (task runner, replaces Makefile nix-* targets)
-# This module is imported by flake.nix via flake-parts
-#
 { inputs, lib, ... }:
 {
   perSystem =
