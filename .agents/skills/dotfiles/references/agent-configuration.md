@@ -137,8 +137,9 @@ Codex gets individual links selected by `codexSources`. Reference packs
 live in `~/.local/share/skills`.
 
 **Before switching**, save authored files elsewhere. Activation removes
-manual installs without backup from `~/.claude/skills`, `~/.codex/skills`
-and `~/.local/share/skills`. Preserve Codex's `.system` directory.
+manual installs without backup from three directories under the user's home.
+It manages `.claude/skills`, `.codex/skills` and `.local/share/skills`,
+while preserving the Codex `.system` directory.
 
 ### 6.2. Edit and validate
 
