@@ -13,6 +13,12 @@ export SHELL
 
 setopt IGNORE_EOF NO_FLOW_CONTROL INTERACTIVE_COMMENTS
 
+# Codex and other agents may omit SSH_AUTH_SOCK when starting MCP servers.
+# Let git-ssh-sign recover the login socket from launchd.
+if [[ $OSTYPE == darwin* && -o login && $SSH_AUTH_SOCK == /var/run/com.apple.launchd.*/Listeners && -S $SSH_AUTH_SOCK ]]; then
+  /bin/launchctl setenv SSH_AUTH_SOCK "$SSH_AUTH_SOCK"
+fi
+
 # Load the project environment before the first prompt.
 eval "$(direnv hook zsh)"
 eval "$(mise activate zsh)"
