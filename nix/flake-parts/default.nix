@@ -60,12 +60,7 @@ in
             t display-message -p '#{E:pane-border-format}' | grep -E '> %0 [^ ]+ │ Test title >'
             outer -f /dev/null new-session -d -x 96 -y 25 'env -u TMUX -u TMUX_PANE tmux -S "$HOME/test.sock" attach -t dotfiles'
             sleep 4
-            t display-message -p '#{T:status-left} #{E:@windows}'
             outer capture-pane -p | head -4 | tee rows
-            t set -g status-format[0] '#[align=left]#{T:status-left}#[align=right]#{T:status-right}'
-            t set -g status-format[1] '#[align=left]#{W:#{T:window-status-format}#{?loop_last_flag,, },#{T:window-status-current-format}#{?loop_last_flag,, }}#[align=right]#{E:@panepals-status}'
-            sleep 2
-            outer capture-pane -p | head -4
             sed -n 1p rows | grep -E '\[0\] dotfiles +repo-status system-load'
             sed -n 2p rows | grep -E '\[ \*0  \] \[  1  \] \[  2  \] +panepals'
             outer resize-window -x 46 -y 25
