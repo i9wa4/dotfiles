@@ -7,8 +7,8 @@ or another shell to work around a denied command. Follow the
 
 ## 1. Verify the target
 
-Run each command separately on the intended server. Replace `%33` with the requested
-pane ID. Use the same socket for every command.
+Run each command separately on the intended server. Replace `%33` with the
+requested pane ID. Use the same socket for every command.
 
 ```sh
 tmux display-message -p '#{socket_path} #{session_id} #{window_id} #{pane_id}'
