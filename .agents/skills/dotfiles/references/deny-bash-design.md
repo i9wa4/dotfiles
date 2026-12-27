@@ -150,7 +150,7 @@ receives the `--amend`-specific denial explanation.
 
 ### 4.4. Validating Changes
 
-Run `nix flake check`. The `shell-guard` check tests the Bash parser.
+Run `nix flake check`. The `go-tools` check tests the Bash parser.
 The `bash-hook-validators` check renders policy inputs for both
 `validate-pretooluse-deny-bash.sh` and `validate-allowed-bash-lookup.sh`.
 

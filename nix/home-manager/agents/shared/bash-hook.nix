@@ -5,7 +5,7 @@
   deadline ? "20s",
 }:
 let
-  guard = pkgs.callPackage ../../../packages/shell-guard.nix { };
+  guard = pkgs.callPackage ../../../packages/go-tools.nix { };
   policy = pkgs.writeShellScript "bash-policy" ''
     event=$(${pkgs.coreutils}/bin/cat) || exit 2
     ${guard}/bin/shell-guard <<<"$event" || exit 2

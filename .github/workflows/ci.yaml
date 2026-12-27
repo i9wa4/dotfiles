@@ -60,11 +60,12 @@ jobs:
       - name: Check Go modules and lint tools
         run: |
           nix develop .#ci --command bash -eu <<'EOF'
-            for module in tools/go tools/shell-guard; do
-              go -C "$module" mod tidy -diff
-              go -C "$module" mod verify
-              (cd "$module" && golangci-lint run ./...)
-            done
+            cd tools/go
+            go mod tidy -diff
+            go mod verify
+            go mod vendor -o "$RUNNER_TEMP/vendor"
+            diff -r vendor "$RUNNER_TEMP/vendor"
+            golangci-lint run ./...
           EOF
 
       - name: Validate Agent Skills spec conformance

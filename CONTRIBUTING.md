@@ -13,6 +13,10 @@ nix flake check --print-build-logs
 git diff --check
 ```
 
+After changing Go dependencies or imports, run `go -C tools/go mod tidy` and
+`go -C tools/go mod vendor`. Commit the updated module files and
+`tools/go/vendor/` together.
+
 See
 [Nix operations](.agents/skills/dotfiles/references/machine-operations.md#6-daily-usage)
 for host-specific checks. Activation is a separate user action.
