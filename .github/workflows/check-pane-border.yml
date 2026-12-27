@@ -28,6 +28,7 @@ jobs:
           trap 'tmux kill-server' EXIT
           tmux source-file config/tmux/tmux.conf
           show() { tmux display-message -p '#{E:pane-border-format}'; }
+          tmux display -p 'A#{p4:pane_id}B#{p-4:pane_id}C'
           tmux select-pane -T pane
           show
           tmux set -p @panepals_role coordinator
@@ -41,6 +42,9 @@ jobs:
           show
           tmux resize-window -x 44
           show
+          tmux resize-window -x 8
+          show
+          tmux resize-window -x 80
           tmux set -pu @panepals_role
           tmux select-pane -T 'flake.nix'
           show
