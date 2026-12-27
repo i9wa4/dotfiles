@@ -1,0 +1,32 @@
+name: Generate Go vendor tree once
+on:
+  push:
+    branches: [build/vendor-go-modules]
+    paths: [.github/workflows/vendor-once.yml]
+permissions: {}
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+        with:
+          github_access_token: ${{ github.token }}
+      - name: Vendor locked modules only
+        working-directory: tools/go
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          nix shell 'github:NixOS/nixpkgs/04906337b6d53e8bb0eaf0470ae9f070a4d4eb55#go' -c bash -eu -c '
+            go version
+            go mod tidy -diff
+            go mod verify
+            go mod vendor
+          '
+          git diff --exit-code -- go.mod go.sum
+          git add -f -- vendor/
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'build: vendor dependencies from the existing Go module'
+          git push origin HEAD:refs/heads/build/vendor-go-modules
