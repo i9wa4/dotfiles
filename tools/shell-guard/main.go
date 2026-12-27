@@ -38,7 +38,12 @@ func accepts(input []byte) bool {
 	// Inspect arguments, assignments and redirections, including unquoted heredocs.
 	simple := true
 	syntax.Walk(stmt, func(node syntax.Node) bool {
-		switch node.(type) {
+		switch n := node.(type) {
+		case *syntax.Redirect:
+			// Since v3.15, Bash mode also accepts EOF in place of the delimiter.
+			if (n.Op == syntax.Hdoc || n.Op == syntax.DashHdoc) && !n.ClosePos.IsValid() {
+				simple = false
+			}
 		case *syntax.CmdSubst, *syntax.ProcSubst:
 			simple = false
 		}
