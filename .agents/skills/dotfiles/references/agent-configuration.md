@@ -162,8 +162,9 @@ of configuration selection. Read the complete POP result for role policy.
 
 `launch-agents` sets `@panepals_role` on each pane. PanePals uses the
 title only when that option is unset. Within a session and workspace,
-the lowest numeric pane ID wins for a duplicate role. See
-[tmux pane operations](workspace-tmux-pane-operations.md) for inspection.
+the lowest numeric pane ID wins for a duplicate role. Run
+`panepals skill tmux-operations` to inspect a pane, monitor a command or
+send approved terminal input.
 
 ### 5.1. Optional tmux status integration
 

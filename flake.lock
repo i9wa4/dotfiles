@@ -758,11 +758,11 @@
     },
     "nixpkgs_5": {
       "locked": {
-        "lastModified": 1797493581,
-        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "lastModified": 1798263493,
+        "narHash": "sha256-Xzd94Vb2UCVgPn2bCJ3LAsga+oRiIb8/d8sUdNqcZNY=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "rev": "dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0",
         "type": "github"
       },
       "original": {
@@ -782,17 +782,17 @@
         "waza-overlay": "waza-overlay"
       },
       "locked": {
-        "lastModified": 1798338626,
-        "narHash": "sha256-orxjWW8hPcr8/xGQ1Y3Zb325sSUhQ+yFQXbtL9v5yC4=",
+        "lastModified": 1798352176,
+        "narHash": "sha256-2UpUTRsQZJnzEB1be6M1fD7HRkUIaNQ1PrSuprMqu68=",
         "owner": "i9wa4",
         "repo": "tmux-panepals",
-        "rev": "3eeda816746fd808f5d3597521f2a8a14a7f8450",
+        "rev": "16da853f182257454191e5eb5593decc04d60ddc",
         "type": "github"
       },
       "original": {
         "owner": "i9wa4",
-        "ref": "v0.26.0",
         "repo": "tmux-panepals",
+        "rev": "16da853f182257454191e5eb5593decc04d60ddc",
         "type": "github"
       }
     },
