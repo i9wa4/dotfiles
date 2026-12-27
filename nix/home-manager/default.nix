@@ -93,7 +93,7 @@ in
       # System
       pkgs.gnumake
       # nixpkgs
-      (pkgs.python3.withPackages (ps: [ ps.pynvim ]))
+      pkgs.python3
       pkgs.acli
       pkgs.awscli2
       pkgs.azure-cli
@@ -106,15 +106,6 @@ in
       pkgs.harper
       pkgs.jq
       pkgs.neovim
-      # Restore pkgs.nixd once nixpkgs handles LLVM's VFS argument.
-      (pkgs.nixd.overrideAttrs (old: {
-        postPatch =
-          (old.postPatch or "")
-          + lib.optionalString (old.version == "2.9.4") ''
-            sed -i '/ParseCommandLineOptions(.*", nullptr,$/s/nullptr,$/nullptr, nullptr,/' \
-              tools/nixd.cpp tools/nixd-attrset-eval.cpp
-          '';
-      }))
       pkgs.ripgrep
       pkgs.rumdl
       pkgs.shellcheck
