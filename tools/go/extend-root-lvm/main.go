@@ -54,8 +54,12 @@ func main() {
 
 	const columns = "NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS"
 	for _, args := range [][]string{
-		{"lsblk", "-o", columns}, {"df", "-hT", "/"}, {"findmnt", "-no", "SOURCE,TARGET,FSTYPE,OPTIONS", "/"},
-		{"vgs", "--units", "g"}, {"lvs", "--units", "g"}, {"pvs", "--units", "g"},
+		{"lsblk", "-o", columns},
+		{"df", "-hT", "/"},
+		{"findmnt", "-no", "SOURCE,TARGET,FSTYPE,OPTIONS", "/"},
+		{"vgs", "--units", "g"},
+		{"lvs", "--units", "g"},
+		{"pvs", "--units", "g"},
 	} {
 		if _, err := exec.LookPath(args[0]); err != nil {
 			log.Fatal(err)

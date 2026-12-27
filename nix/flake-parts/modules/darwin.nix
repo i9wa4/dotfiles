@@ -118,7 +118,9 @@ let
                 --user=${lib.escapeShellArg username} \
                 --set-home \
                 env PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-                ${inputs.self.packages.${system}.go-tools}/bin/macskk-maintenance pin-existing /opt/homebrew/bin/brew; then
+                ${
+                  inputs.self.packages.${system}.go-tools
+                }/bin/macskk-maintenance pin-existing /opt/homebrew/bin/brew; then
                 echo >&2 "macSKK pin preflight failed; refusing an unprotected Homebrew Bundle run"
                 exit 1
               fi
