@@ -115,7 +115,7 @@ for drift after changing shared inputs.
   sensitive files separately. See
   [Claude permissions](https://code.claude.com/docs/en/permissions) and
   [hooks](https://code.claude.com/docs/en/hooks).
-- Codex activation combines static settings with dynamic trusted projects.
+- Codex owns project trust. Activation preserves existing project settings.
   Preserve local hook review decisions across rebuilds. Check the explicit
   `codexScriptsDir` inputs and hook registration in `codex/default.nix`.
   Keep one shared hook. Avoid copying deny patterns into prefix rules

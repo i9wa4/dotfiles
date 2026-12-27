@@ -11,7 +11,6 @@
 }:
 let
   homeDir = config.home.homeDirectory;
-  ghqRoot = "${homeDir}/ghq";
 
   mcpServers = import ../shared/mcp-servers.nix {
     inherit
@@ -50,7 +49,7 @@ let
 
   hooksFile = jsonFormat.generate "codex-hooks.json" codexHooks;
 
-  # Static config (everything except dynamic trusted projects).
+  # Static settings managed by Nix.
   # Codex lightweight history and config controls are not the same as
   # interactive session rollout JSONL files under ~/.codex/sessions/**/*.jsonl.
   # The shared storage policy keeps lightweight history separate, retains about
@@ -140,10 +139,9 @@ in
     ".codex/hooks.json".source = hooksFile;
   };
 
-  # Generate config.toml from Nix base config + dynamic trusted projects
+  # Preserve Codex project decisions and hook reviews across switches.
   home.activation.generateCodexConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     CODEX_BASE_CONFIG="${baseConfigFile}" \
-      CODEX_GHQ_ROOT="${ghqRoot}" \
       CODEX_OUTPUT="${homeDir}/.codex/config.toml" \
       ${configTools}/bin/codex-generate-config
   '';

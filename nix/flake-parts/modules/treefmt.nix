@@ -7,14 +7,7 @@ _: {
       ...
     }:
     let
-      rumdlConfig = pkgs.writeText "rumdl.toml" ''
-        disable = ["MD041"]
-
-        [MD013]
-        code-blocks = false
-        headings = false
-        reflow = true
-      '';
+      rumdlConfig = ../../../config/rumdl/rumdl.toml;
     in
     {
       treefmt = {
@@ -29,13 +22,6 @@ _: {
           shfmt = {
             enable = true;
             indent_size = 2;
-          };
-
-          # Python
-          ruff = {
-            enable = true;
-            format = true;
-            check = true;
           };
 
           # Lua

@@ -1,17 +1,11 @@
 package main
 
 import (
-	"fmt"
-	"io/fs"
 	"log"
-	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/i9wa4/dotfiles/tools/go/internal/atomicfile"
 )
@@ -35,12 +29,7 @@ func main() {
 	if err != nil && !os.IsNotExist(err) {
 		log.Fatal(err)
 	}
-	root := filepath.Clean(required("GHQ_ROOT"))
-	repos, err := discover(root)
-	if err != nil {
-		log.Fatal(err)
-	}
-	config := generate(string(base), string(existing), root, repos)
+	config := generate(string(base), string(existing))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		log.Fatal(err)
 	}
@@ -50,85 +39,37 @@ func main() {
 	log.Print("Generated: ", path)
 }
 
-func discover(root string) ([]string, error) {
-	var repos []string
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if path == root && os.IsNotExist(err) {
-				return nil
-			}
-			return err
-		}
-		if path == root {
-			return nil
-		}
-		// Both repositories and worktrees have a .git entry.
-		if d.Name() == ".git" && (d.IsDir() || d.Type().IsRegular()) {
-			repo := filepath.Dir(path)
-			if utf8.ValidString(repo) && !strings.ContainsAny(repo, "\"\\") && strings.IndexFunc(repo, unicode.IsControl) < 0 {
-				repos = append(repos, repo)
-			} else {
-				log.Print("Skipping unsafe TOML path: ", repo)
-			}
-		}
-		if d.IsDir() && (d.Name() == ".git" || strings.Count(strings.TrimPrefix(path, root), "/") >= 7) {
-			return filepath.SkipDir
-		}
-		return nil
-	})
-	slices.Sort(repos)
-	return repos, err
-}
-
-// Preserve project options and hook state across switches. Last duplicate wins.
-func generate(base, existing, root string, repos []string) string {
+// Keep Codex's project decisions and hook reviews. Last duplicate wins.
+func generate(base, existing string) string {
 	const start = "# BEGIN DOTFILES NIX MANAGED CODEX CONFIG"
 	const end = "# END DOTFILES NIX MANAGED CODEX CONFIG"
 
-	project := regexp.MustCompile(`^\[projects\."([^"]+)"\]\s*(?:#.*)?$`)
-	hook := regexp.MustCompile(`^\[hooks\.state(?:\."[^"]+")?\]\s*(?:#.*)?$`)
-	table := regexp.MustCompile(`^\[.*\]\s*(?:#.*)?$`)
-	trust := regexp.MustCompile(`^trust_level\s*=`)
-	projects := map[string][]string{}
-	hooks := map[string][]string{}
+	table := regexp.MustCompile(`^\[(.*)\]\s*(?:#.*)?$`)
+	sections := map[string][]string{}
 	var order []string
-	var repo, state string
+	var key string
 	for line := range strings.SplitSeq(existing, "\n") {
 		s := strings.TrimSpace(line)
-		switch {
-		case s == start || s == end || table.MatchString(s):
-			repo, state = "", ""
-			if m := project.FindStringSubmatch(s); m != nil {
-				repo = m[1]
-				projects[repo] = nil
-			} else if hook.MatchString(s) {
-				state = s
-				if _, ok := hooks[state]; !ok {
-					order = append(order, state)
+		if s == start || s == end {
+			key = ""
+		} else if match := table.FindStringSubmatch(s); match != nil {
+			key = ""
+			name := strings.TrimSpace(match[1])
+			if name == "projects" || strings.HasPrefix(name, "projects.") ||
+				name == "hooks.state" || strings.HasPrefix(name, "hooks.state.") {
+				key = name
+				if _, ok := sections[key]; !ok {
+					order = append(order, key)
 				}
-				hooks[state] = []string{line}
+				sections[key] = []string{line}
 			}
-		case repo != "" && !trust.MatchString(s):
-			projects[repo] = append(projects[repo], line)
-		case state != "":
-			hooks[state] = append(hooks[state], line)
-		}
-	}
-	for _, path := range slices.Sorted(maps.Keys(projects)) {
-		if path != root && !strings.HasPrefix(path, root+"/") {
-			repos = append(repos, path)
+		} else if key != "" {
+			sections[key] = append(sections[key], line)
 		}
 	}
 	parts := []string{strings.TrimRight(base, "\n")}
-	for _, path := range repos {
-		body := strings.TrimRight(strings.Join(projects[path], "\n"), " \t\r\n")
-		if body != "" {
-			body += "\n"
-		}
-		parts = append(parts, fmt.Sprintf("[projects.\"%s\"]\n%strust_level = \"trusted\"", path, body))
-	}
 	for _, key := range order {
-		parts = append(parts, strings.TrimRight(strings.Join(hooks[key], "\n"), "\n"))
+		parts = append(parts, strings.TrimRight(strings.Join(sections[key], "\n"), "\n"))
 	}
 	return start + "\n" + strings.Join(parts, "\n\n") + "\n" + end + "\n"
 }

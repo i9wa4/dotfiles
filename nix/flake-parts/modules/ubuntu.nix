@@ -10,10 +10,10 @@ let
   inherit (inputs) nixpkgs home-manager nix-index-database;
   mkHomeConfiguration =
     {
+      system,
       username ? getUsername,
     }:
     let
-      system = "x86_64-linux";
       pkgs = import nixpkgs {
         localSystem = system;
         config.allowUnfree = true;
@@ -80,41 +80,29 @@ let
       user
     else
       abort "Cannot determine username: set LOGNAME environment variable";
-
-  homeConfigurations = {
-    ubuntu = mkHomeConfiguration { };
-  };
-
-  homeCheckConfigurations = {
-    ubuntu = mkHomeConfiguration { username = "flake-check"; };
-  };
 in
 {
-  # home-manager switch --flake '.#ubuntu' --impure
-  # For Ubuntu (standalone home-manager without nix-darwin)
-  flake.homeConfigurations = homeConfigurations;
+  # Both initial setup and switch use --impure for the host system and username.
+  flake.homeConfigurations.ubuntu = mkHomeConfiguration { system = builtins.currentSystem; };
 
   perSystem =
     { pkgs, system, ... }:
-    lib.optionalAttrs (system == "x86_64-linux") (
+    lib.optionalAttrs (lib.hasSuffix "linux" system) (
       let
-        mkHomeCheck =
-          hostname: configuration:
-          pkgs.runCommandLocal "check-homeConfigurations-${hostname}-config"
-            {
-              checkedActivationPackageName = configuration.activationPackage.name;
-              checkedPackageCount = toString (builtins.length configuration.config.home.packages);
-              checkedUsername = configuration.config.home.username;
-            }
-            ''
-              printf '%s\n' "$checkedActivationPackageName" "$checkedPackageCount" "$checkedUsername" >"$out"
-            '';
+        configuration = mkHomeConfiguration {
+          inherit system;
+          username = "flake-check";
+        };
       in
       {
-        checks = lib.mapAttrs' (
-          hostname: configuration:
-          lib.nameValuePair "homeConfigurations-${hostname}-config" (mkHomeCheck hostname configuration)
-        ) homeCheckConfigurations;
+        checks.homeConfigurations-ubuntu-config =
+          pkgs.runCommandLocal "check-homeConfigurations-ubuntu-config"
+            {
+              checkedDrvPath = builtins.unsafeDiscardStringContext configuration.activationPackage.drvPath;
+            }
+            ''
+              printf '%s\n' "$checkedDrvPath" >"$out"
+            '';
       }
     );
 }
