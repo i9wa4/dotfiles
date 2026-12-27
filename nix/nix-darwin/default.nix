@@ -63,6 +63,8 @@
 
   # nix-darwin waits for /nix/store before starting the daemon.
   services.tailscale.enable = true;
+  # tailscaled writes the IPv4 and IPv6 MagicDNS servers here at runtime.
+  environment.etc."resolver/ts.net".enable = false;
   launchd.daemons.tailscaled.serviceConfig.KeepAlive = true;
 
   system.tools.darwin-uninstaller.enable = false;

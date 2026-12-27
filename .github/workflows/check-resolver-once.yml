@@ -1,0 +1,27 @@
+name: Evaluate macOS MagicDNS ownership
+on:
+  push:
+    branches: [fix/darwin-tailscale-resolver]
+    paths: [.github/workflows/check-resolver-once.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+        with:
+          github_access_token: ${{ github.token }}
+      - run: |
+          for host in macos-p macos-w; do
+            SUDO_USER=flake-check nix eval --impure --json ".#darwinConfigurations.$host.config" --apply '
+              c: {
+                resolver = c.environment.etc."resolver/ts.net".enable;
+                inherit (c.services.tailscale) enable overrideLocalDns;
+                inherit (c.launchd.daemons.tailscaled.serviceConfig) KeepAlive RunAtLoad;
+              }' | jq -e '., (.enable and .KeepAlive and .RunAtLoad and (.resolver | not) and (.overrideLocalDns | not))'
+          done
