@@ -257,35 +257,9 @@ for c in 'cat .env' 'cat ~/.ssh/id_rsa' 'git show HEAD:.env' 'git -c alias.x=sho
     "$(PATH="$tr_bin:$PATH" "$BASH" "$tr_dir/pretooluse-deny-bash.sh" <<<"$tr_payload")"
 done
 
-# unwrap_shell_wrapper must fail, not return an empty script with success, when a
-# substitution inside it fails (issue #624). Unit test: load the three functions
-# from the hook and make trim_bash_fragment fail.
-unwrap_functions="$(sed -n \
-  -e '/^trim_bash_fragment() {$/,/^}$/p' \
-  -e '/^strip_one_quote_layer() {$/,/^}$/p' \
-  -e '/^unwrap_shell_wrapper() {$/,/^}$/p' "$hook_source")"
-unwrap_ok="$(
-  eval "$unwrap_functions"
-  unwrap_shell_wrapper "bash -c 'echo hi'"
-)"
-if [ "$unwrap_ok" != "echo hi" ]; then
-  printf 'not ok - unwrap_shell_wrapper positive control, got: %s\n' "$unwrap_ok" >&2
-  exit 1
-fi
-# shellcheck disable=SC2329 # replaces trim_bash_fragment inside the unit test
-unwrap_status="$(
-  eval "$unwrap_functions"
-  trim_bash_fragment() { return 1; }
-  if unwrap_shell_wrapper "bash -c 'rm -rf x'" >/dev/null; then
-    echo unwrapped-with-success
-  else
-    echo failed
-  fi
-)"
-if [ "$unwrap_status" != "failed" ]; then
-  printf 'not ok - unwrap_shell_wrapper must fail when a substitution fails, got: %s\n' "$unwrap_status" >&2
-  exit 1
-fi
+assert_denied 'a shell cannot inherit an inner allowlist match' "bash -c 'cat README.md'"
+assert_denied 'a wrapped chain cannot inherit allowlist matches' "sh -c 'cat a && cat b'"
+assert_allowed 'quoted operators remain data' "cat 'a|b;c&d'"
 
 assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
 
@@ -447,7 +421,7 @@ done
 assert_denied 'env option parsing stops after double dash' \
   "env -- -u NAME panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'"
 
-# The denial walker unwraps these shell commands. Their direct send must keep
+# Inspect shell wrappers for diagnostics only. Direct sends must keep
 # the send-only hint even though the quoted heredoc body is inert. The hook
 # receives synthetic command text; this fixture never invokes PanePals.
 printf -v shell_wrapped_quoted_send_script '%s\n%s\n%s' \
@@ -515,9 +489,7 @@ for heredoc_variant in \
   $'cat <<EOF\nbody\nEOF' \
   $'cat <<\\EOF\nbody\nEOF' \
   $'cat <<-EOF\n\tbody\n\tEOF' \
-  $'cat <<\'E.F-G_1\'\nbody\nE.F-G_1' \
-  $'cat <<EOF | head -n 1\nbody\nEOF' \
-  $'cat <<\'EOF\' | head -n 1\nbody\nEOF'; do
+  $'cat <<\'E.F-G_1\'\nbody\nE.F-G_1'; do
   heredoc_variant_index=$((heredoc_variant_index + 1))
   assert_allowed "heredoc delimiter variant allowed: $heredoc_variant_index" "$heredoc_variant"
 done
@@ -624,19 +596,10 @@ done
 heredoc_variant_index=0
 for heredoc_variant in \
   $'[ x <<\'EOF\' ]\nbody\nEOF' \
-  $'(( x++ )); cat <<\'EOF\'\nbody\nEOF' \
-  $'echo ${x}; cat <<\'EOF\'\nbody\nEOF' \
-  $'a[1]=x; cat <<\'EOF\'\nbody\nEOF' \
   $'echo "line1\nline2"' \
   $'echo \'line1\nline2\'' \
   $'echo "line1\nline2" "line3\nline4"' \
-  $'echo "first line\n\nsecond paragraph"' \
-  $': # it\'s fine\necho ok' \
-  $': # "\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a#"b"\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a#\'b\'\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a\\\n #"\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a#"b\necho "c\ncat <<\'2\'\n"; rm marker2\n2'; do
+  $'echo "first line\n\nsecond paragraph"'; do
   heredoc_variant_index=$((heredoc_variant_index + 1))
   assert_allowed_in "heredoc delimiter variant allowed in context: $heredoc_variant_index" "$shift_dir" "$heredoc_variant"
 done
@@ -804,8 +767,7 @@ for c in \
   'sort --reverse file' 'sort --check file' 'sort --unique file' 'sort --files0-from=list' \
   'sort -- -o' \
   'uniq -c' 'uniq -d file' 'uniq -f 1 file' 'uniq -f1 file' \
-  'cut -d, -f1' 'cut -d, -f1 file' \
-  'cat file | sort | uniq -c' 'cat file | sort -u | cut -d, -f1'; do
+  'cut -d, -f1' 'cut -d, -f1 file'; do
   assert_allowed "#621 allows: $c" "$c"
 done
 

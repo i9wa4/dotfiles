@@ -34,21 +34,8 @@ let
       });
     }
   ) mcpServers;
-  # Shared Bash deny surface includes aws sso login; see shared/bash-commands-denied.nix.
   deniedBash = import ../shared/bash-commands-denied.nix { inherit pkgs; };
-
-  # Codex consumes runtime-agnostic shared scripts and generated Bash deny
-  # patterns. The shared PreToolUse hook is the repo-owned command-deny
-  # authority for Codex; filesystem and network boundaries remain Codex
-  # sandbox/approval settings.
-  # List each script explicitly; do not use wildcards, because this makes the
-  # consumed hook surface reviewable in this file.
-  codexScriptsDir = pkgs.runCommand "codex-scripts" { } ''
-    mkdir -p $out
-    ln -s ${../scripts}/pretooluse-deny-bash.sh $out/pretooluse-deny-bash.sh
-    ln -s ${deniedBash.claudeCode.patternsFile} $out/deny-bash-patterns.sh
-    ln -s ${deniedBash.claudeCode.lookupFile} $out/allowed-bash-commands.txt
-  '';
+  inherit (deniedBash) scriptsDir;
 
   tomlFormat = pkgs.formats.toml { };
   jsonFormat = pkgs.formats.json { };
@@ -56,8 +43,7 @@ let
   codexHooks = {
     hooks = {
       PreToolUse = import ../shared/bash-hook.nix {
-        inherit pkgs;
-        scriptsDir = codexScriptsDir;
+        inherit pkgs scriptsDir;
       };
     };
   };
@@ -161,7 +147,7 @@ in
     # Shared Bash command-deny policy is installed through .codex/scripts and
     # .codex/hooks.json, not duplicated into embedded Codex rules.
     # Hook scripts (Nix store, rebuild required to update)
-    ".codex/scripts".source = codexScriptsDir;
+    ".codex/scripts".source = scriptsDir;
     # Hooks config (Nix store, rebuild required to update)
     ".codex/hooks.json".source = hooksFile;
   };
