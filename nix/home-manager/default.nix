@@ -224,11 +224,10 @@ in
     };
 
     # direnv (auto-activate devShell when cd into project)
-    # Note: zsh hook is loaded manually in modules/zsh.nix.
     direnv = {
       enable = true;
       nix-direnv.enable = true;
-      enableZshIntegration = false; # Handled manually in modules/zsh.nix
+      enableZshIntegration = false; # Loaded before mise in config/zsh/zshrc
     };
   };
 }
