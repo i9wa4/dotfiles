@@ -108,7 +108,7 @@ in
         '.worktrees/'
       do
         if ! grep -Fxq "$pattern" "$exclude_file"; then
-          printf '%s\n' "$pattern" >> "$exclude_file"
+          printf '%s\n' "$pattern" >>"$exclude_file"
         fi
       done
     fi

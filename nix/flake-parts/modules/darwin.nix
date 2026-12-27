@@ -224,7 +224,7 @@ in
                 checkedDrvPath = builtins.unsafeDiscardStringContext configuration.system.drvPath;
               }
               ''
-                printf '%s\n' "$checkedDrvPath" > "$out"
+                printf '%s\n' "$checkedDrvPath" >"$out"
               ''
           )
         ) darwinCheckConfigurations

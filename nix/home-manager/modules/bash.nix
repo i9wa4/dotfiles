@@ -6,7 +6,8 @@ _: {
     initExtra = ''
       # Auto-switch to zsh (SSM sets USER=root, fix it before switching)
       if [ -z "$TMUX" ] && [ -z "$ZSH_VERSION" ] && command -v zsh >/dev/null 2>&1; then
-        export USER=$(id -un)
+        USER=$(id -un)
+        export USER
         exec zsh -l
       fi
     '';

@@ -64,18 +64,18 @@ in
             # a custom bundle (only unset, the managed bundle or the old
             # no-trust-rules bundle qualify). Values come from home.sessionVariables
             # so they cannot drift from the managed pair.
-            if [[ ( "''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory \
-              && ( -z "''${SSL_CERT_FILE-}" \
-                || "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) \
-                && ( -z "''${NIX_SSL_CERT_FILE-}" \
-                  || "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' \
-                  || "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ) \
-              || ( ( "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}' \
-                  || "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}/' ) \
-                && -z "''${SSL_CERT_FILE-}" \
-                && ( -z "''${NIX_SSL_CERT_FILE-}" \
-                  || "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' \
-                  || "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ) ) ]]; then
+            if [[ ("''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory &&
+              (-z "''${SSL_CERT_FILE-}" ||
+              "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt) &&
+              (-z "''${NIX_SSL_CERT_FILE-}" ||
+              "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' ||
+              "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt)) ||
+              (("''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}' ||
+              "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}/') &&
+              -z "''${SSL_CERT_FILE-}" &&
+              (-z "''${NIX_SSL_CERT_FILE-}" ||
+              "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' ||
+              "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt)) ]]; then
               if [[ "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ]]; then
                 export NIX_SSL_CERT_FILE='${sessionVars.SSL_CERT_FILE}'
               fi
@@ -143,7 +143,8 @@ in
     # .zshrc (initContent)
     # ========================================================================
     initContent = ''
-      export SHELL="$(command -v zsh)"
+      SHELL="$(command -v zsh)"
+      export SHELL
 
       # Disable Ctrl-D to exit
       setopt IGNORE_EOF

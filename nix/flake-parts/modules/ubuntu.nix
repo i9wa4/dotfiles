@@ -107,7 +107,7 @@ in
               checkedUsername = configuration.config.home.username;
             }
             ''
-              printf '%s\n' "$checkedActivationPackageName" "$checkedPackageCount" "$checkedUsername" > "$out"
+              printf '%s\n' "$checkedActivationPackageName" "$checkedPackageCount" "$checkedUsername" >"$out"
             '';
       in
       {
