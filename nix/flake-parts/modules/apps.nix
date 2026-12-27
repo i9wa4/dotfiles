@@ -129,7 +129,6 @@
           program = "${pkgs.writeShellScriptBin "update" ''
             set -euo pipefail
             access_token=$(${gh} auth token)
-            PANEPALS_GH=${gh} ${config.packages.go-tools}/bin/input-update-panepals
             ${nix} flake update --access-tokens "github.com=$access_token"
           ''}/bin/update";
         };

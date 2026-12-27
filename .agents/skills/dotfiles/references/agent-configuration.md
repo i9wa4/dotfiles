@@ -150,10 +150,10 @@ Restore the backup if required after checking for intervening changes.
 
 ## 5. PanePals integration
 
-Dotfiles selects the PanePals binary and matching Skills from the same
-flake input. The updater follows stable releases of `i9wa4/tmux-panepals`
-and preserves an exact candidate commit. Check the installed binary before
-troubleshooting a machine. A new pin takes effect after activation.
+Dotfiles takes the prebuilt binary and Skills from one locked PanePals
+revision. After the release pin PR lands on main, run `nix run '.#update'`
+and `nix run '.#switch'`, then check `panepals version`. A release tag alone
+does not update the binary. Skills on main can change between releases.
 
 PanePals owns routing, role instructions, mailbox state and approvals.
 Read `panepals help config default` for the complete built-in policy.
