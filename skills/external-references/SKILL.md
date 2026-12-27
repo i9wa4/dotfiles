@@ -24,6 +24,6 @@ the active `security-audit` Skill.
    `cloudflare-skills`, `dbt`, `azure`, `databricks-official`, `google`,
    `aws`, `googleworkspace-cli` and `hashicorp-terraform`.
 3. Only on an explicit request to make a pack invokable, assess how to promote
-   it with the dotfiles maintainer. Claude uses `activeBaseSources` and
-   `i9wa4.agentSkills.extraSources`. Wrapper sources are Claude-only. Codex
-   needs an active base source listed in `codexSources`.
+   it with the dotfiles maintainer. Move the source from
+   `referenceOnlySources` to `activeBaseSources` for Claude. To include it
+   in Codex, also add its source name to `codexSources`.

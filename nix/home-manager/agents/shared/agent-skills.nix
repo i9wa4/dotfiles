@@ -6,55 +6,11 @@
 # cf. https://github.com/Kyure-A/agent-skills-nix
 {
   inputs,
-  config,
   lib,
   pkgs,
   ...
 }:
 let
-  cfg = config.i9wa4.agentSkills;
-  sourceType = lib.types.submodule (_: {
-    options = {
-      input = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Flake input name providing this source.";
-      };
-
-      path = lib.mkOption {
-        type = lib.types.nullOr lib.types.path;
-        default = null;
-        description = "Local path fallback instead of `input`.";
-      };
-
-      subdir = lib.mkOption {
-        type = lib.types.str;
-        default = ".";
-        description = "Subdirectory under the input/path that contains skills.";
-      };
-
-      idPrefix = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Optional prefix to prepend to discovered skill IDs.";
-      };
-
-      filter = {
-        maxDepth = lib.mkOption {
-          type = lib.types.nullOr lib.types.ints.positive;
-          default = null;
-          description = "Maximum recursion depth when discovering SKILL.md directories.";
-        };
-
-        nameRegex = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Optional regex to restrict discovered skill paths.";
-        };
-      };
-    };
-  });
-
   avoid-ai-writing-with-license = pkgs.runCommand "avoid-ai-writing-with-license" { } ''
     cp -R ${inputs.avoid-ai-writing}/skills/avoid-ai-writing "$out"
     chmod u+w "$out"
@@ -117,7 +73,7 @@ let
   };
 
   # Discover from source paths so evaluating file names never builds a derivation.
-  active = agentLib.discoverCatalog (activeBaseSources // cfg.extraSources);
+  active = agentLib.discoverCatalog activeBaseSources;
   bundle = agentLib.mkBundle {
     inherit pkgs;
     selection = active;
@@ -127,7 +83,7 @@ let
     avoid-ai-writing = avoid-ai-writing-with-license;
   };
 
-  # Wrapper sources are Claude-only, even when promoting a reference pack.
+  # Keep Codex opt-in when adding an active source.
   codexSources = [
     "local"
     "panepals"
@@ -143,64 +99,52 @@ let
   flatNames = map builtins.baseNameOf (lib.attrNames references);
 in
 {
-  options.i9wa4.agentSkills.extraSources = lib.mkOption {
-    type = lib.types.attrsOf sourceType;
-    default = { };
-    description = ''
-      Additional agent-skills-nix sources injected by wrapper flakes.
-      Public dotfiles keeps this empty; private wrappers may add private
-      sources without adding private inputs to this public flake.
-    '';
-  };
+  assertions = [
+    {
+      assertion = lib.intersectAttrs activeBaseSources referenceOnlySources == { };
+      message = "Active agent skill source names are reserved.";
+    }
+    {
+      assertion = lib.length (lib.unique flatNames) == lib.length flatNames;
+      message = "Reference skill names must be unique after flattening.";
+    }
+  ];
 
-  config = {
-    assertions = [
-      {
-        assertion = lib.intersectAttrs activeBaseSources (referenceOnlySources // cfg.extraSources) == { };
-        message = "Active agent skill source names are reserved.";
-      }
-      {
-        assertion = lib.length (lib.unique flatNames) == lib.length flatNames;
-        message = "Reference skill names must be unique after flattening.";
-      }
-    ];
-
-    # These directories are exclusively managed. Remove manual installs after
-    # preflight, before Home Manager can turn them into discoverable backups.
-    home.activation.cleanSkillDirectories =
-      lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
-        ''
-          (
-            for dir in "$HOME/.claude/skills" "$HOME/.local/share/skills"; do
-              [[ -L "$dir" ]] || run rm -rf -- "$dir"
-            done
-
-            dir="$HOME/.codex/skills"
-            if [[ -L "$dir" || ! -d "$dir" ]]; then
-              run rm -f -- "$dir"
-            else
-              run ${pkgs.findutils}/bin/find "$dir" -mindepth 1 -maxdepth 1 ! -name .system \
-                ! -lname '/nix/store/*-home-manager-files/*' -exec rm -rf -- {} +
-            fi
-          )
-        '';
-
-    home.file =
-      lib.mapAttrs
-        (_: source: {
-          inherit source;
-          force = true;
-        })
+  # These directories are exclusively managed. Remove manual installs after
+  # preflight, before Home Manager can turn them into discoverable backups.
+  home.activation.cleanSkillDirectories =
+    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+      ''
         (
-          {
-            ".claude/skills" = pkgs.linkFarm "claude-skills" claude;
-            ".local/share/skills" = agentLib.mkBundle {
-              inherit pkgs;
-              name = "agent-skills-reference-only-bundle";
-              selection = lib.mapAttrs (id: skill: skill // { id = builtins.baseNameOf id; }) references;
-            };
-          }
-          // lib.mapAttrs' (id: source: lib.nameValuePair ".codex/skills/${id}" source) codex
-        );
-  };
+          for dir in "$HOME/.claude/skills" "$HOME/.local/share/skills"; do
+            [[ -L "$dir" ]] || run rm -rf -- "$dir"
+          done
+
+          dir="$HOME/.codex/skills"
+          if [[ -L "$dir" || ! -d "$dir" ]]; then
+            run rm -f -- "$dir"
+          else
+            run ${pkgs.findutils}/bin/find "$dir" -mindepth 1 -maxdepth 1 ! -name .system \
+              ! -lname '/nix/store/*-home-manager-files/*' -exec rm -rf -- {} +
+          fi
+        )
+      '';
+
+  home.file =
+    lib.mapAttrs
+      (_: source: {
+        inherit source;
+        force = true;
+      })
+      (
+        {
+          ".claude/skills" = pkgs.linkFarm "claude-skills" claude;
+          ".local/share/skills" = agentLib.mkBundle {
+            inherit pkgs;
+            name = "agent-skills-reference-only-bundle";
+            selection = lib.mapAttrs (id: skill: skill // { id = builtins.baseNameOf id; }) references;
+          };
+        }
+        // lib.mapAttrs' (id: source: lib.nameValuePair ".codex/skills/${id}" source) codex
+      );
 }

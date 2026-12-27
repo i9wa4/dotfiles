@@ -207,7 +207,6 @@ The [one-day expiry](#6-daily-usage) limits rollback even with 30-day cleanup.
 - Ubuntu runs `nh clean` weekly with `--keep-since 30d --keep-one`.
   Keep the second Home Manager GC timer off.
 - macOS runs nix-darwin GC daily at noon with `--delete-older-than 30d`.
-  The Home Manager launchd wrapper passes multiple flags as one argument.
 
 ## 8. Expand Ubuntu LVM root
 

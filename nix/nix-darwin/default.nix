@@ -21,12 +21,6 @@
         username
       ];
     };
-    # Deduplicate files via hard links (scheduled, not per-build)
-    # Note: auto-optimise-store is known to corrupt Nix Store on Darwin
-    # Note: Disabled because large binaries are now Homebrew-managed,
-    #       and scheduled optimise can cause syspolicyd high CPU
-    # cf. `https://github.com/nix-darwin/nix-darwin/issues/1252`
-    optimise.automatic = false;
     # Garbage collection (daily at noon, retain the last 30 days)
     # Keep the retention window aligned with Home Manager's nh clean policy on
     # Ubuntu while using nix-darwin's system GC path on macOS.
