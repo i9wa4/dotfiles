@@ -7,6 +7,7 @@ activation to the user.
 
 Do not preserve backward compatibility unless the user explicitly requests
 it. Remove obsolete interfaces and their workarounds in the same change.
-See the [design policy](.agents/skills/dotfiles/references/agent-configuration.md#1-source-ownership).
+See the
+[design policy](.agents/skills/dotfiles/references/agent-configuration.md#1-source-ownership).
 
 Follow @RELEASING.md only when the user explicitly requests a release.
