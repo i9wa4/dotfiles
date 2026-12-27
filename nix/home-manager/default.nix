@@ -47,11 +47,7 @@ in
     ./modules/bash.nix
     ./modules/git.nix
     ./modules/gh.nix
-    ./modules/lazygit.nix
     ./modules/zsh.nix
-    # xdg.configFile
-    ./modules/editorconfig.nix
-    # home.activation
     # AI agent tools
     ./agents
   ];
@@ -165,6 +161,11 @@ in
     ];
 
     file = {
+      ".editorconfig".source = ../../config/editorconfig/.editorconfig;
+      # Keep the lg shell integration but replace Home Manager's generated file.
+      "${config.xdg.configHome}/lazygit/config.yml" = lib.mkForce {
+        source = ../../config/lazygit/config.yml;
+      };
       ".vale.ini".source = ../../config/vale/.vale.ini;
       # Expose only node, without npm or npx.
       ".local/bin/node".source = if isDarwin then clientNode else "${pkgs.nodejs_24}/bin/node";
@@ -199,6 +200,8 @@ in
   programs = {
     # Let Home Manager manage itself
     home-manager.enable = true;
+
+    lazygit.enable = true;
 
     # nix-index-database: comma (run uninstalled commands via nix-index)
     nix-index-database.comma.enable = true;
