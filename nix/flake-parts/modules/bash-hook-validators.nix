@@ -13,7 +13,7 @@
         scriptsDir = "$PWD/fixture";
         deadline = "2s";
       };
-      command = (lib.head (lib.head hook).hooks).command;
+      inherit (lib.head (lib.head hook).hooks) command;
 
       # Same hostile text as the validator; @MARKER@ stands for its temp dir.
       hostile = "it's $(touch @MARKER@/should-not-exist) `touch @MARKER@/should-not-exist` x";

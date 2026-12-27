@@ -1683,7 +1683,6 @@ coreutils_fragment_is_safe_allow() {
   return 0
 }
 
-# shellcheck disable=SC2329 # invoked indirectly via walk_bash_fragments
 check_bash_fragment_for_allow() {
   local fragment="$1"
   local inner_script
@@ -1697,7 +1696,7 @@ check_bash_fragment_for_allow() {
   fi
 
   if inner_script="$(unwrap_shell_wrapper "$fragment")"; then
-    walk_bash_fragments "$inner_script" check_bash_fragment_for_allow
+    walk_bash_fragments "$inner_script" allow
     return $?
   fi
 
@@ -1740,7 +1739,6 @@ check_bash_fragment_for_allow() {
 }
 
 # The allow pass already failed. Stop at the first specific explanation.
-# shellcheck disable=SC2329 # invoked indirectly via walk_bash_fragments
 explain_denied_fragment() {
   local fragment="$1"
   local original_fragment
@@ -1753,7 +1751,7 @@ explain_denied_fragment() {
   fi
 
   if inner_script="$(unwrap_shell_wrapper "$fragment")"; then
-    walk_bash_fragments "$inner_script" explain_denied_fragment || exit 1
+    walk_bash_fragments "$inner_script" explain || exit 1
   fi
 
   original_fragment="$fragment"
@@ -1769,11 +1767,19 @@ explain_denied_fragment() {
   return 0
 }
 
+check_fragment() {
+  case "$1" in
+  allow) check_bash_fragment_for_allow "$2" ;;
+  explain) explain_denied_fragment "$2" ;;
+  *) exit 1 ;;
+  esac
+}
+
 # Split top-level operators once per pass, including inside shell wrappers.
 # Stop on the first failed allow check or exit on a specific denial.
 walk_bash_fragments() {
   local command_text="$1"
-  local checker="$2"
+  local pass="$2"
   local fragment
   local char
   local index
@@ -1824,7 +1830,7 @@ walk_bash_fragments() {
     fi
 
     if [ "$single_quoted" -eq 0 ] && [ "$double_quoted" -eq 0 ] && { [ "$char" = ";" ] || [ "$char" = "&" ] || [ "$char" = "|" ]; }; then
-      if ! "$checker" "$fragment"; then
+      if ! check_fragment "$pass" "$fragment"; then
         return 1
       fi
       fragment=""
@@ -1834,7 +1840,7 @@ walk_bash_fragments() {
     fragment+="$char"
   done
 
-  if ! "$checker" "$fragment"; then
+  if ! check_fragment "$pass" "$fragment"; then
     return 1
   fi
 
@@ -1945,12 +1951,12 @@ if check_grep_rg_allow "$MASKED_COMMAND"; then
   exit 0
 fi
 
-if walk_bash_fragments "$MASKED_COMMAND" check_bash_fragment_for_allow; then
+if walk_bash_fragments "$MASKED_COMMAND" allow; then
   emit_allow_success
   exit 0
 fi
 
-walk_bash_fragments "$MASKED_COMMAND" explain_denied_fragment || exit 1
+walk_bash_fragments "$MASKED_COMMAND" explain || exit 1
 
 jq -n \
   --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${DENIAL_HINT}" \

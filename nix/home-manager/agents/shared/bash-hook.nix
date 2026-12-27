@@ -1,6 +1,7 @@
 {
   pkgs,
   scriptsDir,
+  claude ? false,
   deadline ? "20s",
 }:
 let
@@ -17,17 +18,18 @@ let
       exit 2
     }
   '';
+  hook =
+    {
+      type = "command";
+      command = toString wrapper;
+      statusMessage = "Checking Bash policy";
+      timeout = 30;
+    }
+    // pkgs.lib.optionalAttrs claude { onFailure = "block"; };
 in
 [
   {
     matcher = "Bash";
-    hooks = [
-      {
-        type = "command";
-        command = toString wrapper;
-        statusMessage = "Checking Bash policy";
-        timeout = 30;
-      }
-    ];
+    hooks = [ hook ];
   }
 ]

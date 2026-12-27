@@ -98,7 +98,10 @@ let
       IS_DEMO = "true";
     };
     hooks = {
-      PreToolUse = import ../shared/bash-hook.nix { inherit pkgs scriptsDir; };
+      PreToolUse = import ../shared/bash-hook.nix {
+        inherit pkgs scriptsDir;
+        claude = true;
+      };
     };
     # The installed git-github-operations Skill is the only git guidance.
     includeGitInstructions = false;
