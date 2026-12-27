@@ -17,9 +17,9 @@ sandbox_mode = "read-only"
 enabled = false
 trusted_hash = "abc"`
 	existing := "model = \"old\"\n" + saved + "\n[obsolete]\nactive = true\n"
-	want := "# start\n" + base + "\n\n" + saved + "\n# end\n"
+	want := "# BEGIN DOTFILES NIX MANAGED CODEX CONFIG\n" + base + "\n\n" + saved + "\n# END DOTFILES NIX MANAGED CODEX CONFIG\n"
 	for range 2 {
-		existing = generate(base, existing, "# start", "# end")
+		existing = generate(base, existing)
 		if existing != want {
 			t.Fatalf("unexpected config:\n%s", existing)
 		}

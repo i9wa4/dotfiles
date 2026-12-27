@@ -29,7 +29,7 @@ func main() {
 	if err != nil && !os.IsNotExist(err) {
 		log.Fatal(err)
 	}
-	config := generate(string(base), string(existing), required("MANAGED_START"), required("MANAGED_END"))
+	config := generate(string(base), string(existing))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		log.Fatal(err)
 	}
@@ -40,7 +40,10 @@ func main() {
 }
 
 // Keep Codex's project decisions and hook reviews. Last duplicate wins.
-func generate(base, existing, start, end string) string {
+func generate(base, existing string) string {
+	const start = "# BEGIN DOTFILES NIX MANAGED CODEX CONFIG"
+	const end = "# END DOTFILES NIX MANAGED CODEX CONFIG"
+
 	table := regexp.MustCompile(`^\[(.*)\]\s*(?:#.*)?$`)
 	sections := map[string][]string{}
 	var order []string

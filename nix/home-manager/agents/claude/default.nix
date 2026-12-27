@@ -142,27 +142,13 @@ in
       ".claude/scripts".source = scriptsDir;
     };
 
-    activation = {
-      # Copy settings.json as a writable file (not symlink).
-      # Claude Code's /config editor writes user preferences back to settings.json;
-      # a Nix store symlink would be read-only.
-      claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        install -Dm644 ${settingsFile} "$HOME/.claude/settings.json"
-      '';
-
-      # CLAUDE_CONFIG_DIR puts global UI preferences and MCP servers in ~/.claude/.claude.json.
-      # Replaces .mcpServers with the Nix-managed set (SSOT); stale entries are removed.
-      claudeGlobalConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        TARGET="$HOME/.claude/.claude.json"
-        CONFIG=${lib.escapeShellArg (builtins.toJSON claudeGlobalConfig)}
-        [ -f "$TARGET" ] || {
-          mkdir -p "$(dirname "$TARGET")"
-          printf '{}' >"$TARGET"
-        }
-        ${pkgs.jq}/bin/jq --argjson config "$CONFIG" '. + $config' "$TARGET" >"$TARGET.tmp" &&
-          mv "$TARGET.tmp" "$TARGET"
-      '';
-
-    };
+    # Claude edits both files. Keep local state outside the managed keys.
+    activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      install -Dm644 ${settingsFile} "$HOME/.claude/settings.json"
+      target="$HOME/.claude/.claude.json"
+      [ -f "$target" ] || printf '{}' >"$target"
+      ${pkgs.jq}/bin/jq --argjson config ${lib.escapeShellArg (builtins.toJSON claudeGlobalConfig)} \
+        '. + $config' "$target" >"$target.tmp" && mv "$target.tmp" "$target"
+    '';
   };
 }
