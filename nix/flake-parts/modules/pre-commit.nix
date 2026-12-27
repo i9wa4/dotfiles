@@ -157,7 +157,7 @@
           };
           markdown-formatter = {
             enable = true;
-            entry = "${inputs.markdown-formatter.packages.${system}.prebuilt}/bin/mdfmt --write";
+            entry = "${inputs.nix-overlay.packages.${system}.markdown-formatter}/bin/mdfmt --write";
             types = [ "markdown" ];
           };
 
