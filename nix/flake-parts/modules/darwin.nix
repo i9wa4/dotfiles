@@ -17,7 +17,6 @@ let
     "macmon"
     "mise"
     "podman"
-    "podman-compose"
   ];
   commonHomebrewCasks = [
     "drawio"
@@ -43,6 +42,7 @@ let
     # App switching: Alt + Number
     alt - 1 : open -a "kitty"
     alt - 2 : open -a "Google Chrome"
+    alt - 3 : open -b com.apple.Notes
   '';
 
   # Helper to get username from environment
