@@ -1,13 +1,7 @@
 # Flake apps (task runner, replaces Makefile nix-* targets)
 # This module is imported by flake.nix via flake-parts
 #
-# Usage (quote .#name for zsh):
-#   nix run '.#switch'       -- rebuild and activate configuration
-#                               (Linux expires Home Manager generations older than 1 day;
-#                                macOS expires system generations older than 1 day)
-#   nix run '.#update'       -- update flake inputs; preserve an exact PanePals candidate commit
-#   nix run '.#apt-upgrade'  -- apt-get update && upgrade (Linux only)
-{ lib, ... }:
+{ inputs, lib, ... }:
 {
   perSystem =
     {
@@ -19,6 +13,9 @@
     let
       isDarwin = lib.hasSuffix "darwin" system;
       isLinux = lib.hasSuffix "linux" system;
+      homeProfile = if isDarwin then "macos" else "ubuntu";
+      homeManager = lib.getExe inputs.home-manager.packages.${system}.home-manager;
+      systemApp = if isDarwin then "switch-darwin" else "switch-tailscale";
       gh = lib.getExe pkgs.gh;
       nix = lib.getExe pkgs.nix;
       tailscaledLabel = "com.tailscale.tailscaled";
@@ -50,18 +47,35 @@
     in
     {
       apps = {
-        # What: Rebuild and activate the current machine configuration, then expire old generations without post-switch store GC.
-        # When: Run after changing dotfiles, Home Manager modules, or nix-darwin modules.
-        # Example: nix run '.#switch'
         switch = {
           type = "app";
           program = "${pkgs.writeShellScriptBin "switch" ''
+            set -euo pipefail
+            if access_token=$(${gh} auth token 2>/dev/null); then
+              export NIX_CONFIG="''${NIX_CONFIG-}
+            access-tokens = github.com=$access_token"
+            fi
+            ${homeManager} switch -b backup --flake '.#${homeProfile}' --impure
+            ${homeManager} expire-generations '-1 days'
+          ''}/bin/switch";
+        };
+
+        ${systemApp} = {
+          type = "app";
+          program = "${pkgs.writeShellScriptBin systemApp ''
             set -euo pipefail
 
             ${
               if isDarwin then
                 ''
-                  profile=$(echo -e "macos-p\nmacos-w" | ${lib.getExe pkgs.fzf} --prompt="Select profile: ")
+                  profile=$(/usr/sbin/scutil --get HostName 2>/dev/null || true)
+                  case "$profile" in
+                    macos-p|macos-w) ;;
+                    *) profile= ;;
+                  esac
+                  if [[ -z "$profile" || "''${1-}" == --select ]]; then
+                    profile=$(printf '%s\n' macos-p macos-w | ${lib.getExe pkgs.fzf} --prompt="Select profile: ")
+                  fi
 
                   sudo -H darwin-rebuild switch --impure --flake ".#$profile"
                   sudo -H ${pkgs.nix}/bin/nix-env --profile /nix/var/nix/profiles/system --delete-generations 1d
@@ -76,12 +90,6 @@
                 ''
               else
                 ''
-                  access_token=$(${lib.getExe pkgs.gh} auth token)
-                  nix run --access-tokens "github.com=$access_token" \
-                    home-manager -- switch -b backup --flake '.#ubuntu' --impure
-                  nix run --access-tokens "github.com=$access_token" \
-                    home-manager -- expire-generations '-1 days'
-
                   service_status() { sudo systemctl status --no-pager tailscaled; }
                   unit=/etc/systemd/system/tailscaled.service
                   action=start
@@ -113,7 +121,7 @@
             fi
             service_status >&2 || true
             exit 1
-          ''}/bin/switch";
+          ''}/bin/${systemApp}";
         };
 
         update = {

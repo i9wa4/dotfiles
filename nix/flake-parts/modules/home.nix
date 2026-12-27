@@ -1,5 +1,3 @@
-# Home Manager configurations (standalone, for Linux)
-# This module is imported by flake.nix via flake-parts
 {
   inputs,
   lib,
@@ -31,7 +29,7 @@ let
             pkgs,
             ...
           }:
-          {
+          lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
             nix = {
               # Garbage collection is handled by programs.nh.clean in
               # nix/home-manager/default.nix. Home Manager warns when both
@@ -49,7 +47,7 @@ let
             # Linux-specific home-manager settings
             home = {
               # tailscale: CLI + tailscaled binary. The systemd unit that runs
-              # tailscaled as root is generated and installed by the `switch`
+              # tailscaled as root is generated and installed by the `switch-tailscale`
               # app (nix/flake-parts/modules/apps.nix) on every run, since
               # standalone home-manager cannot manage root-level systemd
               # units directly.
@@ -82,27 +80,26 @@ let
       abort "Cannot determine username: set LOGNAME environment variable";
 in
 {
-  # Both initial setup and switch use --impure for the host system and username.
-  flake.homeConfigurations.ubuntu = mkHomeConfiguration { system = builtins.currentSystem; };
+  flake.homeConfigurations = {
+    macos = mkHomeConfiguration { system = "aarch64-darwin"; };
+    ubuntu = mkHomeConfiguration { system = builtins.currentSystem; };
+  };
 
   perSystem =
     { pkgs, system, ... }:
-    lib.optionalAttrs (lib.hasSuffix "linux" system) (
-      let
-        configuration = mkHomeConfiguration {
-          inherit system;
-          username = "flake-check";
-        };
-      in
-      {
-        checks.homeConfigurations-ubuntu-config =
-          pkgs.runCommandLocal "check-homeConfigurations-ubuntu-config"
-            {
-              checkedDrvPath = builtins.unsafeDiscardStringContext configuration.activationPackage.drvPath;
-            }
-            ''
-              printf '%s\n' "$checkedDrvPath" >"$out"
-            '';
-      }
-    );
+    let
+      configuration = mkHomeConfiguration {
+        inherit system;
+        username = "flake-check";
+      };
+    in
+    {
+      checks.home-config = pkgs.runCommandLocal "check-home-config"
+        {
+          checkedDrvPath = builtins.unsafeDiscardStringContext configuration.activationPackage.drvPath;
+        }
+        ''
+          printf '%s\n' "$checkedDrvPath" >"$out"
+        '';
+    };
 }

@@ -2,8 +2,9 @@
 
 Follow @CONTRIBUTING.md for setup and checks. Read the
 [dotfiles Skill](.agents/skills/dotfiles/SKILL.md) for machine-specific
-procedures. Keep those procedures in the Skill references. Leave host
-activation to the user.
+procedures. Keep those procedures in the Skill references. Agents may run
+`nix run '.#switch'` for user changes after setup. Leave system activation
+to the user.
 
 Do not preserve backward compatibility unless the user explicitly requests
 it. Remove obsolete interfaces and their workarounds in the same change.
