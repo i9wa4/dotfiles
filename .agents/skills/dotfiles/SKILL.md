@@ -30,7 +30,7 @@ separate operation.
 - [Skill Management](references/agent-configuration.md#6-skill-maintenance) —
   authoring, Waza validation and publishing.
 - [tmux pane operations](references/workspace-tmux-pane-operations.md) and
-  [VDE layout](references/workspace-vde-layout-internals.md)
+  [VDE layout](references/agent-configuration.md#53-vde-layout)
 - [macSKK](references/machine-operations.md#61-macskk-maintenance),
   [Clipboard](references/machine-operations.md#10-clipboard-from-ubuntu-to-a-mac),
   [Tailscale](references/tailscale-operations.md) and
