@@ -9,23 +9,19 @@ description: |
   DO NOT USE FOR: Application errors when the command already runs.
 ---
 
-# Missing Tools
+# Missing tools
 
-Check `command -v <command>` in the affected shell. If the command only works
-in a login shell, retry a simple command with `zsh -lc '<command>'`.
+Check `command -v <command>` in the affected shell. For a login-only
+command try `zsh -lc '<command>'`. Otherwise stop at the first match.
 
-## 1. Run a missing command
+1. Trusted project environment — `direnv exec . <command>`
+2. Unknown package — `, <command>` with
+   [comma](https://github.com/nix-community/comma)
+3. Known package — `nix run 'nixpkgs#<package>' -- <args>`
+4. Multiple commands — `nix shell 'nixpkgs#<package>'`
 
-Try these in order and stop at the first option that works.
-
-1. Use the project's trusted direnv environment with `direnv exec . <command>`.
-2. For a one-off run, use [comma](https://github.com/nix-community/comma)
-   to find the command in nixpkgs with `, <command>`.
-3. For a known package, run `nix run 'nixpkgs#<package>' -- <args>`.
-4. For several commands, use `nix shell 'nixpkgs#<package>'`.
-
-Avoid ad hoc global installs. For a permanent dependency, propose a change
-to Home Manager in the dotfiles repository. Leave activation to the user.
+For permanent tools, propose a Home Manager change in dotfiles.
+Follow the repository's activation rules. Avoid ad hoc global installs.
 
 Adapted from
 [ryoppippi's missing-tools guide](https://github.com/ryoppippi/dotfiles/blob/main/agents/skills/missing-tools/SKILL.md).

@@ -14,31 +14,30 @@ description: |
 
 # Dotfiles Maintenance
 
-This Skill is local to this repository. Read the relevant source, reference and
-Git status before editing. Work in an isolated worktree for changes. Keep the
-macOS Apple Silicon and Ubuntu 24.04 targets in view. Use repository checks
-for the changed surface; run `nix flake check` for flake or installed-agent
-changes. Report actual results and remaining limits.
+Read the relevant source and Git status. Use an isolated worktree. Follow
+[Contributing](../../../CONTRIBUTING.md) for checks on macOS and Ubuntu.
+Report what ran, including any unverified host behavior.
 
-After setup, agents may run `nix run '.#switch'` for Home Manager changes.
-Leave system commands to the user.
+After setup, agents may run `nix run '.#switch'` for user changes.
+Leave system activation, login and restarts to the operator.
 
-## 1. References
+## 1. Choose a task
 
-- [Machine setup](references/machine-operations.md) and
-  [Nix operations](references/machine-operations.md#6-daily-usage)
-- [Agent configuration and review](references/agent-configuration.md)
-- [Claude workspace trust](references/agent-configuration.md#41-claude-workspace-trust)
-- [Skill Management](references/agent-configuration.md#6-skill-maintenance) —
-  authoring, Waza validation and publishing.
-- `panepals skill tmux-operations` for live pane inspection and input
-- [VDE layout](references/agent-configuration.md#53-vde-layout)
-- [macSKK](references/machine-operations.md#61-macskk-maintenance),
-  [Clipboard](references/machine-operations.md#10-clipboard-from-ubuntu-to-a-mac),
-  [Tailscale](references/tailscale-operations.md) and
-  [Missing tools](../../../skills/missing-tools/SKILL.md)
+- [Daily commands](references/machine-operations.md#6-daily-usage),
+  [setup and recovery](references/machine-operations.md),
+  [macSKK](references/machine-operations.md#61-macskk-maintenance),
+  [clipboard](references/machine-operations.md#10-clipboard-from-ubuntu-to-a-mac)
+- [Tailscale and SSH access](references/tailscale-operations.md),
+  [commit signing](references/machine-operations.md#211-macos-commit-signing)
+- [Configuration ownership](references/agent-configuration.md),
+  [command approval](references/agent-command-approval-design.md),
+  [client updates](references/harness-updates.md)
+- [Agent Skills authoring](references/agent-configuration.md#6-skill-maintenance)
+  for Waza readiness checks, validation and Skill publishing,
+  [missing tools](../../../skills/missing-tools/SKILL.md)
+- [VDE layout](references/agent-configuration.md#53-vde-layout) and
+  `panepals skill tmux-operations` for live panes
 
-Use pinned PanePals Skills and CLI help for Git, communication, records and
-review. Keep worktrees under the intended parent workspace. The installed
-`panepals.md` defines roles, topology and authority. Dotfiles selects and
-wires it into both clients.
+Use PanePals for Git, records, coordination and review. Keep worktrees
+under the intended parent workspace. The installed `panepals.md` defines
+roles, topology and authority.

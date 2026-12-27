@@ -1,55 +1,31 @@
-# Tailscale Operations
+# Tailscale operations
 
-Use `nix run '.#switch-darwin'` on macOS or `nix run '.#switch-ubuntu'`
-on Ubuntu for every system switch below. Home Manager does not start the daemon.
+Keep local access available. A service change can interrupt SSH. Only the
+operator runs [system commands](machine-operations.md#6-daily-usage).
 
-Keep local access available for the first switch or a Tailscale upgrade.
-A changed service definition can interrupt SSH. On macOS, nix-darwin manages
-the service. Leave `/etc/resolver/ts.net` to `tailscaled` so it can update
-both MagicDNS addresses. Keep custom backups outside `/etc/resolver`.
-The global DNS override stays off.
-On Ubuntu, a changed unit or Nix store path triggers a restart. An unchanged
-switch starts a stopped daemon on either platform.
-
-Run these commands on the PC after the system switch has completed. The
-service should already be running. On a new PC, you still need to sign in to
-your tailnet.
+- `nix run '.#switch'` applies Home Manager and leaves the daemon alone.
+- On macOS, `nix run '.#switch-darwin'` manages the launchd job. Leave
+  `/etc/resolver/ts.net` to `tailscaled` for both MagicDNS addresses. Keep
+  backups outside `/etc/resolver` and global DNS override off.
+- On Ubuntu, `nix run '.#switch-ubuntu'` restarts the daemon when its unit
+  or store path changes. Both system commands start a stopped service.
 
 ## 1. First Setup
 
-1. Check the connection:
+After the system command, run `tailscale status`. If the daemon is
+unreachable, start the installed service and check again.
 
-   ```sh
-   tailscale status
-   ```
+- macOS — `sudo launchctl kickstart system/com.tailscale.tailscaled`
+- Ubuntu — `sudo systemctl start tailscaled.service`
 
-2. If the CLI cannot contact the daemon, start the installed service for your
-   system, then run `tailscale status` again:
-
-   - macOS: `sudo launchctl kickstart system/com.tailscale.tailscaled`
-   - Ubuntu: `sudo systemctl start tailscaled.service`
-
-3. Connect and authenticate:
-
-   ```sh
-   sudo tailscale up
-   ```
-
-   Open the URL printed by the command and sign in to your tailnet. Then run
-   `tailscale status` to confirm the PC is connected.
+On a new machine, sign in as below and check Tailnet Lock before use.
 
 ## 2. Sign in Again
 
-If `tailscale status` shows that the PC is logged out, run `sudo tailscale up`
-and complete the browser sign-in. If its device key has expired, run:
-
-```sh
-sudo tailscale up --force-reauth
-```
-
-Open the printed URL, sign in, and confirm with `tailscale status`. Run this
-command at the PC or with another way to reach it: the tailnet connection can
-drop during this step.
+For a logged-out machine, run `sudo tailscale up`. For an expired device
+key, first arrange local or alternate access because reauthentication can
+drop the connection. Then use `sudo tailscale up --force-reauth`. Open the
+printed URL, sign in and confirm with `tailscale status`.
 
 ## 3. Tailnet Lock for three intended devices
 
@@ -363,16 +339,17 @@ any configuration.
 For each host, record the revision and the following outcomes without
 publishing addresses, credentials or machine identifiers.
 
-1. Check the same node identity and peer reachability. An unchanged switch
-   should preserve the daemon PID and SSH session. Verify recovery after a
-   stopped service and an upgrade with fallback access available.
+1. Check the same node identity and peer reachability. An unchanged system
+   activation should preserve the daemon PID and SSH session. Verify recovery
+   after a stopped service and an upgrade with fallback access available.
 2. Confirm a new key-based session over Tailscale. Verify that LAN access
    fails over IPv4 and IPv6 where available, and that password-only,
    keyboard-interactive, root and other-account access fail. Record
    unavailable cases separately.
 3. After an operator-scheduled reboot, record any disk unlock prerequisite.
-   Check peer access before interactive login or another switch. In a fresh
-   shell confirm GitHub authentication and SSH commit signing independently.
+   Check peer access before interactive login or another system activation. In a
+   fresh shell confirm GitHub authentication and SSH commit signing
+   independently.
 
 If a new authorized session fails, keep the original session open. From the
 console restore the saved firewall and service settings, validate them and
@@ -381,16 +358,10 @@ the recovery session.
 
 ## 5. Recover the macOS Tailscale LaunchDaemon
 
-nix-darwin manages `/Library/LaunchDaemons/com.tailscale.tailscaled.plist`.
-It reloads changed definitions. The switch app also recovers an unloaded job
-and starts a stopped daemon without killing a running one.
-
-At one boot, launchd reported `Missing executable` for the
-Nix-store `tailscaled` path before the service became available. The plist now
-starts `/bin/sh`, waits for `/nix/store` with `/bin/wait4path`, then executes
-`tailscaled` ([PR #451](https://github.com/i9wa4/dotfiles/pull/451)). The
-boot-time mount ordering is the likely cause of that observation; a successful
-switch and reboot with the new plist have not yet been verified.
+The [launchd wrapper](https://github.com/i9wa4/dotfiles/pull/451) starts
+`/bin/sh` and waits for `/nix/store` before launching `tailscaled`.
+If launchd reports a missing executable at boot, inspect the installed
+plist and mount state.
 
 ### 5.1. Diagnose before recovery
 
@@ -417,11 +388,9 @@ directly, the merged fix has not been activated on this Mac.
 
 ### 5.2. Recover an unavailable daemon
 
-First confirm `/nix/store` is mounted and stop any foreground `sudo tailscaled`
-used as a temporary workaround. Run recovery locally: restarting the job can
-briefly disconnect a remote Tailscale session. If the installed plist is old,
-have the operator run the system switch to install the current version;
-agents must not run system activation themselves.
+Use a local console. Confirm `/nix/store` is mounted, stop any temporary
+foreground daemon and verify the installed plist. If outdated, have the
+operator run `nix run '.#switch-darwin'` and recheck before proceeding.
 
 With the current plist installed, unload the system job first:
 
@@ -432,7 +401,7 @@ sudo launchctl bootout system /Library/LaunchDaemons/com.tailscale.tailscaled.pl
 Continue only if `bootout` succeeded or launchctl explicitly reports that the
 job was already not loaded. Stop and inspect any other error; do not run the
 following commands after an unexpected failure. Then bootstrap, enable, and
-start the job in order. The `&&` chain stops at the first failed command:
+start the job in order. Stop at the first failure.
 
 ```sh
 sudo launchctl bootstrap system \
@@ -441,8 +410,6 @@ sudo launchctl bootstrap system \
   sudo launchctl kickstart -k system/com.tailscale.tailscaled
 ```
 
-Repeat the checks in section 5.1. Confirm that `tailscaled` is running and
-`tailscale status` can contact it. If it still cannot, preserve the launchd and
-daemon logs before trying another reload. Verify the same checks after the next
-`switch-darwin` and reboot. A manual reload alone cannot close
-[#422](https://github.com/i9wa4/dotfiles/issues/422).
+Repeat the [diagnostics](#51-diagnose-before-recovery). Preserve logs on
+failure. Confirm the daemon answers the CLI after the next system
+activation and reboot.
