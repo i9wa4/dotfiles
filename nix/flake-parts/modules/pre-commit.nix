@@ -14,14 +14,7 @@
     }:
     let
       ghWorkflowFiles = "^\\.github/workflows/.*\\.(yml|yaml)$";
-      rumdlConfig = pkgs.writeText "rumdl.toml" ''
-        disable = ["MD041"]
-
-        [MD013]
-        code-blocks = false
-        headings = false
-        reflow = true
-      '';
+      rumdlConfig = ../../../config/rumdl/rumdl.toml;
       hasBetterleaks = pkgs ? betterleaks;
       inherit (pkgs) betterleaks;
       pinactRun = pkgs.writeShellScript "pinact-run" ''
