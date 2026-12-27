@@ -108,9 +108,11 @@ in
                 modules = [
                   ../../home-manager/agents/shared/agent-skills.nix
                   {
-                    home.username = "fixture";
-                    home.homeDirectory = "/home/fixture";
-                    home.stateVersion = "25.11";
+                    home = {
+                      username = "fixture";
+                      homeDirectory = "/home/fixture";
+                      stateVersion = "25.11";
+                    };
                     i9wa4.agentSkills.extraSources.promoted = {
                       path = inputs.hashicorp-agent-skills;
                       subdir = "plugins/terraform/skills";
