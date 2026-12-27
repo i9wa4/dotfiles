@@ -30,6 +30,20 @@ in
       ...
     }:
     {
+      checks.embedded-shell =
+        pkgs.runCommand "embedded-shell"
+          {
+            nativeBuildInputs = [
+              pkgs.python3
+              pkgs.shellcheck
+              pkgs.shfmt
+              pkgs.zsh
+            ];
+          }
+          ''
+            python3 ${../../audit-shell.in} ${../..}
+            touch "$out"
+          '';
       checks.go-tools = config.packages.go-tools;
       packages = {
         go-tools = pkgs.callPackage ../packages/go-tools.nix { };
