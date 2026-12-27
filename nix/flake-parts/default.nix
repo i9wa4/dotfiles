@@ -24,13 +24,11 @@ in
 
   perSystem =
     {
-      config,
       pkgs,
       system,
       ...
     }:
     {
-      checks.go-tools = config.packages.go-tools;
       packages = {
         go-tools = pkgs.callPackage ../packages/go-tools.nix { };
         inherit (pkgs) gh-actions-lock;

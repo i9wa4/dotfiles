@@ -44,6 +44,7 @@ jobs:
           github_access_token: ${{ github.token }}
 
       - name: Cache Nix store
+        if: github.event_name != 'pull_request'
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
           primary-key: nix-gc6g-daemon-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}
@@ -57,14 +58,23 @@ jobs:
       - name: Run nix flake check
         run: nix flake check --print-build-logs
 
-      - name: Check Go modules and lint tools
+      - name: Check Go modules, tests and lint
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- \
+            tools/go nix/packages/go-tools.nix flake.nix flake.lock .github/workflows/ci.yaml '.golangci*'; then
+            echo "No Go or toolchain changes"
+            exit 0
+          fi
           nix develop .#ci --command bash -eu <<'EOF'
             cd tools/go
             go mod tidy -diff
             go mod verify
             go mod vendor -o "$RUNNER_TEMP/vendor"
             diff -r vendor "$RUNNER_TEMP/vendor"
+            go vet ./...
+            go test -vet=off ./...
             golangci-lint run ./...
           EOF
 

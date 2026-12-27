@@ -1,11 +1,11 @@
 {
   pkgs,
   scriptsDir,
+  guard ? pkgs.callPackage ../../../packages/go-tools.nix { },
   claude ? false,
   deadline ? "20s",
 }:
 let
-  guard = pkgs.callPackage ../../../packages/go-tools.nix { };
   # Convert startup errors and stalls to a blocking exit before the client timeout.
   wrapper = pkgs.writeShellScript "check-bash" ''
     ${pkgs.coreutils}/bin/timeout -k 1s ${deadline} ${guard}/bin/shell-guard "${scriptsDir}" || {
