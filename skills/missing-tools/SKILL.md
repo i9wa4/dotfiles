@@ -21,8 +21,8 @@ Try these in order and stop at the first option that works.
 1. Use the project's trusted direnv environment with `direnv exec . <command>`.
 2. For a one-off run, use [comma](https://github.com/nix-community/comma)
    to find the command in nixpkgs with `, <command>`.
-3. For a known package, run `nix run nixpkgs#<package> -- <args>`.
-4. For several commands, use `nix shell nixpkgs#<package>`.
+3. For a known package, run `nix run 'nixpkgs#<package>' -- <args>`.
+4. For several commands, use `nix shell 'nixpkgs#<package>'`.
 
 Avoid ad hoc global installs. For a permanent dependency, propose a change
 to Home Manager in the dotfiles repository. Leave activation to the user.
