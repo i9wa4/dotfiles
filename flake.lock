@@ -400,11 +400,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798315587,
-        "narHash": "sha256-9EfNkAkvJTKAk3In+XdMSxpQAs6ciB4yW3mzMlpj6r8=",
+        "lastModified": 1798351460,
+        "narHash": "sha256-M90wlMiSNrrhXjzC81cvoNbhwdpwOdtiMofhBmj+SMo=",
         "owner": "google",
         "repo": "skills",
-        "rev": "5e1c6af1a26e6cf78280afe617a438f53a467eca",
+        "rev": "d2539b36e10eaa0bdf82cd317e7c2474e36b86a1",
         "type": "github"
       },
       "original": {
@@ -474,11 +474,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1798346296,
-        "narHash": "sha256-r/vPhjmLVciqXwhriZrGfYlDBWiEsLTv0LKT8Gtq94U=",
+        "lastModified": 1798349279,
+        "narHash": "sha256-TNyKzkNd0JZeUOLl+Px3PTQFvI5KKiqtlVpTT4wb0Hs=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "ced424bb6602bf704526830092b17059c8fa993d",
+        "rev": "75f416d86b997f81c08f01bfe01e7e1779dbe3a3",
         "type": "github"
       },
       "original": {
