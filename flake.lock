@@ -482,11 +482,11 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1798393245,
-        "narHash": "sha256-R8z/t4yvcbNdD1KZX9vTZr2UqI6WMLtrBLu3Et78am0=",
+        "lastModified": 1798394603,
+        "narHash": "sha256-nwI1Pfw7c2Q6qopGoYuOGmgZTTFKfEH4Tnhp2b651CE=",
         "owner": "i9wa4",
         "repo": "nix-overlay",
-        "rev": "472603a4e7b3a36be366a543c7918a62008a84ab",
+        "rev": "6014624353dc98385b2ad7af76515ce900da3e5e",
         "type": "github"
       },
       "original": {
@@ -612,7 +612,7 @@
         "nix-overlay": "nix-overlay",
         "nixpkgs": "nixpkgs_4",
         "tmux-resurrect": "tmux-resurrect",
-        "treefmt-nix": "treefmt-nix_4",
+        "treefmt-nix": "treefmt-nix_3",
         "yomiyasu": "yomiyasu"
       }
     },
@@ -720,7 +720,7 @@
         "type": "github"
       }
     },
-    "treefmt-nix_4": {
+    "treefmt-nix_3": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
