@@ -90,7 +90,7 @@ in
     lib.optionalAttrs (lib.hasSuffix "linux" system) (
       let
         configuration = mkHomeConfiguration {
-          system = "aarch64-linux";
+          inherit system;
           username = "flake-check";
         };
       in
