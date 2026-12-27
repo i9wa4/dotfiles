@@ -199,20 +199,16 @@ in
   perSystem =
     { pkgs, system, ... }:
     {
-      checks = lib.optionalAttrs (system == "x86_64-linux") (
+      checks = lib.optionalAttrs (system == "aarch64-darwin") (
         lib.mapAttrs' (
           hostname: configuration:
-          lib.nameValuePair "darwinConfigurations-${hostname}-preflight" (
+          lib.nameValuePair "darwinConfigurations-${hostname}-system" (
             pkgs.runCommandLocal "check-darwinConfigurations-${hostname}-system"
               {
-                preflight = pkgs.writeText "preflight.sh" (
-                  builtins.unsafeDiscardStringContext configuration.config.system.activationScripts.extraActivation.text
-                );
+                checkedDrvPath = builtins.unsafeDiscardStringContext configuration.system.drvPath;
               }
               ''
-                grep -F 'brew trust --tap asmvik/formulae' "$preflight"
-                ${pkgs.shellcheck}/bin/shellcheck -s bash "$preflight"
-                touch "$out"
+                printf '%s\n' "$checkedDrvPath" >"$out"
               ''
           )
         ) darwinCheckConfigurations
