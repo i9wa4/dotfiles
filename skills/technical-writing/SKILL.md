@@ -14,39 +14,31 @@ description: |
   publishing, or unrequested translation.
 ---
 
-# Technical Writing
+# Technical writing
 
-Respect source rights and approved provider/data boundaries. Ask if unclear.
+Confirm source rights and provider/data boundaries. Keep the requested
+language and the author's voice. Use `avoid-ai-writing` for English and
+`yomiyasu` for Japanese.
 
-1. Identify the source language and task. Load Skills from the catalog.
-   Refine English with `avoid-ai-writing` and Japanese with `yomiyasu`.
+## 1. Choose the workflow
 
-2. Follow the language route.
+- **Review** — consult the language Skill and report findings without edits.
+- **English** — draft or edit in English, then refine.
+- **Japanese from notes** — draft complete English, refine, translate
+  faithfully and refine the Japanese.
+- **Japanese draft** — edit the original. For structural work, optionally
+  consult `avoid-ai-writing` about the argument. Refine in Japanese.
+- **Translation** — refine English source text first if helpful. Translate
+  faithfully in the requested direction and refine in the target language.
 
-   - New Japanese prose from notes. Draft complete English, refine, translate
-     faithfully, then refine the Japanese.
-   - Japanese draft. Keep wording and voice. For structural changes, optionally
-     consult `avoid-ai-writing` on the argument. Edit the Japanese original,
-     then refine it.
-   - English. Draft if needed, then refine. Keep English-only work in English.
-   - Review. Consult the language's Skill. Report findings without edits.
-     Preserve claims and qualifiers.
-   - English to Japanese. Refine English first if useful, translate faithfully,
-     then refine the Japanese.
-   - Japanese to English. Translate faithfully, then refine the English.
+## 2. Verify the result
 
-3. Check original materials. Preserve claims, terms, identifiers, units,
-   negation, uncertainty, constraints, citations, and intent. Flag unsupported
-   additions. [Vale and Harper](references/vale-and-harper.md) are optional
-   proofreading aids. Treat findings as suggestions.
+Choose the Diátaxis mode for the task. Tutorials teach through results,
+how-tos guide action, references support lookup and explanations cover
+trade-offs. A README can mix modes.
 
-## 1. Structure and procedures
-
-Choose a Diátaxis mode by reader goal. A README can mix modes. Tutorials teach
-through observable results. How-tos guide tasks. References support lookup.
-Explanations cover reasons, constraints, alternatives, and trade-offs. Keep
-the author's perspective.
-
-Put prerequisites, conditions, and warnings before steps. State source-backed
-expectations, especially before slow commands. Use exact identifiers and
-consistent terms. Make actors, references, scope, and negation explicit.
+Put prerequisites and warnings before steps. Name the actor. Describe expected
+results before slow operations. Check claims, intent, terminology, identifiers,
+units, negation, uncertainty, constraints and citations against the source. Flag
+unsupported additions. Use [Vale and Harper](references/vale-and-harper.md) as
+optional aids for English.

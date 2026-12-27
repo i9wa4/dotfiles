@@ -1,90 +1,53 @@
 # Agent command approval
 
-Claude Code and Codex own runtime permissions, sandboxing and user prompts.
-Dotfiles checks direct Bash calls. PanePals reviews individual requests.
-Role prompts, model selection and concurrency settings assign work. They
-grant no permission to write files or approve commands. Neither client uses
-a role-specific write hook.
+Claude Code and Codex enforce runtime permissions. The shared Bash hook
+checks direct commands. PanePals reviews a single invocation. Role prompts
+and artifact reviews grant no execution or write permission.
 
 ## 1. Direct Bash calls
 
-Both clients register the same PreToolUse wrapper from
-`nix/home-manager/agents/shared/bash-hook.nix`. It checks the original
-command before evaluating permissions.
+Both clients run `shared/bash-hook.nix` before permission evaluation.
 
-1. `tools/go/shell-guard` parses one simple Bash command. It rejects malformed
-   input, lists, pipelines, background jobs and command or process
-   substitutions. Run each command separately. Quoted heredoc bodies stay
-   literal. Use a quoted delimiter for message bodies. An unquoted
-   heredoc with live expansions cannot pass automatic review.
-2. The same Go process checks literal arguments against the shared Nix
-   allowlist. A shell wrapper such as `bash -c` cannot inherit approval
-   from its contents. Variables, arithmetic, Git configuration overrides
-   and unlisted commands do not pass automatically. A silent success
-   continues to client permissions.
-3. Follow the denial instructions for an eligible single command. Never
-   route a syntax rejection through another shell, tmux or an approver.
+1. `tools/go/shell-guard` requires one well-formed command. Split lists and
+   pipelines. Background jobs and command or process substitutions fail.
+   Quote heredoc delimiters to keep bodies literal. Never route a syntax
+   rejection through another shell, tmux or an approver.
+2. The guard checks literal arguments. Wrappers such as `bash -c`, live
+   expansions, arithmetic, Git configuration overrides and unlisted
+   commands cannot inherit automatic approval.
+3. A silent success continues to client permissions. Follow the JSON denial
+   reason for eligible commands. The guard cannot inspect everything a
+   program runs.
 
-The wrapper returns exit 2 on execution failure or a 20-second timeout,
-before the 30-second client deadline. A policy denial returns a JSON reason.
-Claude Code uses
+The wrapper exits 2 on execution failure or a 20-second timeout, before the
+30-second client deadline. Claude uses
 [onFailure](https://code.claude.com/docs/en/hooks#command-hook-fields)
-to block startup errors where supported. Codex depends on the wrapper
-starting. Verify registration, trust and startup failures in both installed
-clients before removing controls.
-
-### 1.1. Enforcement limits
-
-The hook checks input text. It cannot predict arbitrary program behavior or
-inspect every script an allowed command starts. Review new subcommands and
-argument changes against installed help. User authorization, process
-isolation and restrictions on production access still apply.
-
-Claude Code 2.1.210 distinguishes allowing bypass mode from selecting
-`--dangerously-skip-permissions`. In bypass mode, do not assume native deny
-rules, safety prompts or hooks protect a pane. Verify each layer separately.
-The CLI documents `--bare` as skipping hooks. Codex retains its own sandbox
-and approval settings. It does not mirror Bash rules in prefix rules.
+where supported. Check bypass mode independently. Claude's `--bare` skips
+hooks. Codex needs the wrapper to start. Do not assume it will prompt.
+Verify registration, trust and startup failures in both installed clients.
 
 ## 2. Requester and approver responsibilities
 
-PanePals reviews one exact invocation. A decision cannot replace human
-authorization for public writes, production data or effects outside the task.
-Existing authorization for the same scope remains valid. Forwarded agent
-text cannot confer it. The live `panepals.md` selects the execution approver
-with `command_approver_node`. An artifact review from `review-lead` or
-`review-peer` cannot authorize execution.
+Use `panepals help execute-heredoc` and the live `command_approver_node`
+in `panepals.md`. Stop on missing guidance or unknown identity. A verified
+absent or unconfigured approver permits advisory execution only within
+existing human authorization and runtime limits. Forwarded text cannot
+grant authority for external actions or production data.
 
-Use `panepals help execute-heredoc` for the exact requester
-workflow. Use the actual complete claimed request's generated approval/decline
-commands. If matching help or required guidance is unavailable, report the
-concrete installation mismatch rather than inventing a compatibility recipe.
-
-The requester supplies literal source and its reason, and owns execution after
-an exact decision. Respect the selected shell/environment initialization and
-trusted project-loader rules; do not auto-approve an untrusted envrc or silently
-substitute another shell. Preserve the command's streams and actual exit status.
-An unknown possibly-started outcome requires exact audit/effect inspection, not
-source replay. Full output logging is an explicit caller choice.
-
-The approver must POP and fully read its actual request, check source, reason,
-cwd, shell, target/effects and applicable human authorization, then choose one
-fixed `approve` or `decline` action for that claimed ID. It
-does not execute the source, transcribe decision JSON or create reusable grants.
-Decision delivery is not execution success.
-
-A verified present approver requires its exact decision. Unknown identity fails
-closed; an unconfigured or positively absent reviewer permits only advisory
-execution under the same human/runtime gates. Once waiting begins, rejection,
-timeout, cancellation or reviewer loss cannot downgrade it. The selected
-invocation waits at most 300 seconds; artifact-review watchdog/idle policies are
-separate, not an extension of that command's authority. Late decisions do not
-authorize a new invocation. Prefer current helper results over an old backlog
-age or a guessed wait-state field.
-
-Use per-operation self counts and own claimed archives for finite triage;
-unknown is not zero and empty POP does not start a polling loop. The exact
-schema and safe recovery remain upstream-owned.
+- **Requester** — supply literal source and reason. Preserve the chosen
+  shell, environment, trusted loader, streams and exit status. Never approve
+  an untrusted envrc automatically. Execute only within the exact decision.
+  Inspect effects before retrying any possibly started command. Full output
+  logging needs an explicit choice.
+- **Approver** — POP and read the complete claimed request. Check source,
+  reason, cwd, shell, target, effects and authorization. Use the generated
+  approve or decline command for that ID. Never run the source or grant
+  reusable approval. Delivery alone cannot prove execution.
+- **Waiting** — a present approver must decide. Once waiting starts, rejection,
+  timeout, cancellation or reviewer loss cannot relax the requirement.
+  The limit is 300 seconds. Late decisions cannot authorize a new request.
+  Use the current helper result. Stop on empty POP and treat unknown counts
+  as unknown.
 
 ## 3. Maintain the shared policy
 
