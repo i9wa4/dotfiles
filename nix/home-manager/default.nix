@@ -27,7 +27,7 @@ let
   # (uses upstream nixpkgs pin to match cache.numtide.com binaries)
   llmAgents = inputs.llm-agents.packages.${system};
   backlogMd = inputs.backlog-md.packages.${system}.default;
-  markdownFormatter = inputs.markdown-formatter.packages.${system}.default;
+  markdownFormatter = inputs.markdown-formatter.packages.${system}.prebuilt;
   panepalsPackage = inputs.panepals.packages.${system}.default;
   overlayPackages = inputs.nix-overlay.packages.${system};
 

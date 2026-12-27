@@ -172,7 +172,7 @@
           };
           markdown-formatter = {
             enable = true;
-            entry = "${inputs.markdown-formatter.packages.${system}.default}/bin/mdfmt --write";
+            entry = "${inputs.markdown-formatter.packages.${system}.prebuilt}/bin/mdfmt --write";
             types = [ "markdown" ];
           };
 
