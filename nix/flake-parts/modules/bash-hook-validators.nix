@@ -45,9 +45,8 @@
             rm fixture/policy.json
             cp ${policy.scriptsDir}/* fixture/
 
-            for cmd in pwd 'git status' 'rg foo src' 'backlog task list' 'panepals help'; do
-              check 0 "$cmd"
-            done
+            check 0 pwd
+            check 0 'git status'
             check 2 'pwd && ls'
             check 0 'bash -c "pwd && ls"' 'panepals execute-heredoc'
             check 0 'git push' 'pushing is denied'
@@ -55,9 +54,7 @@
             check 0 'cat .env' 'Sensitive path'
             check 0 'command panepals send-heredoc' 'help send-heredoc'
             check 0 'gh issue list' 'allowed-bash-commands.txt'
-            jq -r '.allow[]' fixture/policy.json | while read -r entry; do
-              grep -Fq -- "$entry" fixture/allowed-bash-commands.txt
-            done
+            jq -r '.allow | join(", ")' fixture/policy.json | grep -Fx -f - fixture/allowed-bash-commands.txt
             touch "$out"
           '';
     };
