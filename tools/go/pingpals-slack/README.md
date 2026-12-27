@@ -164,9 +164,7 @@ BODY
 The default state prefix is `~/.local/state`. Set `XDG_STATE_HOME` consistently
 across panes to override it. Keep this directory private.
 
-- Before upgrading, stop the old listener and run the old
-  `pingpals-slack pop` once to collect pending links in `pingpals/slack/`.
-  The new listener replaces that command. Restart it after group changes.
+- Restart the listener after group changes.
 - Pending channel and local text stays in `pingpals/slack/<team>-<channel>/`
   until PanePals accepts it. A failed sync leaves unconfirmed files for retry.
 - PanePals stores exchanged mail in `panepals/external/`. Read

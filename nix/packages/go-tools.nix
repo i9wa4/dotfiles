@@ -1,4 +1,7 @@
-{ buildGoModule }:
+{
+  buildGoModule,
+  gitMinimal,
+}:
 buildGoModule {
   pname = "dotfiles-go-tools";
   version = "0-unstable";
@@ -10,6 +13,7 @@ buildGoModule {
   vendorHash = null;
   # Build ./... together and reuse the trimmed build cache for tests.
   subPackages = [ "..." ];
+  nativeCheckInputs = [ gitMinimal ];
   checkFlags = [ "-trimpath" ];
 
   postInstall = ''

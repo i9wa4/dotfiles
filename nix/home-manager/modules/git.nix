@@ -9,7 +9,6 @@ let
   sshSigner = "${pkgs.callPackage ../../packages/go-tools.nix { }}/bin/git-ssh-sign";
 in
 {
-  # Git configuration (replaces Makefile git-config target)
   programs.git = {
     enable = true;
     ignores = [

@@ -211,16 +211,30 @@ The [one-day expiry](#6-daily-usage) limits rollback even with 30-day cleanup.
 
 ## 8. Expand Ubuntu LVM root
 
-If the installer left a small root volume, check for free VG extents:
+If Ubuntu left a small root volume, inspect the layout before changing it.
 
 ```sh
-tools=$(nix build '.#go-tools' --no-link --print-out-paths)
-sudo "$tools/bin/extend-root-lvm" --check
+df -hT /
+lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
+findmnt -no SOURCE,FSTYPE /
+sudo lvs -o vg_name,lv_path,lv_size
+sudo vgs -o vg_name,vg_free_count
 ```
 
-Only for an existing LVM root with free extents, verify the reported VG/LV
-before running `sudo "$tools/bin/extend-root-lvm" --apply`. This leaves
-partitions and physical volumes unchanged.
+Stop unless `/` maps to one existing LVM logical volume on ext2, ext3, ext4
+or XFS and its volume group has free extents. Confirm the root device from
+`findmnt` matches the LV in `lsblk` and `lvs`.
+
+Only if the operator wants **all remaining space** in that group assigned to
+`/`, replace `/dev/VG/LV` with the verified root LV path and run
+[lvextend](https://man7.org/linux/man-pages/man8/lvextend.8.html).
+This also grows the filesystem. It leaves partitions and physical volumes alone.
+
+```sh
+sudo lvextend -r -l +100%FREE /dev/VG/LV
+df -hT /
+lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
+```
 
 ## 9. Upgrade Nix
 

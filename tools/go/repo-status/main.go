@@ -190,22 +190,18 @@ func shortCount(pattern *regexp.Regexp, text string) int {
 	return 0
 }
 
-func merged(dir, branch string) bool {
-	main := "main"
-	if _, code := git(dir, "show-ref", "--verify", "--quiet", "refs/heads/main"); code != 0 {
-		main = "master"
-		if _, code = git(dir, "show-ref", "--verify", "--quiet", "refs/heads/master"); code != 0 {
-			return false
-		}
-	}
-	if branch == main {
+func merged(dir, ref string) bool {
+	if ref == "" {
 		return false
 	}
-	list, code := git(dir, "branch", "--merged", main)
-	if code != 0 {
+	base := "refs/heads/main"
+	if _, code := git(dir, "show-ref", "--verify", "--quiet", base); code != 0 {
+		base = "refs/heads/master"
+	}
+	if ref == base {
 		return false
 	}
-	_, code = run(strings.NewReader(strings.TrimRight(list, "\n")+"\n"), nil, "grep", "-q", "^\\*\\?\\s*"+branch+"$")
+	_, code := git(dir, "merge-base", "--is-ancestor", ref, base)
 	return code == 0
 }
 
@@ -223,7 +219,8 @@ func aggregateRow(dir, root string, width int) string {
 			modified++
 		}
 	}
-	branch := gitText(dir, "symbolic-ref", "--short", "HEAD")
+	ref := gitText(dir, "symbolic-ref", "--quiet", "HEAD")
+	branch := strings.TrimPrefix(ref, "refs/heads/")
 	if branch == "" {
 		branch = gitText(dir, "describe", "--tags", "--exact-match", "HEAD")
 		if branch == "" {
@@ -246,7 +243,7 @@ func aggregateRow(dir, root string, width int) string {
 			tags = "[W]"
 		}
 	}
-	if merged(dir, branch) {
+	if merged(dir, ref) {
 		tags += "[M]"
 	}
 	if tags != "" {
