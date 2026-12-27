@@ -128,7 +128,7 @@ echo "experimental-features = nix-command flakes" > ~/.config/nix/nix.conf
 
 ```sh
 # private-content-scan: allow-next-line
-nix run nixpkgs#git -- clone git@github.com:i9wa4/dotfiles ~/ghq/github.com/i9wa4/dotfiles
+nix run 'nixpkgs#git' -- clone git@github.com:i9wa4/dotfiles ~/ghq/github.com/i9wa4/dotfiles
 ```
 
 ```sh
