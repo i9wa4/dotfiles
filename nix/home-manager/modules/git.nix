@@ -48,7 +48,6 @@ in
         safecrlf = true;
       };
       branch.sort = "-committerdate";
-      credential.helper = "store";
       diff = {
         algorithm = "histogram";
         compactionHeuristic = true;
