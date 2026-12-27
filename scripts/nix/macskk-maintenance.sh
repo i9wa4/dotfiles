@@ -27,7 +27,7 @@ pin-existing)
   done <<<"$installed"
   ;;
 maintain)
-  dictionary_script=${3:-$(dirname "$0")/macskk-dictionaries.sh}
+  dictionary_command=${3:?expected dictionary command}
   # Verify installation and pin support before temporarily removing the pin.
   pin
   restore_pin() {
@@ -48,7 +48,7 @@ maintain)
   HOMEBREW_NO_AUTO_UPDATE=1 "$brew_path" unpin --cask macskk
   HOMEBREW_NO_AUTO_UPDATE=1 "$brew_path" upgrade --cask macskk
   printf 'macSKK package step completed. If macSKK was upgraded, restart your Mac manually before using the updated input method.\n'
-  bash "$dictionary_script"
+  "$dictionary_command"
   printf 'On first setup, drag the prepared dictionaries into macSKK dictionary settings to register them.\n'
   ;;
 *)
