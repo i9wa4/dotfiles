@@ -18,14 +18,13 @@ let
       exit 2
     }
   '';
-  hook =
-    {
-      type = "command";
-      command = toString wrapper;
-      statusMessage = "Checking Bash policy";
-      timeout = 30;
-    }
-    // pkgs.lib.optionalAttrs claude { onFailure = "block"; };
+  hook = {
+    type = "command";
+    command = toString wrapper;
+    statusMessage = "Checking Bash policy";
+    timeout = 30;
+  }
+  // pkgs.lib.optionalAttrs claude { onFailure = "block"; };
 in
 [
   {
