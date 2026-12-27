@@ -516,7 +516,7 @@ Each entry lists the setting, recorded reason, revisit condition, and evidence.
 ### 4.10. Codex — Adopted
 
 - **config.toml**; `config.toml` is generated at Home Manager activation from
-  the Nix base plus discovered trusted projects;; —; [X:194][57]
+  the Nix base plus saved project settings and hook reviews. —; [X:194][57]
 - **Separate minimal/allowlisted Codex skills bundle materialized**; by
   `nix/home-manager/agents/shared/agent-skills.nix`; Codex does not symlink or
   consume Claude's full active skill set; —; [X:205][59]

@@ -46,19 +46,11 @@
   # Remote Login (Apple's built-in sshd). null would leave it to macOS.
   services.openssh.enable = true;
 
-  # Enable zsh (creates /etc/zshenv for nix-darwin environment)
-  # NOTE: All features disabled - home-manager zsh.nix handles user config
+  # config/zsh owns completion and the prompt. Skip system-wide initialization.
   programs.zsh = {
-    enable = true;
     enableCompletion = false;
     enableBashCompletion = false;
-    enableGlobalCompInit = false;
     promptInit = "";
-    enableSyntaxHighlighting = false;
-    enableAutosuggestions = false;
-    enableFzfCompletion = false;
-    enableFzfHistory = false;
-    enableFzfGit = false;
   };
 
   # nix-darwin waits for /nix/store before starting the daemon.
@@ -303,9 +295,6 @@
         '<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>8388608</integer><integer>18446744073701163007</integer></array><key>type</key><string>modifier</string></dict></dict>'
       user_defaults -currentHost write com.apple.screensaver idleTime -int 1800
     '';
-
-    # Set Git commit hash for darwin-hierarchical versioning
-    configurationRevision = null;
 
     # Used for backwards compatibility
     # cf. https://github.com/nix-darwin/nix-darwin/blob/master/CHANGELOG
