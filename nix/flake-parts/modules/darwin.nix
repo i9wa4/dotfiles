@@ -114,29 +114,20 @@ let
           # activation.
           system.activationScripts.extraActivation.text = lib.mkAfter ''
             if [ -x /opt/homebrew/bin/brew ]; then
-              if ! sudo \
-                --user=${lib.escapeShellArg username} \
-                --set-home \
-                env PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-                ${
-                  inputs.self.packages.${system}.go-tools
-                }/bin/macskk-maintenance pin-existing /opt/homebrew/bin/brew; then
+              brew_user() {
+                sudo --user=${lib.escapeShellArg username} --set-home \
+                  env HOMEBREW_NO_AUTO_UPDATE=1 PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "$@"
+              }
+              if ! brew_user ${
+                inputs.self.packages.${system}.go-tools
+              }/bin/macskk-maintenance pin-existing /opt/homebrew/bin/brew; then
                 echo >&2 "macSKK pin preflight failed; refusing an unprotected Homebrew Bundle run"
                 exit 1
               fi
-              echo >&2 "trusting Homebrew taps..."
-              ${lib.concatMapStringsSep "\n" (tap: ''
-                sudo \
-                  --user=${lib.escapeShellArg username} \
-                  --set-home \
-                  env HOMEBREW_NO_AUTO_UPDATE=1 PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-                  /opt/homebrew/bin/brew tap ${lib.escapeShellArg tap} >/dev/null
-                sudo \
-                  --user=${lib.escapeShellArg username} \
-                  --set-home \
-                  env HOMEBREW_NO_AUTO_UPDATE=1 PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-                  /opt/homebrew/bin/brew trust --tap ${lib.escapeShellArg tap} >/dev/null
-              '') taps}
+              for tap in ${lib.escapeShellArgs taps}; do
+                brew_user /opt/homebrew/bin/brew tap "$tap" >/dev/null
+                brew_user /opt/homebrew/bin/brew trust --tap "$tap" >/dev/null
+              done
             fi
           '';
 

@@ -2,7 +2,6 @@
 # Top-level skills/ holds global dotfiles-authored Skills; repo-local
 # maintenance lives under .agents/skills/dotfiles. Generic workflows and
 # review procedures come from the pinned PanePals Skill packages.
-# This file consumes install-manifest.nix for shared installation targets.
 # Do not edit ~/.claude/skills or ~/.codex/skills directly.
 # cf. https://github.com/Kyure-A/agent-skills-nix
 {
@@ -56,12 +55,6 @@ let
     };
   });
 
-  installManifest = import ./install-manifest.nix {
-    inherit
-      config
-      pkgs
-      ;
-  };
   avoid-ai-writing-with-license = pkgs.runCommand "avoid-ai-writing-with-license" { } ''
     cp -R ${inputs.avoid-ai-writing}/skills/avoid-ai-writing "$out"
     chmod u+w "$out"
@@ -75,205 +68,73 @@ let
       --replace-fail 'allow_implicit_invocation: false' 'allow_implicit_invocation: true'
   '';
 
+  agentLib = inputs.agent-skills.lib.agent-skills;
+  skills = path: {
+    inherit path;
+    subdir = "skills";
+  };
   activeBaseSources = {
-    # Local skills from this dotfiles repository, including the active
-    # external-references router for dormant provider-pack inventory.
-    local = {
-      path = ../../../../skills;
-    };
-    # Canonical Skill packages from the same PanePals input as the binary.
-    panepals = {
-      path = inputs.panepals;
-      subdir = "skills";
-    };
-    # Keep the upstream nested Skill unchanged, with its required MIT license.
-    avoid-ai-writing = {
-      path = avoid-ai-writing-with-license;
-      filter.maxDepth = 0;
-    };
-    yomiyasu = {
-      path = inputs.yomiyasu;
-      subdir = "skills";
+    local.path = ../../../../skills;
+    panepals = skills inputs.panepals;
+    cloudflare-security-audit = skills inputs.cloudflare-security-audit-skill;
+    yomiyasu = skills inputs.yomiyasu // {
       filter.nameRegex = "yomiyasu";
     };
-    # Cloudflare security audit skill. Keep this active rather than
-    # reference-only so security-audit is installed into normal loader paths.
-    cloudflare-security-audit = {
-      path = inputs.cloudflare-security-audit-skill;
-      subdir = "skills";
+    avoid-ai-writing = {
+      path = inputs.avoid-ai-writing;
+      subdir = "skills/avoid-ai-writing";
+      filter.maxDepth = 0;
     };
   };
   referenceOnlySources = {
-    # Cloudflare official product and platform skills. Keep this broad pack
-    # reference-only; only security-audit is promoted to active loader paths.
-    cloudflare-skills = {
-      path = inputs.cloudflare-skills;
-      subdir = "skills";
-    };
-    # dbt-labs official agent skills.
+    cloudflare-skills = skills inputs.cloudflare-skills;
     dbt = {
       path = inputs.dbt-agent-skills;
       subdir = "skills/dbt/skills";
     };
-    # Microsoft Azure skills. Keep the full pinned inventory reference-only so
-    # discovery is complete without loading it by default.
-    azure = {
-      path = inputs.azure-skills;
-      subdir = "skills";
+    azure = skills inputs.azure-skills // {
       filter.maxDepth = 1;
     };
-    # Databricks official agent skills
-    # cf. https://github.com/databricks/databricks-agent-skills
-    databricks-official = {
-      path = inputs.databricks-agent-skills;
-      subdir = "skills";
-    };
-    # Google Workspace CLI skills (Gmail, Calendar, Docs, Drive, Sheets,
-    # Slides, Chat, Forms, Classroom, Tasks, Keep, Meet, People, plus
-    # persona-* and recipe-* templates). Keep the full pinned inventory
-    # reference-only; this session already has native Google Workspace MCP
-    # tools wired in directly.
-    # cf. https://github.com/googleworkspace/cli
-    googleworkspace-cli = {
-      path = inputs.googleworkspace-cli;
-      subdir = "skills";
-    };
-    # HashiCorp Terraform agent skills.
-    # cf. https://github.com/hashicorp/agent-skills
+    databricks-official = skills inputs.databricks-agent-skills;
+    googleworkspace-cli = skills inputs.googleworkspace-cli;
     hashicorp-terraform = {
       path = inputs.hashicorp-agent-skills;
       subdir = "plugins/terraform/skills";
     };
-    # Google skills. Keep the full pinned Cloud inventory reference-only so
-    # discovery is complete without loading it by default.
-    # cf. https://github.com/google/skills
     google = {
       path = inputs.google-skills;
       subdir = "skills/cloud";
     };
-    # AWS Agent Toolkit skills. Keep the full skills/ inventory reference-only
-    # so nested upstream AWS skill categories are flattened for lookup without
-    # making the AWS provider pack active.
-    # Install skill bodies only; plugin and MCP integration remain out of scope.
-    # cf. https://github.com/aws/agent-toolkit-for-aws
-    aws = {
-      path = inputs.aws-agent-toolkit;
-      subdir = "skills";
-    };
+    aws = skills inputs.aws-agent-toolkit;
   };
-  collisionNames = left: right: lib.attrNames (lib.intersectAttrs left right);
-  sourceNameCollisions = lib.filter (collision: collision.names != [ ]) [
-    {
-      left = "activeBaseSources";
-      right = "referenceOnlySources";
-      names = collisionNames activeBaseSources referenceOnlySources;
-    }
-    {
-      left = "activeBaseSources";
-      right = "i9wa4.agentSkills.extraSources";
-      names = collisionNames activeBaseSources cfg.extraSources;
-    }
-  ];
-  formatCollision =
-    collision: "${collision.left} and ${collision.right}: ${lib.concatStringsSep ", " collision.names}";
-  activeSources = activeBaseSources // cfg.extraSources;
-  agentLib = inputs.agent-skills.lib.agent-skills;
-  codexMinimalSourceNames = [
+
+  # Discover from source paths so evaluating file names never builds a derivation.
+  active = agentLib.discoverCatalog (activeBaseSources // cfg.extraSources);
+  bundle = agentLib.mkBundle {
+    inherit pkgs;
+    selection = active;
+  };
+  paths = lib.mapAttrs (id: _: "${bundle}/${id}") active;
+  claude = paths // {
+    avoid-ai-writing = avoid-ai-writing-with-license;
+  };
+
+  # Wrapper sources are Claude-only, even when promoting a reference pack.
+  codexSources = [
     "local"
     "panepals"
     "cloudflare-security-audit"
     "avoid-ai-writing"
     "yomiyasu"
   ];
-  codexMinimalSources = (lib.getAttrs codexMinimalSourceNames activeSources) // {
-    avoid-ai-writing = activeSources."avoid-ai-writing" // {
-      path = avoid-ai-writing-codex;
-    };
+  codex = lib.filterAttrs (id: _: lib.elem active.${id}.source codexSources) paths // {
+    avoid-ai-writing = avoid-ai-writing-codex;
   };
-  codexMinimalCatalog = agentLib.discoverCatalog codexMinimalSources;
-  codexMinimalAllowlist = agentLib.allowlistFor {
-    catalog = codexMinimalCatalog;
-    sources = codexMinimalSources;
-    enableAll = [
-      "local"
-      "panepals"
-      "cloudflare-security-audit"
-      "avoid-ai-writing"
-      "yomiyasu"
-    ];
-  };
-  codexMinimalSelection = agentLib.selectSkills {
-    catalog = codexMinimalCatalog;
-    allowlist = codexMinimalAllowlist;
-    skills = { };
-    sources = codexMinimalSources;
-  };
-  codexMinimalBundle = agentLib.mkBundle {
-    inherit pkgs;
-    selection = codexMinimalSelection;
-  };
-  claudeHomeSkillsInstall = agentLib.mkSyncProgram {
-    inherit pkgs;
-    bundle = config.programs.agent-skills.bundlePath;
-    targets = {
-      claude-home = {
-        enable = true;
-        inherit (installManifest.claude.skills)
-          dest
-          structure
-          ;
-      };
-    };
-    system = pkgs.stdenv.hostPlatform.system;
-    excludePatterns = config.programs.agent-skills.excludePatterns;
-    programName = "skills-install-claude-home";
-  };
-  referenceOnlySourceNames = lib.attrNames referenceOnlySources;
-  referenceOnlyCatalog = agentLib.discoverCatalog referenceOnlySources;
-  referenceOnlyAllowlist = agentLib.allowlistFor {
-    catalog = referenceOnlyCatalog;
-    sources = referenceOnlySources;
-    enableAll = referenceOnlySourceNames;
-  };
-  referenceOnlySelection = agentLib.selectSkills {
-    catalog = referenceOnlyCatalog;
-    allowlist = referenceOnlyAllowlist;
-    skills = { };
-    sources = referenceOnlySources;
-  };
-  referenceOnlyBundle = agentLib.mkBundle {
-    inherit pkgs;
-    selection = referenceOnlySelection;
-    name = "agent-skills-reference-only-bundle";
-  };
-  referenceOnlyFlatNames = map builtins.baseNameOf (lib.attrNames referenceOnlySelection);
-  referenceOnlyDuplicateFlatNames = lib.filter (
-    name: (builtins.length (lib.filter (candidate: candidate == name) referenceOnlyFlatNames)) > 1
-  ) (lib.unique referenceOnlyFlatNames);
-  referenceOnlyFlatBundle =
-    pkgs.runCommand "agent-skills-reference-only-flat-bundle" { preferLocalBuild = true; }
-      ''
-        mkdir -p "$out"
-        printf '%s\n' 'managed-by: i9wa4.agent-skills.reference-only' \
-          >"$out/${installManifest.reference.skills.ownershipMarker}"
-        printf '%s\n' ${lib.concatMapStringsSep " " lib.escapeShellArg referenceOnlyFlatNames} \
-          >"$out/${installManifest.reference.skills.ownershipMarker}.manifest"
-        ${lib.concatMapStringsSep "\n" (
-          id:
-          let
-            flatName = builtins.baseNameOf id;
-          in
-          ''
-            ln -s ${lib.escapeShellArg "${referenceOnlyBundle}/${id}"} "$out/${flatName}"
-          ''
-        ) (lib.attrNames referenceOnlySelection)}
-      '';
+
+  references = agentLib.discoverCatalog referenceOnlySources;
+  flatNames = map builtins.baseNameOf (lib.attrNames references);
 in
 {
-  imports = [
-    inputs.agent-skills.homeManagerModules.default
-  ];
-
   options.i9wa4.agentSkills.extraSources = lib.mkOption {
     type = lib.types.attrsOf sourceType;
     default = { };
@@ -287,165 +148,51 @@ in
   config = {
     assertions = [
       {
-        assertion = sourceNameCollisions == [ ];
-        message = "agent skill source names must be unique across merge inputs; collisions: ${lib.concatStringsSep "; " (map formatCollision sourceNameCollisions)}";
+        assertion = lib.intersectAttrs activeBaseSources (referenceOnlySources // cfg.extraSources) == { };
+        message = "Active agent skill source names are reserved.";
       }
       {
-        assertion = referenceOnlyDuplicateFlatNames == [ ];
-        message = "reference-only skill flat names must be unique; collisions: ${lib.concatStringsSep ", " referenceOnlyDuplicateFlatNames}";
+        assertion = lib.length (lib.unique flatNames) == lib.length flatNames;
+        message = "Reference skill names must be unique after flattening.";
       }
     ];
 
-    programs.agent-skills = {
-      enable = true;
-
-      # Skill sources installed into active loader paths. Broad provider packs
-      # stay in `referenceOnlySources` above so the flake pins remain
-      # discoverable without expanding the default runtime skill surface.
-      # A wrapper may promote a reference-only source with the same key through
-      # `extraSources`; that promotion reaches Claude through this source set.
-      # Codex intentionally uses the separate source and skill-selection
-      # allowlists below, so promoted sources reach Codex only when both
-      # `codexMinimalSourceNames` and `codexMinimalAllowlist` are changed too.
-      sources = activeSources;
-
-      # Enable all skills from the curated active source set.
-      skills.enableAll = true;
-
-      # Target destinations (symlink-tree uses activation rsync)
-      targets = {
-        # Claude Code: ~/.claude/skills is synchronized by the custom
-        # best-effort activation below so an unmanaged legacy directory does
-        # not abort the rest of `switch`.
-        claude-home = {
-          inherit (installManifest.claude.skills)
-            dest
-            structure
-            ;
-        };
-        # Codex CLI materializes the allowlisted bundle below instead of using
-        # the full active source set. This keeps wrapper-injected provider packs
-        # out of Codex's startup skill context unless explicitly allowed.
-        codex = {
-          enable = false;
-          inherit (installManifest.codex.skills)
-            dest
-            structure
-            ;
-        };
-      };
-
-      # Preserve .system directory (created by agents at runtime)
-      excludePatterns = [ "/.system" ];
-    };
-
-    home.activation = {
-      agent-skills = lib.mkForce (
-        lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          dest="${installManifest.claude.skills.dest}"
-          marker="$dest/.agent-skills-managed.json"
-          force=0
-          skip=0
-
-          if [ -e "$dest" ] && [ ! -L "$dest" ] && [ ! -d "$dest" ]; then
-            echo "agent-skills: skipping non-directory Claude skill tree at $dest" >&2
-            skip=1
-          fi
-
-          if [ "$skip" -eq 0 ] && [ -d "$dest" ] && [ ! -f "$marker" ]; then
-            unmanaged=0
-            for entry in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
-              if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
-                continue
-              fi
-              if [ "$entry" = "$dest/.system" ]; then
-                continue
-              fi
-
-              target="$(${pkgs.coreutils}/bin/readlink -f "$entry" 2>/dev/null || true)"
-              case "$target" in
-              /nix/store/*) ;;
-              *)
-                echo "agent-skills: found unmanaged Claude skill entry: $entry" >&2
-                unmanaged=1
-                ;;
-              esac
+    # These directories are exclusively managed. Remove manual installs after
+    # preflight, before Home Manager can turn them into discoverable backups.
+    home.activation.cleanSkillDirectories =
+      lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+        ''
+          (
+            for dir in "$HOME/.claude/skills" "$HOME/.local/share/skills"; do
+              [[ -L "$dir" ]] || run rm -rf -- "$dir"
             done
 
-            if [ "$unmanaged" -ne 0 ]; then
-              echo "agent-skills: skipping unmanaged Claude skill tree at $dest; set AGENT_SKILLS_FORCE=1 to replace it" >&2
-              skip=1
+            dir="$HOME/.codex/skills"
+            if [[ -L "$dir" || ! -d "$dir" ]]; then
+              run rm -f -- "$dir"
             else
-              force=1
+              run ${pkgs.findutils}/bin/find "$dir" -mindepth 1 -maxdepth 1 ! -name .system \
+                ! -lname '/nix/store/*-home-manager-files/*' -exec rm -rf -- {} +
             fi
-          fi
+          )
+        '';
 
-          if [ "$skip" -ne 0 ]; then
-            :
-          elif [ "$force" -eq 1 ]; then
-            AGENT_SKILLS_FORCE=1 ${claudeHomeSkillsInstall}/bin/skills-install-claude-home || {
-              echo "agent-skills: failed to synchronize Claude skill tree at $dest; continuing" >&2
-            }
-          else
-            ${claudeHomeSkillsInstall}/bin/skills-install-claude-home || {
-              echo "agent-skills: failed to synchronize Claude skill tree at $dest; continuing" >&2
-            }
-          fi
-        ''
-      );
-
-      agent-skills-codex-minimal = lib.hm.dag.entryAfter [ "agent-skills" "writeBoundary" ] ''
-        dest="${installManifest.codex.skills.dest}"
-        if [ -L "$dest" ]; then
-          rm -rf "$dest"
-        fi
-        mkdir -p "$dest"
-        ${pkgs.rsync}/bin/rsync -a --delete --exclude '/.system' \
-          "${codexMinimalBundle}/" "$dest/"
-        chmod u+w "$dest"
-        echo "agent-skills: installed minimal Codex skill bundle to $dest"
-      '';
-
-      agent-skills-reference-only = lib.hm.dag.entryAfter [ "agent-skills" "writeBoundary" ] ''
-        dest="${installManifest.reference.skills.dest}"
-        ownershipMarker="${installManifest.reference.skills.ownershipMarker}"
-        marker="$dest/$ownershipMarker"
-
-        if [ -L "$dest" ]; then
-          echo "agent-skills: refusing to replace symlinked reference skill tree at $dest" >&2
-          exit 1
-        fi
-        if [ -e "$dest" ] && [ ! -d "$dest" ]; then
-          echo "agent-skills: refusing to replace non-directory reference skill tree at $dest" >&2
-          exit 1
-        fi
-        if [ -d "$dest" ] && [ ! -e "$marker" ]; then
-          unmanaged=0
-          for entry in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
-            if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
-              continue
-            fi
-            target="$(${pkgs.coreutils}/bin/readlink "$entry" || true)"
-            case "$target" in
-            *-agent-skills-reference-only-bundle/*) ;;
-            *)
-              echo "agent-skills: refusing to prune unmanaged reference skill entry: $entry" >&2
-              unmanaged=1
-              ;;
-            esac
-          done
-          if [ "$unmanaged" -ne 0 ]; then
-            echo "agent-skills: add $marker only after confirming $dest is owned by Home Manager" >&2
-            exit 1
-          fi
-        fi
-        mkdir -p "$dest"
-        ${pkgs.rsync}/bin/rsync -a --delete \
-          "${referenceOnlyFlatBundle}/" "$dest/"
-        chmod u+w "$dest"
-        echo "agent-skills: installed flat reference-only skill bundle to $dest"
-      '';
-    };
-
+    home.file =
+      lib.mapAttrs
+        (_: source: {
+          inherit source;
+          force = true;
+        })
+        (
+          {
+            ".claude/skills" = pkgs.linkFarm "claude-skills" claude;
+            ".local/share/skills" = agentLib.mkBundle {
+              inherit pkgs;
+              name = "agent-skills-reference-only-bundle";
+              selection = lib.mapAttrs (id: skill: skill // { id = builtins.baseNameOf id; }) references;
+            };
+          }
+          // lib.mapAttrs' (id: source: lib.nameValuePair ".codex/skills/${id}" source) codex
+        );
   };
 }

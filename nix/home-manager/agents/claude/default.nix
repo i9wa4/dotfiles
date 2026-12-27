@@ -1,6 +1,6 @@
 # Claude Code configuration module
 # Claude Code binary is installed from llm-agents in nix/home-manager/default.nix.
-# ~/.claude/skills is managed by agent-skills.nix (symlink-tree)
+# ~/.claude/skills is managed by agent-skills.nix
 # Runtime files (projects/, todos/, etc.) live directly in ~/.claude/
 {
   pkgs,

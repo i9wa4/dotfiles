@@ -25,12 +25,11 @@ in
     # .zshenv (envExtra)
     # ========================================================================
     envExtra = lib.concatStringsSep "\n" [
-      # System
-      ''
-        export EDITOR=nvim
-        export VISUAL=nvim
-        export TZ="Asia/Tokyo"
-      ''
+      (config.lib.zsh.exportAll {
+        EDITOR = "nvim";
+        VISUAL = "nvim";
+        TZ = "Asia/Tokyo";
+      } { })
 
       # locale
       ''
@@ -52,30 +51,15 @@ in
               fi
             fi
 
-            # A long-lived tmux server may pass an old Home Manager CA path
-            # even after activation has switched to nix-darwin's stable bundle.
-            # Migrate only the former dotfiles-managed CA pair; preserve custom
-            # trust settings and per-command overrides that name a bundle.
-            # Also repair the state "SSL_CERT_DIR is the managed empty
-            # directory and SSL_CERT_FILE is unset or empty", which trusts no
-            # CA (curl and gh fail TLS verification). An explicit
-            # `env -u SSL_CERT_FILE zsh` lands in this same state and is
-            # repaired too. Neither branch fires when NIX_SSL_CERT_FILE names
-            # a custom bundle (only unset, the managed bundle or the old
-            # no-trust-rules bundle qualify). Values come from home.sessionVariables
-            # so they cannot drift from the managed pair.
-            if [[ ("''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory &&
+            # Repair only stale tmux CA paths or an empty managed directory.
+            # Preserve custom trust settings, including NIX_SSL_CERT_FILE.
+            if [[ (-z "''${NIX_SSL_CERT_FILE-}" ||
+              "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' ||
+              "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt) &&
+              (("''${SSL_CERT_DIR-}" == /nix/store/*-empty-directory &&
               (-z "''${SSL_CERT_FILE-}" ||
-              "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt) &&
-              (-z "''${NIX_SSL_CERT_FILE-}" ||
-              "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' ||
-              "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt)) ||
-              (("''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}' ||
-              "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}/') &&
-              -z "''${SSL_CERT_FILE-}" &&
-              (-z "''${NIX_SSL_CERT_FILE-}" ||
-              "''${NIX_SSL_CERT_FILE-}" == '${sessionVars.SSL_CERT_FILE}' ||
-              "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt)) ]]; then
+              "''${SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt)) ||
+              (("''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}' || "''${SSL_CERT_DIR-}" == '${sessionVars.SSL_CERT_DIR}/') && -z "''${SSL_CERT_FILE-}")) ]]; then
               if [[ "''${NIX_SSL_CERT_FILE-}" == /nix/store/*-nss-cacert-*/etc/ssl/certs/ca-no-trust-rules-bundle.crt ]]; then
                 export NIX_SSL_CERT_FILE='${sessionVars.SSL_CERT_FILE}'
               fi
@@ -110,26 +94,14 @@ in
         fi
       ''
 
-      # Application Settings
-      ''
-        # Claude
-        export CLAUDE_CONFIG_DIR="''${HOME}"/.claude
-
-        # Codex
-        export CODEX_HOME="''${HOME}"/.codex
-
-        # fzf
-        export FZF_DEFAULT_OPTS="--reverse --bind 'ctrl-y:accept'"
-
-        # Neovim
-        export NVIM_APPNAME=nvim
-
-        # Nix
-        export NIXPKGS_ALLOW_UNFREE=1
-
-        # Python
-        export PIP_REQUIRE_VIRTUALENV=1
-      ''
+      (config.lib.zsh.exportAll {
+        CLAUDE_CONFIG_DIR = "$HOME/.claude";
+        CODEX_HOME = "$HOME/.codex";
+        FZF_DEFAULT_OPTS = "--reverse --bind 'ctrl-y:accept'";
+        NVIM_APPNAME = "nvim";
+        NIXPKGS_ALLOW_UNFREE = 1;
+        PIP_REQUIRE_VIRTUALENV = 1;
+      } { })
 
       # Local config (machine-specific, not version controlled)
       ''
@@ -146,12 +118,7 @@ in
       SHELL="$(command -v zsh)"
       export SHELL
 
-      # Disable Ctrl-D to exit
-      setopt IGNORE_EOF
-      # Disable Ctrl-S/Ctrl-Q flow control (frees Ctrl-S for other keybinds)
-      setopt NO_FLOW_CONTROL
-      # Allow comments in interactive shell (useful for pasting commands with #)
-      setopt INTERACTIVE_COMMENTS
+      setopt IGNORE_EOF NO_FLOW_CONTROL INTERACTIVE_COMMENTS
 
       # direnv (immediate loading - needs to run before first prompt for .envrc)
       eval "$(direnv hook zsh)"
