@@ -16,32 +16,28 @@ description: |
 
 This Skill is local to this repository. Read the relevant source, reference and
 Git status before editing. Work in an isolated worktree for changes. Keep the
-macOS Apple Silicon and Ubuntu 24.04/WSL2 targets in view. Use repository checks
-for the changed surface; run `nix run '.#check'` for flake or installed-agent
+macOS Apple Silicon and Ubuntu 24.04 targets in view. Use repository checks
+for the changed surface; run `nix flake check` for flake or installed-agent
 changes. Report actual results and remaining limits. Machine activation is a
 separate operation.
 
 ## 1. References
 
-- [Machine Setup](references/machine-setup.md) and
-  [Nix Operations](references/nix-operations.md) — bootstrap, updates and
-  recovery.
-- [Operating Concepts](references/operating-concepts.md) — source and runtime
-  ownership.
-- [PanePals Cutover](references/panepals-cutover.md) — source staging, live
-  migration boundary and rollback.
-- [Harness](references/harness-guidance.md) — Claude/Codex config, hooks, MCP
-  and selected PanePals integration.
-- [Workspace](references/workspace-guidance.md) — tmux, pane identity and
-  environment navigation.
-- [Skill Management](references/skills-management.md) — authoring, validation
-  and publishing.
-- [Repo AI Contract](references/repo-ai-operating-contract.md) — local runtime
-  and repository boundaries.
-- [macSKK](references/macskk.md), [Clipboard](references/clipboard-strategy.md),
-  [Tailscale](references/tailscale-operations.md), and
-  [Missing Tools](references/missing-tools.md) — focused environment operations.
+- [Machine setup](references/machine-operations.md) and
+  [Nix operations](references/machine-operations.md#6-daily-usage)
+- [Agent configuration and review](references/agent-configuration.md)
+- [PanePals migration and rollback](references/panepals-cutover.md)
+- [Claude workspace trust](references/agent-configuration.md#41-claude-workspace-trust)
+- [Skill Management](references/agent-configuration.md#6-skill-maintenance) —
+  authoring, Waza validation and publishing.
+- [tmux pane operations](references/workspace-tmux-pane-operations.md) and
+  [VDE layout](references/workspace-vde-layout-internals.md)
+- [macSKK](references/machine-operations.md#61-macskk-maintenance),
+  [Clipboard](references/machine-operations.md#10-clipboard-from-ubuntu-to-a-mac),
+  [Tailscale](references/tailscale-operations.md) and
+  [Missing tools](../../../skills/missing-tools/SKILL.md)
 
-PanePals's pinned Skills and CLI help own generic Git/GitHub operations,
-communication, records and review procedures. The installed `panepals.md` owns
-roles, topology and authority; this repository owns its selection and wiring.
+Use pinned PanePals Skills and CLI help for Git, communication, records and
+review. Keep worktrees under the intended parent workspace. The installed
+`panepals.md` defines roles, topology and authority. Dotfiles selects and
+wires it into both clients.

@@ -55,18 +55,10 @@ let
 
   codexHooks = {
     hooks = {
-      PreToolUse = [
-        {
-          matcher = "Bash";
-          hooks = [
-            {
-              type = "command";
-              command = "$HOME/.codex/scripts/pretooluse-deny-bash.sh";
-              statusMessage = "Checking Bash policy";
-            }
-          ];
-        }
-      ];
+      PreToolUse = import ../shared/bash-hook.nix {
+        inherit pkgs;
+        scriptsDir = codexScriptsDir;
+      };
     };
   };
 

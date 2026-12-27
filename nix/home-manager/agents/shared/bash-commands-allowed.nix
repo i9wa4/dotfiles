@@ -220,8 +220,7 @@ let
   # Parameters of the two procedural allow checks in pretooluse-deny-bash.sh
   # (check_grep_rg_allow and git_fragment_is_safe_allow). They are data only:
   # the hook reads them as bash arrays from the generated patterns file, and
-  # the lookup text below is rendered from the same lists. The control flow
-  # (for example the single `cd <path> && ...` form) stays in the script.
+  # the lookup text below is rendered from the same lists. Control flow stays in the script.
   # Changing a list changes what the hook allows or denies; review it as such.
   allowParams = {
     grepRg = {
@@ -234,6 +233,7 @@ let
       # A command containing any of these anywhere is rejected outright
       # (the last two are a newline and a carriage return).
       rejectedSubstrings = [
+        "&"
         ";"
         "|"
         "`"
@@ -495,7 +495,7 @@ in
       untrailing = map (s: builtins.replaceStrings [ " " ] [ "" ] s) p.rejectedWords;
     in
     ''
-      - ${words}: allowed as a single command, or as `cd <path> && ${builtins.head p.commandWords} ...` (exactly one &&). Rejected anywhere in the command: ${showList p.rejectedSubstrings}, and any & other than that one &&. Also rejected when it looks like it reads secrets. The ${builtins.head p.commandWords} part itself must not contain ${showList untrailing}.
+      - ${words}: allowed as a single command. Rejected anywhere in the command: ${showList p.rejectedSubstrings}. Also rejected when it looks like it reads secrets. The ${builtins.head p.commandWords} part itself must not contain ${showList untrailing}.
     '';
 
   # The secret-path limits sentence of the lookup. Generic on purpose: the

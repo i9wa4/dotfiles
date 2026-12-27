@@ -5,8 +5,9 @@ One Slack app and one Socket Mode connection serve two purposes.
 - `listen` queues messages from the owner channel and personal Slack links
   from conversations outside that channel.
 - `enqueue` puts stdin in the same queue as incoming channel messages.
-- `sync` imports queued messages into PanePals, publishes outstanding
-  responses to Slack and exits. Only this command needs PanePals and tmux.
+- `sync` recovers missed owner-channel posts, imports queued messages into
+  PanePals, publishes outstanding responses to Slack and exits. Only this
+  command needs PanePals and tmux.
 
 ## 1. Configure one Slack app
 
@@ -179,6 +180,20 @@ If the workspace URL is missing, the link is omitted. If the header would
 exceed the delivery limit, only the original text is delivered.
 
 Channel intake needs no mention. It skips the bot's own posts, edits, earlier
-messages and text over 32768 bytes. There is no history backfill. Disconnects
-can lose events. Personal permalink lookups are best effort. A crash after
+messages at listener startup and text over 32768 bytes.
+
+On first sync, PingPals reads the last hour of top-level posts in the configured
+channel. Posts already processed by older versions can reappear on upgrade.
+Subsequent runs resume from
+the last completed scan in `.history.json`. Keep this file across restarts.
+Each sync requests at most one page per minute with the existing bot token.
+After a rate limit it waits at least `Retry-After` seconds. The newest five
+seconds wait for the next scan.
+
+Missed posts wait in `.backfill/` until all pages arrive, then enter the queue
+oldest first. Live delivery continues during catch-up. Sync records accepted
+timestamps until history catches up and for at least an hour to suppress
+duplicates. A crash between acceptance and saving a receipt can cause a retry.
+History cannot recover thread-only replies or personal alerts. Personal
+permalink lookups are best effort. A crash after
 posting and before saving the local receipt can duplicate a Slack message.

@@ -150,10 +150,15 @@ receives the `--amend`-specific denial explanation.
 
 ### 4.4. Validating Changes
 
-`nix flake check` (check `bash-hook-validators`) runs
-`scripts/validation/validate-pretooluse-deny-bash.sh` and
-`scripts/validation/validate-allowed-bash-lookup.sh`. After changing the hook
-or either entry list, run both scripts and keep their pinned cases in step.
+Run `nix flake check`. The `shell-guard` check tests the Bash parser.
+The `bash-hook-validators` check renders policy inputs for both
+`validate-pretooluse-deny-bash.sh` and `validate-allowed-bash-lookup.sh`.
+
+Both clients run the same wrapper. It rejects compound commands, pipelines,
+background jobs and command or process substitutions before the permission
+hook. Run `cd` and `grep` separately or pass the directory to `grep`.
+Quoted heredoc bodies remain data. A successful parse still requires
+the existing permission checks.
 
 ## 5. Known Limits
 
@@ -172,7 +177,7 @@ human/runtime gates; it is not confined by this direct-Bash allowlist.
 
 ## 6. References
 
-- `.agents/skills/dotfiles/references/agent-config-philosophy.md` — the design
+- `.agents/skills/dotfiles/references/agent-configuration.md` — the design
   principles this hook system follows (prompt-first, shared SSOT,
   vendor-specific as compensation).
 - `nix/home-manager/agents/shared/bash-commands-allowed.nix` — default-deny

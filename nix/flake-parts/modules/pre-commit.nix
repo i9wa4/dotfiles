@@ -33,7 +33,6 @@
 
         exec ${pkgs.pinact}/bin/pinact run "$@"
       '';
-      skillReleaseSurfaceFiles = "^((skills/.*)|(\\.agents/skills/.*)|(config/panepals/panepals\\.md)|(\\.github/workflows/.*\\.(yml|yaml))|(scripts/validation/validate-skill-private-content\\.sh))$";
       waza = inputs.nix-overlay.packages.${system}.waza;
     in
     {
@@ -113,47 +112,48 @@
             pass_filenames = false;
           };
           deadnix.enable = true;
-          skill-frontmatter-check = {
-            enable = true;
-            entry = "${pkgs.writeScript "skill-frontmatter-check" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-frontmatter.sh --staged
-            ''}";
-            files = "(^|/)SKILL\\.md$";
-            types = [ "file" ];
-            pass_filenames = false;
-          };
           skill-waza-check = {
             enable = true;
-            entry = "${pkgs.writeScript "skill-waza-check" ''
-              #!${pkgs.bash}/bin/bash
-              export WAZA_BIN=${waza}/bin/waza
-              export JQ_BIN=${pkgs.jq}/bin/jq
-              if [ -n "''${NIX_BUILD_TOP:-}" ]; then
-                export SKILL_WAZA_CHECK_LINKS=0
-              fi
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-waza.sh "$@"
+            entry = "${pkgs.writeShellScript "skill-waza-check" ''
+              set -eu
+              for skill in skills/*/SKILL.md .agents/skills/*/SKILL.md; do
+                ${waza}/bin/waza --no-update-check check "$skill"
+              done
+              exec ${waza}/bin/waza --no-update-check tokens check --strict skills/*/SKILL.md .agents/skills/*/SKILL.md
             ''}";
             files = "^(skills/|\\.agents/skills/)";
-            require_serial = true;
-          };
-          skill-private-content-scan = {
-            enable = true;
-            entry = "${pkgs.writeScript "skill-private-content-scan" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-private-content.sh --staged
-            ''}";
-            files = skillReleaseSurfaceFiles;
-            types = [ "file" ];
             pass_filenames = false;
+          };
+          # Keep private paths and identifiers out of published text.
+          # Let pre-commit select staged files and report only affected paths.
+          private-content = {
+            enable = true;
+            files = ''^(skills/|\.agents/skills/|config/panepals/panepals\.md$|\.github/workflows/.*\.ya?ml$)'';
+            types = [ "text" ];
+            entry = "${pkgs.writeShellScript "private-content" ''
+              ${pkgs.ripgrep}/bin/rg --no-config --files-with-matches --pcre2 --multiline '(?mx)
+              (?: \A | ^ (?! [^\n]* private-content-scan:\s*allow-next-line ) [^\n]* \n )
+              (?! [^\n]* private-content-scan:\s*allow )
+              [^\n]* (?: /(?:home|Users)/[\w.-]+/ | /nix/store/[a-zA-Z0-9]{5}
+                | ~/(?:ghq/|\.(?:local/state|claude|codex|dbt|config/vde))
+                | 20\d{6}-\d{6}-sf[a-zA-Z0-9]+-r[a-zA-Z0-9]+-from-
+                | (?:AKIA|ASIA)[A-Z0-9]{16} | arn:aws:[^:\n]+:[^:\n]*:\d{12}: | \d{12}\.dkr\.ecr\. )
+              ' -- "$@" && exit 1
+              # Only status 1 means no match. Propagate read or pattern failures.
+              test "$?" -eq 1
+            ''}";
           };
           skill-trigger-evals-check = {
             enable = true;
-            entry = "${pkgs.writeScript "skill-trigger-evals-check" ''
-              #!${pkgs.bash}/bin/bash
-              export WAZA_BIN=${waza}/bin/waza
-              for root in skills .agents/skills; do
-                ${pkgs.bash}/bin/bash scripts/validation/validate-skill-trigger-evals.sh "$root" || exit 1
+            entry = "${pkgs.writeShellScript "skill-trigger-evals-check" ''
+              set -eu
+              for skill in skills/*/SKILL.md .agents/skills/*/SKILL.md; do
+                suite="''${skill%/*}/evals"
+                test -s "$suite/eval.yaml"
+                for task in "$suite"/tasks/*.yaml; do
+                  test -s "$task"
+                done
+                ${waza}/bin/waza --no-update-check run "$suite/eval.yaml"
               done
             ''}";
             files = "^(skills/|\\.agents/skills/).*(SKILL\\.md|evals/.*)$";

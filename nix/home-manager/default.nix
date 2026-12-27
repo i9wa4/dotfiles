@@ -79,7 +79,6 @@ in
       "${overlayPackages.vde-layout}/bin"
       "${overlayPackages.vde-monitor}/bin"
       "${homeDir}/.local/bin"
-      "${dotfilesDir}/scripts/bin"
     ];
 
     # nix-darwin already blacklists compromised eMudhra trust paths in its
@@ -212,7 +211,7 @@ in
     # nix-index-database: comma (run uninstalled commands via nix-index)
     nix-index-database.comma.enable = true;
 
-    # nh: unified Nix helper. On Linux/WSL, run a weekly user-profile cleanup
+    # nh: unified Nix helper. On Linux, run a weekly user-profile cleanup
     # with a conservative retention window. Darwin keeps the existing
     # nix-darwin system GC; Home Manager's nh launchd wrapper passes
     # extraArgs as one argument, so avoid enabling scheduled clean there.
