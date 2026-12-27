@@ -150,10 +150,9 @@ Restore the backup if required after checking for intervening changes.
 
 ## 5. PanePals integration
 
-Dotfiles takes the prebuilt binary and Skills from one locked PanePals
-revision. After the release pin PR lands on main, run `nix run '.#update'`
-and `nix run '.#switch'`, then check `panepals version`. A release tag alone
-does not update the binary. Skills on main can change between releases.
+nix-overlay pins the PanePals binary and the matching Skills commit together.
+After its update PR merges, run `nix run '.#update'` and `nix run '.#switch'`,
+then check `panepals version`.
 
 PanePals owns routing, role instructions, mailbox state and approvals.
 Read `panepals help config default` for the complete built-in policy.

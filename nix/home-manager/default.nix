@@ -27,8 +27,6 @@ let
   # (uses upstream nixpkgs pin to match cache.numtide.com binaries)
   llmAgents = inputs.llm-agents.packages.${system};
   backlogMd = inputs.backlog-md.packages.${system}.default;
-  markdownFormatter = inputs.markdown-formatter.packages.${system}.prebuilt;
-  panepalsPackage = inputs.panepals.packages.${system}.prebuilt;
   overlayPackages = inputs.nix-overlay.packages.${system};
 
 in
@@ -116,9 +114,9 @@ in
       pkgs.zoxide
       # Other Tools
       backlogMd
-      markdownFormatter
+      overlayPackages.markdown-formatter
       (pkgs.callPackage ../packages/go-tools.nix { })
-      panepalsPackage
+      overlayPackages.panepals
       # Keep private node_modules out of the shared profile.
       (pkgs.buildEnv {
         name = "npm-clis";

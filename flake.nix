@@ -38,15 +38,6 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    markdown-formatter = {
-      url = "github:i9wa4/markdown-formatter";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        flake-parts.follows = "flake-parts";
-        git-hooks.follows = "git-hooks";
-        treefmt-nix.follows = "treefmt-nix";
-      };
-    };
     # Follows nixpkgs
     agent-skills = {
       url = "github:Kyure-A/agent-skills-nix";
@@ -58,9 +49,6 @@
       url = "github:numtide/llm-agents.nix";
     };
 
-    panepals = {
-      url = "github:i9wa4/tmux-panepals";
-    };
     nix-overlay = {
       url = "github:i9wa4/nix-overlay";
       inputs.git-hooks.follows = "git-hooks";
