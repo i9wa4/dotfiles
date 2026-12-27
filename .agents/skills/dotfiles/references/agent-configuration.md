@@ -32,10 +32,9 @@ impact on existing data. Removing support does not authorize deleting data.
   and shared permission hook. Runtime-specific settings belong
   to `agents/claude/default.nix` and `agents/codex/default.nix`, with a stated
   reason for a product-only difference.
-- `config/tmux/` owns visible pane titles and status. The pane title identifies
-  a native PanePals role; filesystem hierarchy supports parent/child workspace
-  routing. `config/vde/layout.yml` defines the main control plane. The
-  selected PanePals configuration defines agent-team layouts and commands.
+- `config/tmux/` owns pane titles and status. PanePals owns team layouts,
+  role assignments and workspace routing. [VDE](#53-vde-layout) arranges
+  the local control window.
 
 ## 2. Operational boundaries
 
@@ -161,6 +160,11 @@ A custom `panepals.md` replaces that policy. Start from a full copy and
 select it consistently across clients. Starting a client is independent
 of configuration selection. Read the complete POP result for role policy.
 
+`launch-agents` sets `@panepals_role` on each pane. PanePals uses the
+title only when that option is unset. Within a session and workspace,
+the lowest numeric pane ID wins for a duplicate role. See
+[tmux pane operations](workspace-tmux-pane-operations.md) for inspection.
+
 ### 5.1. Optional tmux status integration
 
 The second status row in `config/tmux/tmux.conf` runs these commands
@@ -197,6 +201,18 @@ An interrupted delivery can repeat. Check the original Slack post and
 sender before relying on their authority. Local acceptance does not prove
 Slack delivery or human receipt. Only an exact decision for the pending
 scope authorizes an action.
+
+### 5.3. VDE layout
+
+In interactive Zsh, `vm` expands to `vde-layout main`. It arranges the
+current window for `caffeinate`, the Backlog browser and `vde-monitor`.
+Use `command -v vde-layout` to check the binary supplied by nix-overlay.
+
+`VDE_CONFIG_PATH` overrides `$XDG_CONFIG_HOME/vde/layout.yml` (default
+`$HOME/.config/vde/layout.yml`). Home Manager links the directory to
+[the checkout](../../../../config/vde/layout.yml). Edits take effect on
+the next run without a switch. Each pane's shell expands variables in
+the command text. The layout's `delay` is in milliseconds.
 
 ## 6. Skill maintenance
 
