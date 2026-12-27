@@ -108,6 +108,8 @@ for drift after changing shared inputs.
 - `shared/agent-skills.nix` links the active bundle to `~/.claude/skills`.
   Codex gets individual links for `codexSources` so it can maintain `.system`.
   `external-references` reads the separate `~/.local/share/skills` inventory.
+  `switch` removes manual installs in these three global directories without
+  a backup. Keep authored Skills in source control outside those directories.
 - Claude settings come from `claude/default.nix`. Check native permission rules
   against the shared lists. Review destructive operations and access to
   sensitive files separately. See
