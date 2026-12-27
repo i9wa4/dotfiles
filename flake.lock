@@ -503,11 +503,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798349250,
-        "narHash": "sha256-+ry6m8GQoAYcNKMmDX9zySOq6X52wUK4FQZk0LjokG4=",
+        "lastModified": 1798357699,
+        "narHash": "sha256-whgTIA7Gxhjy3PUpEIwgSn+YGNYSCZm/N0IH62cgIDI=",
         "owner": "i9wa4",
         "repo": "markdown-formatter",
-        "rev": "456e0717d7d9f5e4348f5a4e1f06928b7d800d98",
+        "rev": "f06df8bc58d1303d784a5611e7259ee6d5abae71",
         "type": "github"
       },
       "original": {
@@ -634,11 +634,11 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1798308529,
-        "narHash": "sha256-Ef0lBQnpUdKGTuzc2C7P3s5gs/9M3K0eLfa56miwUOo=",
+        "lastModified": 1798357724,
+        "narHash": "sha256-rmyj9Uj/YM1Twa6scbbntmg9aKI4oy5r8Tjzf9WK74Q=",
         "owner": "i9wa4",
         "repo": "nix-overlay",
-        "rev": "89b0749a70f722ff336c99656bd02e7947478a3d",
+        "rev": "acc17aa189854e0e1808ab556f6b845aedb03007",
         "type": "github"
       },
       "original": {
