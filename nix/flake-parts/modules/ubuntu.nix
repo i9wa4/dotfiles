@@ -104,9 +104,16 @@ in
             {
               checkedActivationPackageName = configuration.activationPackage.name;
               checkedPackageCount = toString (builtins.length configuration.config.home.packages);
+              claude = configuration.config.home.file.".claude/skills".source;
+              codex = configuration.config.home.file.".codex/skills/avoid-ai-writing".source;
+              refs = configuration.config.home.file.".local/share/skills".source;
               checkedUsername = configuration.config.home.username;
             }
             ''
+              test -f "$claude/technical-writing/SKILL.md"
+              test -f "$claude/avoid-ai-writing/LICENSE"
+              test -f "$refs/terraform-style-guide/SKILL.md"
+              grep 'allow_implicit_invocation: true' "$codex/agents/openai.yaml"
               printf '%s\n' "$checkedActivationPackageName" "$checkedPackageCount" "$checkedUsername" >"$out"
             '';
       in

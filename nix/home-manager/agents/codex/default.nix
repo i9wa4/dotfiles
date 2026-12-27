@@ -1,6 +1,6 @@
 # Codex CLI configuration module
 # Codex CLI binary is installed from llm-agents in nix/home-manager/default.nix.
-# ~/.codex/skills is managed by agent-skills.nix (symlink-tree)
+# ~/.codex/skills is managed by agent-skills.nix
 # Runtime files (auth.json, etc.) live directly in ~/.codex/
 {
   pkgs,

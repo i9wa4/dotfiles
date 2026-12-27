@@ -3,8 +3,7 @@
 # everything else is grouped into purpose-named subdirectories:
 #   claude/       Claude Code runtime config
 #   codex/        Codex CLI runtime config
-#   shared/       cross-runtime data (deny rules, MCP servers, install
-#                 manifest, agent-skills installer)
+#   shared/       cross-runtime data (deny rules, MCP servers, skills)
 #   ../../../skills/ global dotfiles-authored Skills; repository maintenance
 #                 lives under ../../../.agents/skills/dotfiles/
 #   scripts/      hook + statusline scripts

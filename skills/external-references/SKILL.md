@@ -20,9 +20,7 @@ only when the user asks to make a pack active/invokable.
 ## 1. Workflow
 
 1. Read matching bodies under `~/.local/share/skills/<skill-name>`.
-2. Enumerate available reference skill names from
-   `~/.local/share/skills/.i9wa4-agent-skills-reference-only.manifest` when the
-   generated name is unclear.
+2. List `~/.local/share/skills/` when the skill name is unclear.
 3. Use `nix/home-manager/agents/shared/agent-skills.nix` `referenceOnlySources`
    only when the generated tree is missing or source verification is needed.
 4. Use the repo-local maintenance Skill for dotfiles installation/configuration
@@ -39,11 +37,10 @@ only when the user asks to make a pack active/invokable.
 ## 3. Direct Read Example
 
 For Terraform, read `~/.local/share/skills/terraform-style-guide/SKILL.md` and
-use the manifest for related Terraform names. `hashicorp-terraform` is an
-inventory group, not necessarily a directory.
+list `~/.local/share/skills/` for related names. `hashicorp-terraform` is an
+inventory group.
 
 ## 4. Promotion Rules
 
-For Claude, add a source through `i9wa4.agentSkills.extraSources` or an
-explicit repo decision. For Codex, also update `codexMinimalSourceNames` and
-`codexMinimalAllowlist`.
+For Claude, add a source through `i9wa4.agentSkills.extraSources` or
+`activeBaseSources`. For Codex, also include its name in `codexSources`.

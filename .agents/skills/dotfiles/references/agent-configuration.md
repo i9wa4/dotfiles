@@ -105,10 +105,9 @@ the sandbox, permissions and hooks. A role prompt cannot enforce them.
 Edit the Nix sources under `nix/home-manager/agents/`. Check both clients
 for drift after changing shared inputs.
 
-- Claude loads `activeSources`. Codex needs both a selected source and a
-  selected Skill. Check both lists when promoting a provider pack.
-  `external-references` routes to the separate reference inventory.
-  `shared/install-manifest.nix` maps installation destinations.
+- `shared/agent-skills.nix` links the active bundle to `~/.claude/skills`.
+  Codex gets individual links for `codexSources` so it can maintain `.system`.
+  `external-references` reads the separate `~/.local/share/skills` inventory.
 - Claude settings come from `claude/default.nix`. Check native permission rules
   against the shared lists. Review destructive operations and access to
   sensitive files separately. See
