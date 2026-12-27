@@ -1,6 +1,6 @@
 # Tailscale Operations
 
-Use `nix run '.#switch-darwin'` on macOS or `nix run '.#switch-tailscale'`
+Use `nix run '.#switch-darwin'` on macOS or `nix run '.#switch-ubuntu'`
 on Ubuntu for every system switch below. Home Manager does not start the daemon.
 
 Keep local access available for the first switch or a Tailscale upgrade.

@@ -15,7 +15,7 @@
       isLinux = lib.hasSuffix "linux" system;
       homeProfile = if isDarwin then "macos" else "ubuntu";
       homeManager = lib.getExe inputs.home-manager.packages.${system}.home-manager;
-      systemApp = if isDarwin then "switch-darwin" else "switch-tailscale";
+      systemApp = if isDarwin then "switch-darwin" else "switch-ubuntu";
       gh = lib.getExe pkgs.gh;
       nix = lib.getExe pkgs.nix;
       tailscaledLabel = "com.tailscale.tailscaled";

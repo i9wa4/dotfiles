@@ -419,7 +419,7 @@ gh auth status -h github.com
 - `nix run '.#switch-darwin'` applies nix-darwin, Homebrew and tailscaled.
   It expires system generations older than one day. It reuses the macOS
   HostName or prompts for an unknown host. Append `-- --select` to reselect.
-- `nix run '.#switch-tailscale'` installs or updates the Ubuntu systemd unit.
+- `nix run '.#switch-ubuntu'` installs or updates the Ubuntu systemd unit.
 - `nix run '.#update'` updates flake inputs without activating them.
 - `nix flake check` checks the configuration.
 
@@ -428,7 +428,7 @@ Manager, keep a local shell open. Build the user configuration first with
 `nix build '.#homeConfigurations.macos.activationPackage' --impure --no-link`.
 Run `nix run '.#switch-darwin'` followed by `nix run '.#switch'` as the regular
 user. Verify CLI paths in a new login shell before closing the old one. On
-Ubuntu, run `nix run '.#switch-tailscale'` after initial Home Manager setup and
+Ubuntu, run `nix run '.#switch-ubuntu'` after initial Home Manager setup and
 after Tailscale updates. Only the operator runs the system commands.
 
 For Ubuntu storage, see [root expansion](#33-expand-ubuntu-lvm-root-if-needed).

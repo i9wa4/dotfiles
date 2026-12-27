@@ -47,7 +47,7 @@ let
             # Linux-specific home-manager settings
             home = {
               # tailscale: CLI + tailscaled binary. The systemd unit that runs
-              # tailscaled as root is generated and installed by the `switch-tailscale`
+              # tailscaled as root is generated and installed by the `switch-ubuntu`
               # app (nix/flake-parts/modules/apps.nix) on every run, since
               # standalone home-manager cannot manage root-level systemd
               # units directly.
