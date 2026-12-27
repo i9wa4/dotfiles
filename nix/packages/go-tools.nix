@@ -7,7 +7,7 @@ buildGoModule {
     name = "go-tools";
     path = ../../tools/go;
   };
-  vendorHash = "sha256-krODot3cDHsIGFNrvMy9LyJC/JA07ummNR+J0EdF+q4=";
+  vendorHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
   postInstall = ''
     ln -s repo-status "$out/bin/ghq-repo-status"
