@@ -26,7 +26,6 @@ separate operation.
 - [Machine setup](references/machine-operations.md) and
   [Nix operations](references/machine-operations.md#6-daily-usage)
 - [Agent configuration and review](references/agent-configuration.md)
-- [PanePals migration and rollback](references/panepals-cutover.md)
 - [Claude workspace trust](references/agent-configuration.md#41-claude-workspace-trust)
 - [Skill Management](references/agent-configuration.md#6-skill-maintenance) —
   authoring, Waza validation and publishing.

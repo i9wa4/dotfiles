@@ -360,8 +360,6 @@ printf -v generated_quoted_heredoc '%s\n%s\n%s' \
   'A literal `code` word and $(literal)' \
   "$panepals_delimiter"
 assert_allowed 'quoted direct-send example' "$generated_quoted_heredoc"
-# Stored reply guidance through v4 still uses the original delimiter.
-assert_allowed 'archived quoted direct-send delimiter' "${generated_quoted_heredoc//"$panepals_delimiter"/POSTMAN_BODY_m-20261202T164428.660213000Z-5cqOCu}"
 
 # shellcheck disable=SC2016 # literal substitution must remain unsafe when unquoted
 printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
