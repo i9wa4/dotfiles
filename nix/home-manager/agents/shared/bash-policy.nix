@@ -25,12 +25,6 @@ let
     "git log"
     "git show"
     "git branch"
-    "backlog task list"
-    "backlog task view"
-    "backlog task create"
-    "backlog task edit"
-    "backlog search"
-    "backlog board view"
   ];
   deny = {
     "git push" =

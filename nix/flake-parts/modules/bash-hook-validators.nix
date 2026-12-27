@@ -45,8 +45,11 @@
             rm fixture/policy.json
             cp ${policy.scriptsDir}/* fixture/
 
-            for cmd in pwd 'git status' 'rg foo src' 'backlog task list' 'panepals help'; do
+            for cmd in pwd 'git status' 'rg foo src' 'panepals help'; do
               check 0 "$cmd"
+            done
+            for cmd in 'task list' 'task view' 'task create' 'task edit' search 'board view'; do
+              check 0 "backlog $cmd" 'panepals execute-heredoc'
             done
             check 2 'pwd && ls'
             check 0 'bash -c "pwd && ls"' 'panepals execute-heredoc'

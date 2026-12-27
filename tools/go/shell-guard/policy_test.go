@@ -10,7 +10,7 @@ func TestPolicy(t *testing.T) {
 	p := policy{
 		Allow: []string{
 			"pwd", "echo", "cat", "git status", "git log", "git diff", "git show",
-			"git branch", "grep", "rg", "sort", "uniq", "panepals", "backlog task list",
+			"git branch", "grep", "rg", "sort", "uniq", "panepals",
 		},
 		Deny: map[string]string{"git push": "push denied"},
 	}
@@ -21,13 +21,14 @@ func TestPolicy(t *testing.T) {
 			"git log -- push", "git diff --name-only -- .env", "git log -- .env", "git show -s HEAD -- .env",
 			"git diff -- ':(literal)a.txt'", "git show HEAD:README.md", "rg foo .env.example",
 			"sort -k1,1 -S 10M file", "sort --stable file", "sort -- -o", "uniq -f 1 file",
-			"backlog task list", "cat <<-EOF\n\tbody\n\tEOF", "panepals send-heredoc <<'MSG-1.2'\n$(literal) | <data>\nMSG-1.2",
+			"cat <<-EOF\n\tbody\n\tEOF", "panepals send-heredoc <<'MSG-1.2'\n$(literal) | <data>\nMSG-1.2",
 		},
 		false: {
 			"bash -c 'pwd'", "env pwd", "A=1 pwd", "pwd >file", "cat <file", "cat $file", "cat $'.env'",
 			"cat .e''nv", "cat .e\\\nnv", "cat k\\ey.txt", "cat .env.local", "cat ~/.ssh/id_ed25519",
 			"cat ~/.kube/config", "cat /etc/shadow", "cat secrets.txt", "cat private_key.txt",
-			"grep token src", "rg 'a|b'", "rg foo .env", "rg curl src", "backlog task delete",
+			"grep token src", "rg 'a|b'", "rg foo .env", "rg curl src",
+			"backlog task list", "backlog task edit TASK-1", "backlog task delete",
 			"git push", "git branch -D x", "git -c alias.x=show x", "git --unknown status",
 			"git show HEAD:'.env'", "git show HEAD -- --stat .env", "git diff -- ':(glob)a'",
 			"git log -U3 -- .env", "git diff --stat -p -- .env", "git diff --output=out",
