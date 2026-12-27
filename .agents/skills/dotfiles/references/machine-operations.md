@@ -69,9 +69,10 @@ its passphrase in Keychain. Approve the macOS prompt if requested.
 ```
 
 For a key without a passphrase, use `/usr/bin/ssh-add ~/.ssh/github`.
-Git uses the shell's SSH agent. On macOS, signing can load this key
-from Keychain into the default launchd agent. `git signing-check` only
-checks availability. An empty agent before the first signature is normal.
+Git uses the inherited SSH agent. If its socket is missing or unreachable,
+the macOS signer asks launchd for the login agent. An empty agent stays
+selected. Only the login agent can load this key from Keychain.
+`git signing-check` checks availability without loading a key.
 
 After a fresh login, run this in a local terminal. The test creates an
 unreferenced signed commit in a temporary repository and removes it on success.

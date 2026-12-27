@@ -11,7 +11,10 @@ import (
 	"syscall"
 )
 
-const keygen = "/usr/bin/ssh-keygen"
+const (
+	keygen = "/usr/bin/ssh-keygen"
+	add    = "/usr/bin/ssh-add"
+)
 
 func main() {
 	log.SetFlags(0)
@@ -43,10 +46,11 @@ func ensureIdentity(key string, check bool) string {
 		log.Fatal("Check that ~/.ssh/github.pub contains the signing public key.")
 	}
 	fp := fields[1]
-	const add = "/usr/bin/ssh-add"
-	cmd := exec.Command(add, "-l", "-E", "sha256")
-	out, err := cmd.Output()
-	if err != nil && (cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 1) {
+	out, available := listIdentities()
+	if !available && useLoginAgent() {
+		out, available = listIdentities()
+	}
+	if !available {
 		log.Print("SSH agent unavailable. Check SSH_AUTH_SOCK and run git signing-check.")
 		os.Exit(2)
 	}
@@ -55,9 +59,29 @@ func ensureIdentity(key string, check bool) string {
 			return fp
 		}
 	}
-	apple, _ := filepath.Match("/var/run/com.apple.launchd.*/Listeners", os.Getenv("SSH_AUTH_SOCK"))
-	if check || !apple || exec.Command(add, "-q", "--apple-use-keychain", strings.TrimSuffix(key, ".pub")).Run() != nil {
+	if check || !loginSocket(os.Getenv("SSH_AUTH_SOCK")) || exec.Command(add, "-q", "--apple-use-keychain", strings.TrimSuffix(key, ".pub")).Run() != nil {
 		log.Fatal("Signing key missing. Run /usr/bin/ssh-add --apple-use-keychain ~/.ssh/github locally.")
 	}
 	return fp
+}
+
+func useLoginAgent() bool {
+	raw, err := exec.Command("/bin/launchctl", "getenv", "SSH_AUTH_SOCK").Output()
+	socket := strings.TrimSuffix(string(raw), "\n")
+	if err != nil || !loginSocket(socket) || socket == os.Getenv("SSH_AUTH_SOCK") {
+		return false
+	}
+	return os.Setenv("SSH_AUTH_SOCK", socket) == nil
+}
+
+func loginSocket(socket string) bool {
+	match, _ := filepath.Match("/var/run/com.apple.launchd.*/Listeners", socket)
+	return match
+}
+
+func listIdentities() (string, bool) {
+	cmd := exec.Command(add, "-l", "-E", "sha256")
+	out, err := cmd.Output()
+	// Exit 1 includes an empty agent. Keep the caller's choice in that case.
+	return string(out), err == nil || (cmd.ProcessState != nil && cmd.ProcessState.ExitCode() == 1)
 }
