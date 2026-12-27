@@ -13,7 +13,9 @@ nix flake check --print-build-logs
 git diff --check
 ```
 
-The Bash hook check builds and tests `shell-guard`. To build and test
+For Bash hook or policy changes, run
+`nix build '.#bash-hook-validators' --no-link` to test the installed wrapper
+and `shell-guard`. To build and test
 all Go tools locally without activating the configuration, run
 `nix build '.#go-tools' --no-link`. CI runs the full Go test, vet, lint and
 module checks when Go sources, dependencies, packaging, flake inputs or

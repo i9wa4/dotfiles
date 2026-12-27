@@ -51,12 +51,17 @@ jobs:
       - name: Run nix flake check
         run: nix flake check --print-build-logs
 
-      - name: Check Go modules, tests and lint
+      - name: Check the Bash hook and Go changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- \
-            tools/go nix/packages/go-tools.nix flake.nix flake.lock .github/workflows/ci.yaml '.golangci*'; then
+          common=(nix/packages/go-tools.nix flake.nix flake.lock .github/workflows/ci.yaml)
+          if [[ -z "$BASE" ]] || ! git diff --quiet "$BASE" HEAD -- "${common[@]}" \
+            tools/go/shell-guard tools/go/internal tools/go/vendor tools/go/go.mod tools/go/go.sum \
+            nix/home-manager/agents nix/flake-parts/modules/bash-hook-validators.nix; then
+            nix build --no-link --print-build-logs '.#bash-hook-validators'
+          fi
+          if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- "${common[@]}" tools/go '.golangci*'; then
             echo "No Go or toolchain changes"
             exit 0
           fi

@@ -28,7 +28,7 @@ let
   llmAgents = inputs.llm-agents.packages.${system};
   backlogMd = inputs.backlog-md.packages.${system}.default;
   markdownFormatter = inputs.markdown-formatter.packages.${system}.prebuilt;
-  panepalsPackage = inputs.panepals.packages.${system}.default;
+  panepalsPackage = inputs.panepals.packages.${system}.prebuilt;
   overlayPackages = inputs.nix-overlay.packages.${system};
 
 in
