@@ -76,12 +76,14 @@ let
   panepals = lib.importJSON "${inputs.nix-overlay}/sources/panepals.json";
   activeBaseSources = {
     local.path = ../../../../skills;
-    panepals = skills (builtins.fetchGit {
-      url = "https://github.com/i9wa4/tmux-panepals.git";
-      ref = "refs/tags/v${panepals.version}";
-      inherit (panepals) rev;
-      shallow = true;
-    });
+    panepals = skills (
+      builtins.fetchGit {
+        url = "https://github.com/i9wa4/tmux-panepals.git";
+        ref = "refs/tags/v${panepals.version}";
+        inherit (panepals) rev;
+        shallow = true;
+      }
+    );
     cloudflare-security-audit = skills inputs.cloudflare-security-audit-skill;
     yomiyasu = skills inputs.yomiyasu // {
       filter.nameRegex = "yomiyasu";
