@@ -94,12 +94,13 @@ in
       };
     in
     {
-      checks.home-config = pkgs.runCommandLocal "check-home-config"
-        {
-          checkedDrvPath = builtins.unsafeDiscardStringContext configuration.activationPackage.drvPath;
-        }
-        ''
-          printf '%s\n' "$checkedDrvPath" >"$out"
-        '';
+      checks.home-config =
+        pkgs.runCommandLocal "check-home-config"
+          {
+            checkedDrvPath = builtins.unsafeDiscardStringContext configuration.activationPackage.drvPath;
+          }
+          ''
+            printf '%s\n' "$checkedDrvPath" >"$out"
+          '';
     };
 }
