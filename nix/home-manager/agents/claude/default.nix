@@ -155,9 +155,12 @@ in
       claudeGlobalConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         TARGET="$HOME/.claude/.claude.json"
         CONFIG=${lib.escapeShellArg (builtins.toJSON claudeGlobalConfig)}
-        [ -f "$TARGET" ] || { mkdir -p "$(dirname "$TARGET")"; printf '{}' > "$TARGET"; }
-        ${pkgs.jq}/bin/jq --argjson config "$CONFIG" '. + $config' "$TARGET" > "$TARGET.tmp" \
-          && mv "$TARGET.tmp" "$TARGET"
+        [ -f "$TARGET" ] || {
+          mkdir -p "$(dirname "$TARGET")"
+          printf '{}' >"$TARGET"
+        }
+        ${pkgs.jq}/bin/jq --argjson config "$CONFIG" '. + $config' "$TARGET" >"$TARGET.tmp" &&
+          mv "$TARGET.tmp" "$TARGET"
       '';
 
     };

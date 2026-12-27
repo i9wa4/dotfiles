@@ -101,7 +101,7 @@
             # waiting for /nix/store, or tailscaled may have exited.
             tailscale_ready=false
             tailscale_status_error=
-            for (( attempt = 1; attempt <= 12; attempt++ )); do
+            for ((attempt = 1; attempt <= 12; attempt++)); do
               if tailscale_status_error=$(
                 ${pkgs.coreutils}/bin/timeout --kill-after=2s 5s \
                   ${pkgs.tailscale}/bin/tailscale status --json 2>&1 >/dev/null

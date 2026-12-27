@@ -63,13 +63,13 @@ let
       ;
   };
   avoid-ai-writing-with-license = pkgs.runCommand "avoid-ai-writing-with-license" { } ''
-    cp -R ${inputs.avoid-ai-writing}/skills/avoid-ai-writing $out
-    chmod u+w $out
-    cp ${inputs.avoid-ai-writing}/LICENSE $out/
+    cp -R ${inputs.avoid-ai-writing}/skills/avoid-ai-writing "$out"
+    chmod u+w "$out"
+    cp ${inputs.avoid-ai-writing}/LICENSE "$out"/
   '';
   # Codex needs this upstream Skill in its implicit catalog for technical-writing.
   avoid-ai-writing-codex = pkgs.runCommand "avoid-ai-writing-codex" { } ''
-    cp -R ${avoid-ai-writing-with-license} $out
+    cp -R ${avoid-ai-writing-with-license} "$out"
     chmod u+w "$out/agents" "$out/agents/openai.yaml"
     substituteInPlace "$out/agents/openai.yaml" \
       --replace-fail 'allow_implicit_invocation: false' 'allow_implicit_invocation: true'
@@ -255,9 +255,9 @@ let
       ''
         mkdir -p "$out"
         printf '%s\n' 'managed-by: i9wa4.agent-skills.reference-only' \
-          > "$out/${installManifest.reference.skills.ownershipMarker}"
+          >"$out/${installManifest.reference.skills.ownershipMarker}"
         printf '%s\n' ${lib.concatMapStringsSep " " lib.escapeShellArg referenceOnlyFlatNames} \
-          > "$out/${installManifest.reference.skills.ownershipMarker}.manifest"
+          >"$out/${installManifest.reference.skills.ownershipMarker}.manifest"
         ${lib.concatMapStringsSep "\n" (
           id:
           let
@@ -364,11 +364,11 @@ in
 
               target="$(${pkgs.coreutils}/bin/readlink -f "$entry" 2>/dev/null || true)"
               case "$target" in
-                /nix/store/*) ;;
-                *)
-                  echo "agent-skills: found unmanaged Claude skill entry: $entry" >&2
-                  unmanaged=1
-                  ;;
+              /nix/store/*) ;;
+              *)
+                echo "agent-skills: found unmanaged Claude skill entry: $entry" >&2
+                unmanaged=1
+                ;;
               esac
             done
 
@@ -427,11 +427,11 @@ in
             fi
             target="$(${pkgs.coreutils}/bin/readlink "$entry" || true)"
             case "$target" in
-              *-agent-skills-reference-only-bundle/*) ;;
-              *)
-                echo "agent-skills: refusing to prune unmanaged reference skill entry: $entry" >&2
-                unmanaged=1
-                ;;
+            *-agent-skills-reference-only-bundle/*) ;;
+            *)
+              echo "agent-skills: refusing to prune unmanaged reference skill entry: $entry" >&2
+              unmanaged=1
+              ;;
             esac
           done
           if [ "$unmanaged" -ne 0 ]; then
