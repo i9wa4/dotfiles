@@ -215,24 +215,7 @@ in
   perSystem =
     { pkgs, system, ... }:
     {
-      checks = {
-        macskk-dictionaries =
-          pkgs.runCommand "macskk-dictionary-atomicity"
-            {
-              nativeBuildInputs = [
-                pkgs.python3
-                pkgs.bash
-                pkgs.coreutils
-                pkgs.git
-              ];
-            }
-            ''
-              python3 ${../../../scripts/nix/test-macskk-dictionaries.py} \
-                --script ${../../../scripts/nix/macskk-dictionaries.sh}
-              touch "$out"
-            '';
-      }
-      // lib.optionalAttrs (system == "aarch64-darwin") (
+      checks = lib.optionalAttrs (system == "aarch64-darwin") (
         lib.mapAttrs' (
           hostname: configuration:
           lib.nameValuePair "darwinConfigurations-${hostname}-system" (

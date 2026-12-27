@@ -11,6 +11,7 @@
 {
   perSystem =
     {
+      config,
       pkgs,
       system,
       ...
@@ -136,14 +137,9 @@
         macskk = {
           type = "app";
           program = "${pkgs.writeShellScriptBin "macskk" ''
-            export PATH=${
-              lib.makeBinPath [
-                pkgs.git
-                pkgs.coreutils
-              ]
-            }:$PATH
+            export PATH=${pkgs.git}/bin:$PATH
             exec ${pkgs.bash}/bin/bash ${../../../scripts/nix/macskk-maintenance.sh} \
-              maintain /opt/homebrew/bin/brew ${../../../scripts/nix/macskk-dictionaries.sh}
+              maintain /opt/homebrew/bin/brew ${config.packages.go-tools}/bin/macskk-dictionaries
           ''}/bin/macskk";
         };
       }
