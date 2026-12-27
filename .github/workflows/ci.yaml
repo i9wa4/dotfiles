@@ -44,7 +44,9 @@ jobs:
           github_access_token: ${{ github.token }}
 
       - name: Check pinned PanePals binary
-        run: nix run 'github:i9wa4/tmux-panepals/90845392afb465f30cf57f121f3d17c8a4af71d9#prebuilt' -- version
+        run: |
+          nix flake metadata --json 'github:i9wa4/tmux-panepals/90845392afb465f30cf57f121f3d17c8a4af71d9' | jq -c .locked
+          nix run 'github:i9wa4/tmux-panepals/90845392afb465f30cf57f121f3d17c8a4af71d9#prebuilt' -- version
 
       - name: Verify GitHub Actions lockfile provenance
         env:
