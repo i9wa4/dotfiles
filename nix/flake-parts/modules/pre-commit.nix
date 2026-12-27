@@ -33,7 +33,6 @@
 
         exec ${pkgs.pinact}/bin/pinact run "$@"
       '';
-      skillReleaseSurfaceFiles = "^((skills/.*)|(\\.agents/skills/.*)|(config/panepals/panepals\\.md)|(\\.github/workflows/.*\\.(yml|yaml))|(scripts/validation/validate-skill-private-content\\.sh))$";
       waza = inputs.nix-overlay.packages.${system}.waza;
     in
     {
@@ -125,15 +124,24 @@
             files = "^(skills/|\\.agents/skills/)";
             pass_filenames = false;
           };
-          skill-private-content-scan = {
+          # Keep private paths and identifiers out of published text.
+          # Let pre-commit select staged files and report only affected paths.
+          private-content = {
             enable = true;
-            entry = "${pkgs.writeScript "skill-private-content-scan" ''
-              #!${pkgs.bash}/bin/bash
-              exec ${pkgs.bash}/bin/bash scripts/validation/validate-skill-private-content.sh --staged
+            files = ''^(skills/|\.agents/skills/|config/panepals/panepals\.md$|\.github/workflows/.*\.ya?ml$)'';
+            types = [ "text" ];
+            entry = "${pkgs.writeShellScript "private-content" ''
+              ${pkgs.ripgrep}/bin/rg --no-config --files-with-matches --pcre2 --multiline '(?mx)
+              (?: \A | ^ (?! [^\n]* private-content-scan:\s*allow-next-line ) [^\n]* \n )
+              (?! [^\n]* private-content-scan:\s*allow )
+              [^\n]* (?: /(?:home|Users)/[\w.-]+/ | /nix/store/[a-zA-Z0-9]{5}
+                | ~/(?:ghq/|\.(?:local/state|claude|codex|dbt|config/vde))
+                | 20\d{6}-\d{6}-sf[a-zA-Z0-9]+-r[a-zA-Z0-9]+-from-
+                | (?:AKIA|ASIA)[A-Z0-9]{16} | arn:aws:[^:\n]+:[^:\n]*:\d{12}: | \d{12}\.dkr\.ecr\. )
+              ' -- "$@" && exit 1
+              # Only status 1 means no match. Propagate read or pattern failures.
+              test "$?" -eq 1
             ''}";
-            files = skillReleaseSurfaceFiles;
-            types = [ "file" ];
-            pass_filenames = false;
           };
           skill-trigger-evals-check = {
             enable = true;

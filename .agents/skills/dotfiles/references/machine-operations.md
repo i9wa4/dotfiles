@@ -1,4 +1,8 @@
-# Machine Setup
+# Machine Operations
+
+Operators perform all activation, login and restart steps. Agents can check
+source and review results. For an existing host, start with
+[daily usage](#6-daily-usage) or [Tailscale recovery](tailscale-operations.md).
 
 ## 1. Target OS
 
@@ -9,17 +13,10 @@
 
 ### 2.1. GitHub Authentication
 
-1. Connect to the machine via SSH with OpenSSH or so if needed
-
-   ```sh
-   # server side
-   hostname -I
-   ```
-
-   ```sh
-   # client side
-   ssh username@hostname
-   ```
+For a remote setup, first verify
+[host access over Tailscale](tailscale-operations.md#4-verify-openssh-access).
+Keep console access available for initial provisioning. GitHub authentication
+and inbound host access have separate keys and policies.
 
 1. Reuse your existing key. Only generate a key if you need a new one
 
@@ -51,8 +48,8 @@
    ```sh
    cat >> ~/.ssh/config << 'EOF'
    Host github.com
-   	IdentityFile ~/.ssh/github
-   	User git
+     IdentityFile ~/.ssh/github
+     User git
    EOF
    ```
 
@@ -146,6 +143,11 @@ echo "use flake" > .envrc
 ```
 
 ## 3. Ubuntu
+
+Select **Install OpenSSH server** during Ubuntu Server setup when remote
+access is required. Ubuntu owns the service, socket and security updates.
+Check `apt policy openssh-server` and the system update status. Home Manager
+does not install a second daemon or start a login agent for the caller.
 
 ### 3.1. Create a User with sudo Privileges
 
@@ -298,14 +300,11 @@ sudo -H nix --extra-experimental-features 'nix-command flakes' \
 ```
 
 After a successful activation, nix-darwin manages the system-wide
-`nix-command flakes` settings. Open a new terminal after completion. On macOS,
-the switch installs and pins macSKK without fetching dictionaries. When ready
-to restart after any macSKK package update, run `nix run '.#macskk'` from this
-repository. This prepares missing dictionaries without replacing existing ones.
-At first setup, drag the prepared files from macSKK's sandboxed Documents/
-Dictionaries directory into the dictionary list in macSKK settings. Restart
-the Mac manually after an update, then verify Japanese input in a native app
-and kitty. See [Nix Operations](nix-operations.md#11-macskk-maintenance).
+`nix-command flakes` settings. Open a new terminal. Follow the
+[macSKK setup](#61-macskk-maintenance) to register dictionaries.
+In System Settings → Keyboard, check that Dictation is enabled and the
+shortcut is Fn/Globe twice. Complete any first-use prompts. Try it in
+TextEdit and Chrome before kitty. Recheck after the next switch and login.
 
 ## 5. Post Installation
 
@@ -411,3 +410,237 @@ gh auth status -h github.com
 
 - Okta Browser Plugin
 - Slack Channels Grouping
+
+## 6. Daily Usage
+
+| Command              | Description                                                                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nix run '.#switch'` | Rebuild and activate configuration. After a successful switch, Linux expires Home Manager generations older than 1 day and macOS expires system generations older than 1 day; scheduled cleanup remains separate |
+| `nix run '.#update'` | Pin PanePals to the latest published stable release tag, update all flake inputs (including Waza). This changes sources and lock data; it does not activate the machine.                                         |
+| `nix flake check`    | Check flake configuration                                                                                                                                                                                        |
+
+The operator runs the switch locally. macOS needs an interactive sudo
+prompt. Never send activation through an agent or an approval queue.
+For Ubuntu storage, see [root expansion](#33-expand-ubuntu-lvm-root-if-needed).
+
+Both Mac profiles pin Chrome and macSKK during normal switches.
+Check the Homebrew pin after activation and use
+`chrome://settings/help` to check for updates in Chrome.
+
+### 6.1. macSKK Maintenance
+
+A switch installs macSKK without fetching dictionaries. To update the
+package or prepare missing dictionaries, run this when you can restart:
+
+```sh
+nix run '.#macskk'
+```
+
+This Darwin-only command temporarily unpins and upgrades only macSKK, then
+restores the pin even on failure. It reports a re-pin failure clearly. It also
+prepares any missing dictionaries in macSKK's sandboxed Dictionaries directory,
+even when the app package is already current. Existing files and user edits are
+left untouched; missing files are published atomically. Network access to the
+two public dictionary repositories is needed only when files are missing.
+
+At first setup, open macSKK settings and drag the prepared dictionary files into
+the dictionary list to register them. After an intentional package upgrade,
+restart the Mac manually, then verify Japanese input in a native app and kitty.
+The command prints the restart reminder before dictionary setup, so it still
+appears if a later dictionary fetch fails. It never kills processes, switches
+input sources, logs out, or restarts the machine. Run it when a restart is
+convenient; routine switches leave the current input session alone.
+
+If macSKK is listed but cannot be selected, compare TextEdit with kitty
+and Terminal. Record Secure Keyboard Entry status and whether selection
+recovers at the next login. Avoid restarting the input method mid-session.
+
+If `l` then `Ctrl-J` returns to hiragana but inserts a newline in kitty,
+enable **「1文字目を未変換扱い」** in macSKK Compatibility. Verify the
+prompt stays on one line. This worked with macSKK 2.21.0 and kitty 0.49.2,
+even though **「空文字挿入」** and discarding Ctrl-J in kitty did not help.
+The failure reproduced with `kitty --config NONE` and a line feed in
+`--debug-input`. See [macSKK #119](https://github.com/mtgto/macSKK/issues/119),
+[#362](https://github.com/mtgto/macSKK/pull/362) and
+[#364](https://github.com/mtgto/macSKK/pull/364).
+
+## 7. Scheduled Nix Cleanup
+
+Cleanup uses the same 30 day retention threshold on Ubuntu and macOS, but
+the mechanisms are intentionally different.
+
+- Ubuntu: Home Manager enables `programs.nh.clean` on non-Darwin targets
+  with `dates = "weekly"` and `extraArgs = "--keep-since 30d --keep-one"`.
+  The standalone Home Manager `nix.gc.automatic` timer stays disabled in
+  `nix/flake-parts/modules/ubuntu.nix` to avoid overlapping cleanup timers.
+- macOS: nix-darwin owns system cleanup. It runs plain Nix GC daily at noon
+  with `--delete-older-than 30d` in `nix/nix-darwin/default.nix`.
+- Caveat: macOS is not using scheduled Home Manager `nh clean`. The current
+  Home Manager Darwin launchd wrapper passes `extraArgs` as one argument, so
+  the space-separated `--keep-since 30d --keep-one` policy is not enabled
+  there. Use nix-darwin GC, or add a custom split-argument launchd job if exact
+  `nh` parity is required.
+
+## 8. Manual Cache Cleanup
+
+There is no `.#cleanup` flake app. Keep cache deletion as an explicit manual
+operation so the operator can review the target paths first.
+
+Low-risk user-owned cache cleanup commands:
+
+```sh
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+if command -v uv >/dev/null 2>&1; then
+  uv_cache_dir="$(uv cache dir)"
+  if command -v pgrep >/dev/null 2>&1 && pgrep -x uv >/dev/null 2>&1; then
+    echo "Skipping uv cache prune in $uv_cache_dir (active uv process detected)"
+  else
+    uv cache prune
+  fi
+fi
+
+rm -rf "$cache_root/pre-commit" "$cache_root/ruff" "$HOME/.npm"
+```
+
+Linux-only additions:
+
+```sh
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}"
+rm -rf "$cache_root/go-build" "$cache_root/nix"
+```
+
+macOS-only additions:
+
+```sh
+rm -rf "$HOME/Library/Caches/pre-commit" "$HOME/Library/Caches/ruff"
+```
+
+## 9. Upgrade Nix
+
+Nix upgrade ownership differs by OS. On macOS, `nix-darwin` manages
+`nix-daemon` declaratively, so the daily `update` + `switch` flow covers
+upgrades. On Ubuntu, the system `nix-daemon` is outside home-manager's scope,
+so upgrade it separately from the root Nix profile.
+
+### 9.1. Ubuntu
+
+For a normal upgrade, do not re-run the curl installer. Upgrade the system Nix
+profile as root, then reload and restart `nix-daemon`. `--remove-all` avoids a
+profile conflict with the `nix-manual` output from the original installer:
+
+```sh
+sudo -i sh -c 'nix-channel --update &&
+  nix-env --install --remove-all \
+    --attr nixpkgs.nix nixpkgs.cacert &&
+  systemctl daemon-reload &&
+  systemctl restart nix-daemon'
+```
+
+Verify:
+
+```sh
+nix --version
+systemctl is-active nix-daemon.service nix-daemon.socket
+```
+
+### 9.2. macOS
+
+Part of the daily flow. `nix-darwin` rewrites
+`/Library/LaunchDaemons/org.nixos.nix-daemon.plist` and reloads the daemon
+whenever `pkgs.nix` resolves to a new store path.
+
+```sh
+nix run '.#update'    # Bump flake.lock (nixpkgs → new Nix)
+nix run '.#switch'    # Rebuild; nix-darwin reloads nix-daemon
+```
+
+Do NOT re-run the curl installer on macOS. The next `nix run '.#switch'`
+reverts the daemon plist to what `nixpkgs` pins, effectively undoing (or even
+downgrading) any version the installer put in place.
+
+Verify:
+
+```sh
+nix --version
+```
+
+### 9.3. Recover After macOS Update
+
+macOS updates can break nix-darwin in two ways:
+
+- Replace `/etc/zshrc` and `/etc/zshenv` symlinks with Apple defaults
+- Corrupt files in the Nix store (APFS volume at `/nix`), leaving them empty
+
+1. Source Nix manually (if `nix` is not found)
+
+   ```sh
+   . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
+   ```
+
+1. Rename conflicting `/etc` files
+
+   ```sh
+   sudo mv /etc/bashrc /etc/bashrc.before-nix-darwin 2>/dev/null || true
+   sudo mv /etc/zshrc /etc/zshrc.before-nix-darwin 2>/dev/null || true
+   sudo mv /etc/zshenv /etc/zshenv.before-nix-darwin 2>/dev/null || true
+   sudo mv /etc/zprofile /etc/zprofile.before-nix-darwin 2>/dev/null || true
+   ```
+
+1. Repair corrupted store paths
+
+   ```sh
+   sudo nix-store --verify --check-contents --repair
+   ```
+
+1. Re-run darwin-rebuild
+
+   ```sh
+   sudo -i /nix/var/nix/profiles/system/sw/bin/darwin-rebuild switch \
+     --flake '.#macos-p' --impure
+   ```
+
+1. Open a new terminal
+
+cf. <https://github.com/nix-darwin/nix-darwin/issues/149>
+
+## 10. Clipboard from Ubuntu to a Mac
+
+In Neovim inside the remote tmux session, yank a distinctive line with
+`yy`. Paste into a local Mac app with Command-V to verify the entire path.
+For the reverse direction, use the Mac terminal's paste action in insert
+mode. A remote tmux buffer can contain different text from the Mac clipboard.
+
+- `config/nvim/nvim/init.lua` sets `unnamedplus` and selects the tmux
+  clipboard provider on both hosts. Ordinary yanks use the `+` register.
+- `config/vim/vimrc` keeps Vim's default registers. Use tmux copy mode
+  when Vim has no clipboard provider.
+- `config/tmux/tmux.conf` enables `set-clipboard` and `allow-passthrough`.
+  Remote tmux sends clipboard writes over SSH through local tmux. The
+  outer Mac terminal must accept OSC 52 writes.
+
+### 10.1. Troubleshooting
+
+Use harmless test text. The following checks can replace the clipboard.
+Start in local macOS tmux, then repeat in remote Ubuntu tmux.
+
+```sh
+tmux show-options -s set-clipboard
+tmux show-options -p -A allow-passthrough
+printf 'clipboard test from %s' "$(hostname)" | tmux load-buffer -w -
+tmux save-buffer -
+```
+
+Both options should be `on`. After each test, compare the tmux buffer
+with what pastes into a Mac app.
+
+- If local tmux has the text but the Mac does not, check the terminal's
+  OSC 52 permission and tmux terminal capabilities.
+- If only the remote test fails, check both tmux layers and whether the
+  local SSH pane accepts the remote clipboard sequence.
+- If both tests work, yank again in Neovim and inspect `:set clipboard?`,
+  `:reg +` and `:checkhealth vim.provider`. Check `tmux save-buffer -`
+  in that session to see whether the yank reached tmux.
+
+To resend the current tmux buffer, run
+`tmux save-buffer - | tmux load-buffer -w -`.

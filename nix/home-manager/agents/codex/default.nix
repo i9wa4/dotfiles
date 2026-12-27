@@ -55,23 +55,10 @@ let
 
   codexHooks = {
     hooks = {
-      PreToolUse = [
-        {
-          matcher = "Bash";
-          hooks = [
-            {
-              type = "command";
-              command = toString (
-                import ../shared/bash-hook.nix {
-                  inherit pkgs;
-                  scriptsDir = codexScriptsDir;
-                }
-              );
-              statusMessage = "Checking Bash policy";
-            }
-          ];
-        }
-      ];
+      PreToolUse = import ../shared/bash-hook.nix {
+        inherit pkgs;
+        scriptsDir = codexScriptsDir;
+      };
     };
   };
 

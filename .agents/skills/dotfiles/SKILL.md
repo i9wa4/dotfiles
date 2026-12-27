@@ -23,17 +23,17 @@ separate operation.
 
 ## 1. References
 
-- [Machine setup](references/machine-setup.md) and
-  [Nix operations](references/nix-operations.md)
-- [Operating concepts](references/operating-concepts.md) and
-  [repository boundaries](references/repo-ai-operating-contract.md)
+- [Machine setup](references/machine-operations.md) and
+  [Nix operations](references/machine-operations.md#6-daily-usage)
+- [Agent configuration and review](references/agent-configuration.md)
 - [PanePals migration and rollback](references/panepals-cutover.md)
-- [Harness](references/harness-guidance.md) — Claude/Codex config and hooks.
-- [Skill Management](references/skills-management.md) — authoring, validation
-  and publishing.
+- [Claude workspace trust](references/agent-configuration.md#41-claude-workspace-trust)
+- [Skill Management](references/agent-configuration.md#6-skill-maintenance) —
+  authoring, Waza validation and publishing.
 - [tmux pane operations](references/workspace-tmux-pane-operations.md) and
   [VDE layout](references/workspace-vde-layout-internals.md)
-- [macSKK](references/macskk.md), [Clipboard](references/clipboard-strategy.md),
+- [macSKK](references/machine-operations.md#61-macskk-maintenance),
+  [Clipboard](references/machine-operations.md#10-clipboard-from-ubuntu-to-a-mac),
   [Tailscale](references/tailscale-operations.md) and
   [Missing tools](../../../skills/missing-tools/SKILL.md)
 
