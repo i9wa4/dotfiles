@@ -6,17 +6,14 @@ Home Manager changes after initial setup. For an existing host, start with
 
 ## 1. Target OS
 
-- macOS (Apple Silicon)
-- Ubuntu 24.04 LTS
+Use the common steps, then follow [Ubuntu 24.04 LTS](#3-ubuntu) or
+[Apple Silicon macOS](#4-macos). Keep a console available. For remote setup,
+verify [inbound SSH](tailscale-operations.md#4-verify-openssh-access)
+separately.
 
 ## 2. Common Setup
 
 ### 2.1. GitHub Authentication
-
-For a remote setup, first verify
-[host access over Tailscale](tailscale-operations.md#4-verify-openssh-access).
-Keep console access available for initial provisioning. GitHub authentication
-and inbound host access have separate keys and policies.
 
 Use `~/.ssh/github` if available. Only for a new key, run
 `ssh-keygen -t ed25519 -f ~/.ssh/github`. Register the **public** key
@@ -34,39 +31,29 @@ Host github.com
 
 #### 2.1.1. macOS commit signing
 
-Once, in a local terminal, add the same key to the login agent and save
-its passphrase in Keychain. Approve the macOS prompt if requested.
+In a local terminal, run `/usr/bin/ssh-add --apple-use-keychain ~/.ssh/github`
+once. For a key without a passphrase use `/usr/bin/ssh-add ~/.ssh/github`.
 
-```sh
-/usr/bin/ssh-add --apple-use-keychain ~/.ssh/github
-```
+The signer uses the inherited agent. Only a missing or unreachable socket
+triggers a launchd lookup. An empty agent stays selected. Only the login
+agent can load the key from Keychain. With the key loaded, compare
+`git signing-check` and `env -u SSH_AUTH_SOCK git signing-check` in the
+login session. Neither check loads keys.
 
-For a key without a passphrase, use `/usr/bin/ssh-add ~/.ssh/github`.
-Git uses the inherited SSH agent. If its socket is missing or unreachable,
-the macOS signer asks launchd for the login agent. An empty agent stays
-selected. Only the login agent can load this key from Keychain.
-`git signing-check` checks availability without loading a key.
-
-A commit from Backlog can fail even when signing works in the same tmux
-pane. [PanePals v0.28.2][team-launch] starts Codex with `--no-daemon`.
-Codex 0.180.0 [clears the child environment][child-env] and
-[passes selected variables][stdio-launch] to local stdio MCP servers.
-Its [Unix defaults][mcp-env] omit `SSH_AUTH_SOCK`. Our
-[Backlog configuration](../../../../nix/home-manager/agents/shared/mcp-servers.nix)
-runs `backlog mcp start --cwd ~/backlog` without adding it.
-
-The signer looks up the login socket for its own process so callers need
-no MCP-specific configuration. With the key already loaded, run
-`env -u SSH_AUTH_SOCK git signing-check` to check this fallback from a
-terminal. This requires access to the macOS login session.
+**Backlog fails but tmux works.** [PanePals][team-launch] runs Codex with
+`--no-daemon`. Codex 0.180.0 [clears][child-env] and [filters][stdio-launch] the
+environment of stdio MCP servers. Its [Unix defaults][mcp-env] omit
+`SSH_AUTH_SOCK`, so
+[Backlog](../../../../nix/home-manager/agents/shared/mcp-servers.nix) relies on
+the signer's fallback.
 
 [team-launch]: https://github.com/i9wa4/tmux-panepals/blob/v0.28.2/config/panepals.md#L12-L28
 [child-env]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/utils/pty/src/child_command.rs#L96-L104
 [stdio-launch]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rmcp-client/src/stdio_server_launcher.rs#L479-L487
 [mcp-env]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rmcp-client/src/utils.rs#L163-L175
 
-After a fresh login, run this in a local terminal. The test creates an
-unreferenced signed commit in a temporary repository and removes it on success.
+After a fresh login, test signature creation in a temporary repo. Signer
+trust is a separate check.
 
 ```sh
 /usr/bin/ssh-keygen -lf ~/.ssh/github.pub
@@ -83,27 +70,15 @@ unreferenced signed commit in a temporary repository and removes it on success.
 )
 ```
 
-This checks signature creation. Git's allowed signers file separately
-controls which signatures you trust.
+### 2.2. Install Nix and clone dotfiles
 
-### 2.2. Install Nix
-
-Follow the [multi-user installer](https://nixos.org/download/).
-Open a new terminal and verify with `nix --version`.
-
-### 2.3. Enable Nix Flakes
-
-In `~/.config/nix/nix.conf`, include `nix-command flakes` in
-`experimental-features`. Preserve any other features and settings.
-
-### 2.4. Clone dotfiles
+Install [multi-user Nix](https://nixos.org/download/). In a new terminal,
+check `nix --version`. Add `nix-command flakes` to `experimental-features`
+in `~/.config/nix/nix.conf`, preserving existing settings.
 
 ```sh
 # private-content-scan: allow-next-line
 nix run 'nixpkgs#git' -- clone git@github.com:i9wa4/dotfiles ~/ghq/github.com/i9wa4/dotfiles
-```
-
-```sh
 # private-content-scan: allow-next-line
 cd ~/ghq/github.com/i9wa4/dotfiles
 ```
@@ -113,79 +88,21 @@ contents before allowing direnv.
 
 ## 3. Ubuntu
 
-Select **Install OpenSSH server** during Ubuntu Server setup when remote
-access is required. Ubuntu owns the service, socket and security updates.
-Check `apt policy openssh-server` and the system update status. Home Manager
-does not install a second daemon or start a login agent for the caller.
-
-### 3.1. Operator account
-
-Use a non-root account with sudo access for system setup. Run Home Manager
-as that user.
-
-### 3.2. Configure /etc/nix/nix.conf
-
-Review `/etc/nix/nix.conf` with the operator. For the configured binary
-caches, keep authorized Nix users together on one `trusted-users` line.
-Preserve existing trusted entries. Only grant this access to trusted
-administrators. Restart with `sudo systemctl restart nix-daemon` after edits.
-
-### 3.3. Expand Ubuntu LVM Root If Needed
-
-Ubuntu's installer can leave `/` as a 100G logical volume even when the disk
-and LVM physical volume are much larger. From the dotfiles repository root,
-check this before regular use:
-
-```sh
-tools=$(nix build '.#go-tools' --no-link --print-out-paths)
-sudo "$tools/bin/extend-root-lvm" --check
-```
-
-If the check reports free VG extents for the root logical volume, review the
-reported VG/LV target and extend `/` with the managed helper:
-
-```sh
-sudo "$tools/bin/extend-root-lvm" --apply
-```
-
-The helper only handles the common case where `/` is already on LVM and the VG
-has free extents. It does not resize disk partitions or physical volumes.
-
-### 3.4. Initial home-manager switch
-
-```sh
-nix run '.#switch'
-```
-
-Have the operator run `nix run '.#switch-ubuntu'` locally to install the
-Tailscale unit. See [first sign-in](tailscale-operations.md#1-first-setup).
-
-### 3.5. Set zsh as default shell (optional)
-
-`~/.bashrc` auto-switches to zsh, but setting the login shell
-is useful for regular SSH connections:
-
-```sh
-sudo chsh -s $(which zsh) $(id -un)
-```
+1. Use a non-root sudo account. For remote access select **Install OpenSSH
+   server** in the installer. Ubuntu manages OpenSSH and its updates.
+2. For binary caches, keep existing and approved administrators on one
+   `trusted-users` line in `/etc/nix/nix.conf`. After edits run
+   `sudo systemctl restart nix-daemon`.
+3. Run `nix run '.#switch'` as the user. Then run `nix run '.#switch-ubuntu'`
+   locally for [Tailscale](tailscale-operations.md#1-first-setup).
+4. Bash already starts zsh. For a zsh login shell over SSH, optionally run
+   `sudo chsh -s "$(which zsh)" "$(id -un)"`.
 
 ## 4. macOS
 
-### 4.1. Check shell files
-
-If nix-darwin reports an unmanaged file under `/etc`, inspect the named
-file and preserve its contents before moving it aside. See
-[macOS recovery](#93-recover-after-macos-update).
-
-### 4.2. Install Homebrew
-
-Install [Homebrew](https://brew.sh/) first. nix-darwin manages its packages.
-
-### 4.3. Initial darwin-rebuild
-
-Keep a local shell open. Run from the checkout as the intended user.
-Use `macos-p` for a personal Mac or replace it with `macos-w` for work.
-Root needs the feature flags on the first run.
+Install [Homebrew](https://brew.sh/). Keep the local shell open. From the
+checkout, use `macos-p` for personal or `macos-w` for work. Root needs
+explicit feature flags on first activation.
 
 ```sh
 sudo -H nix --extra-experimental-features 'nix-command flakes' \
@@ -195,10 +112,12 @@ sudo -H nix --extra-experimental-features 'nix-command flakes' \
   --no-update-lock-file
 ```
 
-Then run `nix run '.#switch'` as the regular user to apply Home Manager.
-Verify CLI paths in a new login shell before closing the old one.
-Register [macSKK dictionaries](#61-macskk-maintenance). Check that pressing
-Fn/Globe twice starts Dictation in TextEdit, Chrome and kitty after login.
+For unmanaged files under `/etc`, see
+[recovery](#93-recover-after-macos-update). Then run `nix run '.#switch'` as the
+regular user to apply Home Manager. Verify CLI paths in a new login shell before
+closing the old one. Register [macSKK dictionaries](#61-macskk-maintenance).
+Check that pressing Fn/Globe twice starts Dictation in TextEdit, Chrome and
+kitty after login.
 
 ## 5. Post Installation
 
@@ -213,34 +132,23 @@ gh auth login --expiring
 gh auth status -h github.com
 ```
 
-Expect `enabled` after Home Manager activation. Verify the active account
-and expiry. Older sessions need a fresh login to opt in. Revoking the
-GitHub CLI app on GitHub affects all machines.
+Expect `enabled`. Check account and expiry. Older sessions need a new login.
+Revoking the CLI app affects every machine. Never share tokens or device codes.
 
-For GitHub Projects, check the account and `project` scope in the same
-shell, OS account and `GH_CONFIG_DIR` as the caller. `GH_TOKEN` and
-`GITHUB_TOKEN` take precedence over saved credentials. Update those at
-the source. Only for a saved login missing the scope, run
-`gh auth refresh -h github.com -s project` and check status again.
+For Projects, check the caller's account, `GH_CONFIG_DIR` and `project` scope.
+Fix overriding `GH_TOKEN` or `GITHUB_TOKEN` at the source. For a saved login
+missing the scope, run `gh auth refresh -h github.com -s project` and recheck.
 
-Fetch tokens at runtime with `gh auth token`. Never log, share or copy
-tokens or device codes between machines.
+### 5.2. Device setup
 
-### 5.2. Tailnet Lock
-
-Before using a new device, verify
-[Tailnet Lock](tailscale-operations.md#3-tailnet-lock-for-three-intended-devices).
-Transfer signing authority before retiring a signer. Never reinitialize the lock
-to replace a device.
-
-### 5.3. AWS CLI
+Verify
+[Tailnet Lock](tailscale-operations.md#3-tailnet-lock-for-three-intended-devices)
+before use. Transfer signing authority before retiring a signer.
 
 - [Configuring IAM Identity Center authentication with the AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 - [Configuration and credential file settings](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html)
 
-### 5.4. Web Browser
-
-Sync settings except passwords, addresses and Google Pay. Install the
+Sync browser settings except passwords, addresses and Google Pay. Install the
 Okta Browser Plugin and Slack Channels Grouping.
 
 - Google Japanese: `https://www.google.com/search?q=%s`
@@ -249,11 +157,9 @@ Okta Browser Plugin and Slack Channels Grouping.
 
 ## 6. Daily Usage
 
-Run from the checkout. For a user-only edit, use `nix run '.#switch'`. It
-replaces manually installed Skills.
-[Save authored files first](agent-configuration.md#61-choose-a-source). After
-setup, agents may apply user changes. The operator handles first setup, system
-changes, login and restarts.
+Run from the checkout. Before `switch`,
+[save authored Skills](agent-configuration.md#61-choose-a-source). It replaces
+manual installs.
 
 | Command                     | Effect                                                                                                                     |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -280,64 +186,48 @@ Check the Homebrew pin after activation and use
 
 ### 6.1. macSKK Maintenance
 
-`switch-darwin` installs macSKK without fetching dictionaries. To update the
-package or prepare missing dictionaries, run this when you can restart:
+`switch-darwin` installs the app. Run `nix run '.#macskk'` when you can
+restart. It upgrades only macSKK, attempts to restore the pin even on
+failure and downloads only missing dictionaries, preserving edits.
 
-```sh
-nix run '.#macskk'
-```
-
-This Darwin-only command temporarily unpins and upgrades only macSKK, then
-restores the pin even on failure. It reports a re-pin failure clearly. It also
-prepares any missing dictionaries in macSKK's sandboxed Dictionaries directory,
-even when the app package is already current. Existing files and user edits are
-left untouched; missing files are published atomically. Network access to the
-two public dictionary repositories is needed only when files are missing.
-
-At first setup, open macSKK settings and drag the prepared dictionary files into
-the dictionary list to register them. After an intentional package upgrade,
-restart the Mac manually, then verify Japanese input in a native app and kitty.
-The command prints the restart reminder before dictionary setup, so it still
-appears if a later dictionary fetch fails. It never kills processes, switches
-input sources, logs out, or restarts the machine. Run it when a restart is
-convenient; routine switches leave the current input session alone.
-
-If macSKK is listed but cannot be selected, compare TextEdit with kitty
-and Terminal. Record Secure Keyboard Entry status and whether selection
-recovers at the next login. Avoid restarting the input method mid-session.
-
-If `l` then `Ctrl-J` returns to hiragana but inserts a newline in kitty,
-enable **「1文字目を未変換扱い」** in macSKK Compatibility. Verify the
-prompt stays on one line. This worked with macSKK 2.21.0 and kitty 0.49.2,
-even though **「空文字挿入」** and discarding Ctrl-J in kitty did not help.
-The failure reproduced with `kitty --config NONE` and a line feed in
-`--debug-input`. See [macSKK #119](https://github.com/mtgto/macSKK/issues/119),
-[#362](https://github.com/mtgto/macSKK/pull/362) and
-[#364](https://github.com/mtgto/macSKK/pull/364).
+- First use: drag the prepared files into the macSKK dictionary list.
+- After an upgrade: restart manually and test Japanese input in TextEdit
+  and kitty. The command never restarts the Mac.
+- Cannot select macSKK: compare TextEdit, Terminal and kitty. Check Secure
+  Keyboard Entry and retry at next login without restarting the input method.
+- If `l` then `Ctrl-J` inserts a newline in kitty, enable
+  **「1文字目を未変換扱い」** in macSKK Compatibility and verify the prompt
+  stays on one line. See
+  [macSKK #119](https://github.com/mtgto/macSKK/issues/119).
 
 ## 7. Scheduled Nix Cleanup
 
-The one-day generation expiry in [daily usage](#6-daily-usage) runs
-independently of scheduled cleanup. A 30-day cleanup threshold does
-not guarantee 30 days of rollback history.
+The [one-day expiry](#6-daily-usage) limits rollback even with 30-day cleanup.
 
 - Ubuntu runs `nh clean` weekly with `--keep-since 30d --keep-one`.
   Keep the second Home Manager GC timer off.
 - macOS runs nix-darwin GC daily at noon with `--delete-older-than 30d`.
   The Home Manager launchd wrapper passes multiple flags as one argument.
 
-## 8. Manual Cache Cleanup
+## 8. Expand Ubuntu LVM root
 
-Check disk usage before removing any cache. Use the affected tool's own
-cleanup command and preserve credentials, project data and active builds.
+If the installer left a small root volume, check for free VG extents:
+
+```sh
+tools=$(nix build '.#go-tools' --no-link --print-out-paths)
+sudo "$tools/bin/extend-root-lvm" --check
+```
+
+Only for an existing LVM root with free extents, verify the reported VG/LV
+before running `sudo "$tools/bin/extend-root-lvm" --apply`. This leaves
+partitions and physical volumes unchanged.
 
 ## 9. Upgrade Nix
 
 ### 9.1. Ubuntu
 
-For a normal upgrade, do not re-run the curl installer. Upgrade the system Nix
-profile as root, then reload and restart `nix-daemon`. `--remove-all` avoids a
-profile conflict with the `nix-manual` output from the original installer:
+Upgrade the system profile. `--remove-all` avoids the installer's
+`nix-manual` conflict. Check the daemon and socket afterward.
 
 ```sh
 sudo -i sh -c 'nix-channel --update &&
@@ -345,11 +235,6 @@ sudo -i sh -c 'nix-channel --update &&
     --attr nixpkgs.nix nixpkgs.cacert &&
   systemctl daemon-reload &&
   systemctl restart nix-daemon'
-```
-
-Verify:
-
-```sh
 nix --version
 systemctl is-active nix-daemon.service nix-daemon.socket
 ```
@@ -376,23 +261,11 @@ nix-darwin manages the daemon, so skip the standalone installer.
 
 ## 10. Clipboard from Ubuntu to a Mac
 
-In Neovim inside the remote tmux session, yank a distinctive line with
-`yy`. Paste into a local Mac app with Command-V to verify the entire path.
-For the reverse direction, use the Mac terminal's paste action in insert
-mode. A remote tmux buffer can contain different text from the Mac clipboard.
+Yank a test line with `yy` in remote Neovim and paste into a Mac app with
+Command-V. To send text back, paste in insert mode. Vim users can use tmux
+copy mode. The outer terminal must allow OSC 52 writes.
 
-- `config/nvim/nvim/init.lua` sets `unnamedplus` and selects the tmux
-  clipboard provider on both hosts. Ordinary yanks use the `+` register.
-- `config/vim/vimrc` keeps Vim's default registers. Use tmux copy mode
-  when Vim has no clipboard provider.
-- `config/tmux/tmux.conf` enables `set-clipboard` and `allow-passthrough`.
-  Remote tmux sends clipboard writes over SSH through local tmux. The
-  outer Mac terminal must accept OSC 52 writes.
-
-### 10.1. Troubleshooting
-
-Use harmless test text. The following checks can replace the clipboard.
-Start in local macOS tmux, then repeat in remote Ubuntu tmux.
+Test in local tmux, then in remote tmux. This overwrites the clipboard.
 
 ```sh
 tmux show-options -s set-clipboard
