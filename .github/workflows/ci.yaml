@@ -43,6 +43,14 @@ jobs:
         with:
           github_access_token: ${{ github.token }}
 
+      - name: Verify PanePals release inputs for the initial pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.27.0 --repo i9wa4/tmux-panepals --json tagName,isDraft,isPrerelease,assets --jq '.tagName, .isDraft, .isPrerelease, (.assets[] | [.name,.digest] | @tsv)'
+          gh release download v0.27.0 --repo i9wa4/tmux-panepals -p checksums.txt -O -
+          nix flake metadata --json github:i9wa4/tmux-panepals/v0.27.0 | jq -c .locked
+
       - name: Verify GitHub Actions lockfile provenance
         env:
           GH_TOKEN: ${{ github.token }}
