@@ -13,6 +13,12 @@ nix flake check --print-build-logs
 git diff --check
 ```
 
+The Bash hook check builds and tests `shell-guard`. To build and test
+all Go tools locally without activating the configuration, run
+`nix build '.#go-tools' --no-link`. CI runs the full Go test, vet, lint and
+module checks when Go sources, dependencies, packaging, flake inputs or
+CI settings change.
+
 After changing Go dependencies or imports, run `go -C tools/go mod tidy` and
 `go -C tools/go mod vendor`. Commit the updated module files and
 `tools/go/vendor/` together.
