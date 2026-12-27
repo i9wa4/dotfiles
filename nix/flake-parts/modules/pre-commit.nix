@@ -189,7 +189,7 @@
           };
 
           # === Language-specific linters (dotfiles) ===
-          # The offline flake check builds and tests the vendored module separately.
+          # CI runs module checks separately when Go inputs change.
           go-tools = {
             enable = true;
             entry = "${pkgs.writeShellScript "check-go-tools" ''

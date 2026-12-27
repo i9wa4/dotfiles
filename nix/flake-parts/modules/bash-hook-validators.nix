@@ -2,11 +2,17 @@
 { lib, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       policy = import ../../home-manager/agents/shared/bash-policy.nix { inherit pkgs; };
       hook = import ../../home-manager/agents/shared/bash-hook.nix {
         inherit pkgs;
+        # Only the guard is invoked by the hook. Keep the full package for switch.
+        guard = config.packages.go-tools.overrideAttrs {
+          subPackages = [ "shell-guard" ];
+          preCheck = "go vet ./shell-guard";
+          postInstall = "";
+        };
         scriptsDir = "$PWD/fixture";
         deadline = "2s";
       };
