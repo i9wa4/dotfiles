@@ -59,7 +59,7 @@
     };
 
     panepals = {
-      url = "github:i9wa4/tmux-panepals/16da853f182257454191e5eb5593decc04d60ddc";
+      url = "github:i9wa4/tmux-panepals/f54dfad2876f64e6df8d791a80d0f7d068cd9028";
     };
     nix-overlay = {
       url = "github:i9wa4/nix-overlay";
