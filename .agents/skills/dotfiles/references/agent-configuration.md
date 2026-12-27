@@ -9,6 +9,12 @@ globally installed or loaded in unrelated repositories.
 
 ## 1. Source ownership
 
+Support the current configuration only. Breaking changes are acceptable.
+When replacing a setting, command or path, update its consumers, tests and
+documentation together. Remove old aliases, fallback readers and migration
+instructions unless the user explicitly requests compatibility. Report any
+impact on existing data. Removing support does not authorize deleting data.
+
 - `flake.nix` and `flake.lock` pin dependencies. `nix/flake-parts/modules/`
   chooses host composition and top-level outputs. `nix/nix-darwin/` owns common
   macOS system settings. `nix/home-manager/` owns user-session tools and
@@ -62,7 +68,7 @@ Human authorization still governs external actions.
 4. **Logic** — the owner checks requirements, edge cases and focused
    evidence. Include failure behavior, existing data and rollback.
 5. **Design** — the human or designated owner decides which module owns
-   a behavior. Explain cross-module changes and compatibility costs.
+   a behavior. Explain cross-module changes and their effects.
 6. **Architecture** — record the human decision before changing sandbox,
    credentials, role authority, CI strategy or publication boundaries.
 
@@ -117,9 +123,7 @@ for drift after changing shared inputs.
 - Both clients run the syntax check before permission evaluation. Passing the
   guard grants no permission. Do not rely on hook ordering across separate
   registrations or assume Codex will prompt on an ask result. See
-  [command approval](agent-command-approval-design.md),
-  [hook ownership](agent-hooks-architecture.md) and
-  [Bash policy](deny-bash-design.md).
+  [command approval and Bash hooks](agent-command-approval-design.md).
 - Check `claude --version` and `codex --version` before reviewing
   [Claude changes](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
   or [Codex releases](https://github.com/openai/codex/releases). Compare
@@ -193,13 +197,6 @@ An interrupted delivery can repeat. Check the original Slack post and
 sender before relying on their authority. Local acceptance does not prove
 Slack delivery or human receipt. Only an exact decision for the pending
 scope authorizes an action.
-
-For older installations with `channel-sync` and `channel-report-heredoc`,
-use the [legacy binding procedure and isolated trial results][legacy].
-Keep the binding and history until migration is verified. Follow the
-[cutover guide](panepals-cutover.md) for rollback.
-
-[legacy]: https://github.com/i9wa4/dotfiles/blob/07cadf89c835b52e9b8775e822e623e0cfad63a7/.agents/skills/dotfiles/references/panepals-integration-boundary.md#2-optional-top-level-external-channel
 
 ## 6. Skill maintenance
 

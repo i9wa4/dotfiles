@@ -96,17 +96,17 @@ assert_executable_deny_hint() {
     return 1
   fi
   reason=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
-  example=$(sed -n '/^panepals execute-heredoc /,/^POSTMAN_COMMAND$/p' <<<"$reason")
-  if [ -z "$example" ] || [ "$(tail -n 1 <<<"$example")" != POSTMAN_COMMAND ] ||
+  example=$(sed -n '/^panepals execute-heredoc /,/^PANEPALS_COMMAND_EXAMPLE$/p' <<<"$reason")
+  if [ -z "$example" ] || [ "$(tail -n 1 <<<"$example")" != PANEPALS_COMMAND_EXAMPLE ] ||
     ! bash -n <<<"$example"; then
     printf 'not ok - %s: hint example is incomplete or invalid Bash\n' "$name" >&2
     return 1
   fi
-  if [[ "$reason" != *$'\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command' ]]; then
+  if [[ "$reason" != *$'\nPANEPALS_COMMAND_EXAMPLE\nReplace pwd with the exact denied command' ]]; then
     printf 'not ok - %s: closing delimiter or suffix-absorbing prose is missing\n' "$name" >&2
     return 1
   fi
-  if [[ "$reason. Command: $command" != *$'\nPOSTMAN_COMMAND\nReplace pwd with the exact denied command. Command: '* ]]; then
+  if [[ "$reason. Command: $command" != *$'\nPANEPALS_COMMAND_EXAMPLE\nReplace pwd with the exact denied command. Command: '* ]]; then
     printf 'not ok - %s: rendered command suffix reaches the delimiter\n' "$name" >&2
     return 1
   fi
@@ -353,13 +353,13 @@ assert_allowed \
 
 # PanePals reply guidance uses message IDs containing both '-' and '.' in its
 # quoted delimiter. Keep the body synthetic so this test never sends mail.
-panepals_delimiter='POSTMAN_BODY_m-20261202T164428.660213000Z-5cqOCu'
+panepals_delimiter='PANEPALS_BODY_7f4c39b2'
 # shellcheck disable=SC2016 # literal substitutions are data inside the fixture
 printf -v generated_quoted_heredoc '%s\n%s\n%s' \
   "panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'" \
   'A literal `code` word and $(literal)' \
   "$panepals_delimiter"
-assert_allowed 'generated quoted direct-send delimiter' "$generated_quoted_heredoc"
+assert_allowed 'quoted direct-send example' "$generated_quoted_heredoc"
 
 # shellcheck disable=SC2016 # literal substitution must remain unsafe when unquoted
 printf -v generated_unquoted_heredoc '%s\n%s\n%s' \
@@ -377,7 +377,7 @@ printf -v quoted_subcommand_unquoted '%s\n%s\n%s' \
   "$panepals_delimiter"
 # shellcheck disable=SC2016 # literal command substitution is unsafe fixture data
 printf -v absolute_cli_unquoted '%s\n%s\n%s' \
-  "/opt/postman/bin/panepals send-heredoc --to m-REDACTED <<$panepals_delimiter" \
+  "/opt/panepals/bin/panepals send-heredoc --to m-REDACTED <<$panepals_delimiter" \
   '$(whoami)' \
   "$panepals_delimiter"
 assert_denied 'quoted direct-send subcommand stays on send lane' "$quoted_subcommand_unquoted" send

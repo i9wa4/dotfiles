@@ -193,15 +193,12 @@ let
         "-T"
       ];
       anchored = false;
-      justification = "tmux pane-title renames are denied because role identity depends on pane_title; keep the current pane title and report the needed role change instead";
+      justification = "tmux pane-title renames are denied because some unbound panes still use title-based discovery; keep the current pane title and report the needed role change instead";
       claudeSettingsJson = true;
     }
   ];
 
-  # Allowed-command SSOT (default-deny gate, checked before these deny
-  # patterns). The former standalone `allowPrefixBypass` mechanism
-  # (bypassing the deny check for `tmux-a2a-postman`) is retired in favor
-  # of that tool having a first-class, self-contained entry there.
+  # Check the shared allowlist before selecting a denial reason.
   allowedBash = import ./bash-commands-allowed.nix { };
 
   # Hook arg-value strip: for each arg name listed here, the quoted value
