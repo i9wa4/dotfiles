@@ -259,13 +259,7 @@ let
         printf '%s\n' ${lib.concatMapStringsSep " " lib.escapeShellArg referenceOnlyFlatNames} \
           >"$out/${installManifest.reference.skills.ownershipMarker}.manifest"
         ${lib.concatMapStringsSep "\n" (
-          id:
-          let
-            flatName = builtins.baseNameOf id;
-          in
-          ''
-            ln -s ${lib.escapeShellArg "${referenceOnlyBundle}/${id}"} "$out/${flatName}"
-          ''
+          id: ''ln -s ${lib.escapeShellArg "${referenceOnlyBundle}/${id}"} "$out/"''
         ) (lib.attrNames referenceOnlySelection)}
       '';
 in
@@ -342,55 +336,31 @@ in
     home.activation = {
       agent-skills = lib.mkForce (
         lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          dest="${installManifest.claude.skills.dest}"
-          marker="$dest/.agent-skills-managed.json"
-          force=0
-          skip=0
-
-          if [ -e "$dest" ] && [ ! -L "$dest" ] && [ ! -d "$dest" ]; then
-            echo "agent-skills: skipping non-directory Claude skill tree at $dest" >&2
-            skip=1
-          fi
-
-          if [ "$skip" -eq 0 ] && [ -d "$dest" ] && [ ! -f "$marker" ]; then
-            unmanaged=0
-            for entry in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
-              if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
-                continue
-              fi
-              if [ "$entry" = "$dest/.system" ]; then
-                continue
-              fi
-
-              target="$(${pkgs.coreutils}/bin/readlink -f "$entry" 2>/dev/null || true)"
-              case "$target" in
-              /nix/store/*) ;;
-              *)
-                echo "agent-skills: found unmanaged Claude skill entry: $entry" >&2
-                unmanaged=1
-                ;;
-              esac
-            done
-
-            if [ "$unmanaged" -ne 0 ]; then
-              echo "agent-skills: skipping unmanaged Claude skill tree at $dest; set AGENT_SKILLS_FORCE=1 to replace it" >&2
-              skip=1
-            else
-              force=1
+          (
+            dest="${installManifest.claude.skills.dest}"
+            if [ -e "$dest" ] && [ ! -L "$dest" ] && [ ! -d "$dest" ]; then
+              echo "agent-skills: skipping non-directory Claude skill tree at $dest" >&2
+              exit 0
             fi
-          fi
 
-          if [ "$skip" -ne 0 ]; then
-            :
-          elif [ "$force" -eq 1 ]; then
-            AGENT_SKILLS_FORCE=1 ${claudeHomeSkillsInstall}/bin/skills-install-claude-home || {
+            # Only adopt an unmarked tree if every non-system entry resolves to the store.
+            if [ -d "$dest" ] && [ ! -f "$dest/.agent-skills-managed.json" ]; then
+              for entry in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
+                [ -e "$entry" ] || [ -L "$entry" ] || continue
+                [ "$entry" != "$dest/.system" ] || continue
+                case "$(${pkgs.coreutils}/bin/readlink -f "$entry" 2>/dev/null || true)" in
+                /nix/store/*) ;;
+                *)
+                  echo "agent-skills: skipping unmanaged Claude skill tree at $entry" >&2
+                  exit 0
+                  ;;
+                esac
+              done
+              export AGENT_SKILLS_FORCE=1
+            fi
+            ${claudeHomeSkillsInstall}/bin/skills-install-claude-home ||
               echo "agent-skills: failed to synchronize Claude skill tree at $dest; continuing" >&2
-            }
-          else
-            ${claudeHomeSkillsInstall}/bin/skills-install-claude-home || {
-              echo "agent-skills: failed to synchronize Claude skill tree at $dest; continuing" >&2
-            }
-          fi
+          )
         ''
       );
 
@@ -408,36 +378,22 @@ in
 
       agent-skills-reference-only = lib.hm.dag.entryAfter [ "agent-skills" "writeBoundary" ] ''
         dest="${installManifest.reference.skills.dest}"
-        ownershipMarker="${installManifest.reference.skills.ownershipMarker}"
-        marker="$dest/$ownershipMarker"
-
-        if [ -L "$dest" ]; then
-          echo "agent-skills: refusing to replace symlinked reference skill tree at $dest" >&2
-          exit 1
-        fi
-        if [ -e "$dest" ] && [ ! -d "$dest" ]; then
-          echo "agent-skills: refusing to replace non-directory reference skill tree at $dest" >&2
+        marker="$dest/${installManifest.reference.skills.ownershipMarker}"
+        if [ -L "$dest" ] || { [ -e "$dest" ] && [ ! -d "$dest" ]; }; then
+          echo "agent-skills: expected a real directory at $dest" >&2
           exit 1
         fi
         if [ -d "$dest" ] && [ ! -e "$marker" ]; then
-          unmanaged=0
           for entry in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
-            if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
-              continue
-            fi
-            target="$(${pkgs.coreutils}/bin/readlink "$entry" || true)"
-            case "$target" in
+            [ -e "$entry" ] || [ -L "$entry" ] || continue
+            case "$(${pkgs.coreutils}/bin/readlink "$entry" || true)" in
             *-agent-skills-reference-only-bundle/*) ;;
             *)
               echo "agent-skills: refusing to prune unmanaged reference skill entry: $entry" >&2
-              unmanaged=1
+              exit 1
               ;;
             esac
           done
-          if [ "$unmanaged" -ne 0 ]; then
-            echo "agent-skills: add $marker only after confirming $dest is owned by Home Manager" >&2
-            exit 1
-          fi
         fi
         mkdir -p "$dest"
         ${pkgs.rsync}/bin/rsync -a --delete \

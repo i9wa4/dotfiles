@@ -291,33 +291,17 @@
       /usr/bin/pmset -b displaysleep 15 sleep 30
       /usr/bin/pmset -c displaysleep 30 sleep 0
 
-      # Run as user (not root)
-      sudo -u ${username} bash -c '
-        # ------------------------------------------
-        # Keyboard: Custom shortcuts [default: none]
-        # Window > Move & Resize > Right: Ctrl + Option + .
-        # Window > Move & Resize > Left: Ctrl + Option + ,
-        # Note: dict-add requires activation script (cannot use CustomUserPreferences)
-        # ------------------------------------------
-        defaults write NSGlobalDomain NSUserKeyEquivalents -dict-add \
-          $'"'"'\033ウィンドウ\033移動とサイズ変更\033右'"'"' "^~."
-        defaults write NSGlobalDomain NSUserKeyEquivalents -dict-add \
-          $'"'"'\033ウィンドウ\033移動とサイズ変更\033左'"'"' "^~,"
+      user_defaults() { sudo -u ${pkgs.lib.escapeShellArg username} /usr/bin/defaults "$@"; }
 
-        # ------------------------------------------
-        # Dictation: press the Fn/Globe key twice to start Dictation.
-        # macOS 27.0.1 writes this modifier entry for Fn/Globe twice.
-        # Note: dict-add updates only key 164, preserving other shortcuts.
-        # ------------------------------------------
-        defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "164" \
-          '"'"'<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>8388608</integer><integer>18446744073701163007</integer></array><key>type</key><string>modifier</string></dict></dict>'"'"'
-
-        # ------------------------------------------
-        # Lock Screen: Screensaver idle time. macOS default is 1200 seconds.
-        # Note: -currentHost required for per-machine settings
-        # ------------------------------------------
-        defaults -currentHost write com.apple.screensaver idleTime -int 1800
-      '
+      # Update individual keys to preserve other shortcuts.
+      user_defaults write NSGlobalDomain NSUserKeyEquivalents -dict-add \
+        $'\033ウィンドウ\033移動とサイズ変更\033右' "^~."
+      user_defaults write NSGlobalDomain NSUserKeyEquivalents -dict-add \
+        $'\033ウィンドウ\033移動とサイズ変更\033左' "^~,"
+      # Dictation on double Fn/Globe (macOS 27).
+      user_defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "164" \
+        '<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>8388608</integer><integer>18446744073701163007</integer></array><key>type</key><string>modifier</string></dict></dict>'
+      user_defaults -currentHost write com.apple.screensaver idleTime -int 1800
     '';
 
     # Set Git commit hash for darwin-hierarchical versioning
