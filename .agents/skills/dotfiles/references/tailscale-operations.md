@@ -407,8 +407,8 @@ log show --last 1h --style compact \
 log show --last 1h --style compact --predicate 'process == "tailscaled"'
 ```
 
-Record the time of the failed `switch` or reboot alongside the launchd output
-and logs. `launchctl print` proves that the job is registered, not that the
+Record when `switch-darwin` or reboot failed. Save the launchd logs.
+`launchctl print` proves that the job is registered, not that the
 daemon has finished waiting, is running, or answers the CLI. A login-required
 response from `tailscale status` differs from `failed to connect to local
 Tailscale service`; investigate authentication separately if the daemon is
@@ -444,5 +444,4 @@ sudo launchctl bootstrap system \
 Repeat the checks in section 5.1. Confirm that `tailscaled` is running and
 `tailscale status` can contact it. If it still cannot, preserve the launchd
 and daemon logs before trying another reload. Verify the same checks after
-the next successful `switch` and after reboot; manual reloading alone does
-not close [#422](https://github.com/i9wa4/dotfiles/issues/422).
+the next `switch-darwin` and reboot. A manual reload alone cannot close [#422](https://github.com/i9wa4/dotfiles/issues/422).

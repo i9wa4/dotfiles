@@ -415,11 +415,14 @@ gh auth status -h github.com
 ## 6. Daily Usage
 
 - `nix run '.#switch'` applies Home Manager on either OS without sudo or a
-  host prompt. It expires Home Manager generations older than one day.
+  host prompt. It leaves tailscaled running and expires Home Manager
+  generations older than one day.
 - `nix run '.#switch-darwin'` applies nix-darwin, Homebrew and tailscaled.
   It expires system generations older than one day. It reuses the macOS
   HostName or prompts for an unknown host. Append `-- --select` to reselect.
-- `nix run '.#switch-ubuntu'` installs or updates the Ubuntu systemd unit.
+- `nix run '.#switch-ubuntu'` manages the Ubuntu tailscaled unit. A changed
+  unit or Nix store path restarts tailscaled and can interrupt SSH.
+- `nix run '.#apt-upgrade'` upgrades Ubuntu packages separately with sudo.
 - `nix run '.#update'` updates flake inputs without activating them.
 - `nix flake check` checks the configuration.
 
@@ -433,7 +436,7 @@ after Tailscale updates. Only the operator runs the system commands.
 
 For Ubuntu storage, see [root expansion](#33-expand-ubuntu-lvm-root-if-needed).
 
-Both Mac profiles pin Chrome and macSKK during normal switches.
+Both Mac profiles pin Chrome and macSKK during `switch-darwin`.
 Check the Homebrew pin after activation and use
 `chrome://settings/help` to check for updates in Chrome.
 
