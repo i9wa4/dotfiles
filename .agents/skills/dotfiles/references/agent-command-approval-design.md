@@ -15,14 +15,13 @@ command before evaluating permissions.
 1. `tools/go/shell-guard` parses one simple Bash command. It rejects malformed
    input, lists, pipelines, background jobs and command or process
    substitutions. Run each command separately. Quoted heredoc bodies stay
-   literal. The shell can expand unquoted bodies, so they remain visible to
-   the checks. A successful parse grants no approval.
-2. `nix/home-manager/agents/scripts/pretooluse-deny-bash.sh` checks
-   the generated allowlist, argument shapes and sensitive paths. It handles
-   grep, rg and ripgrep separately. A shell wrapper such as `bash -c`
-   cannot inherit approval from its contents. Unlisted commands are denied.
-   A matching deny pattern supplies a specific reason. Otherwise the hook
-   returns the generic denial.
+   literal. Use a quoted delimiter for message bodies. An unquoted
+   heredoc with live expansions cannot pass automatic review.
+2. The same Go process checks literal arguments against the shared Nix
+   allowlist. A shell wrapper such as `bash -c` cannot inherit approval
+   from its contents. Variables, arithmetic, Git configuration overrides
+   and unlisted commands do not pass automatically. A silent success
+   continues to client permissions.
 3. Follow the denial instructions for an eligible single command. Never
    route a syntax rejection through another shell, tmux or an approver.
 
@@ -89,33 +88,18 @@ schema and safe recovery remain upstream-owned.
 
 ## 3. Maintain the shared policy
 
-Keep shared logic in one script. Normalize payloads at the client boundary.
-Reserve `claude-` and `codex-` prefixes for client-specific scripts. Use
-`common-` for scripts taking a runtime argument. See the
-[configuration rules](agent-configuration.md#4-working-rules).
+Edit `nix/home-manager/agents/shared/bash-policy.nix` for the command list,
+specific denial hints and Claude's native deny rules. Nix renders the same
+policy and `allowed-bash-commands.txt` for both clients. Keep the PanePals
+CLI available so the requester can reach the review channel.
 
-Edit the sources in `nix/home-manager/agents/shared/`. Both clients load
-the generated `deny-bash-patterns.sh` from their managed scripts directory.
-The `claudeCode.patternsFile` output contains both pattern lists.
+Review argument constraints in `tools/go/shell-guard/policy.go` before
+adding a command. An entry matches complete leading arguments and permits
+additional arguments subject to those checks. Check file access, output
+options and indirect execution. Do not grant a whole command family when
+only one subcommand is needed.
 
-- `bash-commands-allowed.nix` generates `ALLOW_PATTERNS`. Review the entire
-  command and its arguments. Ordinary entries must be side-effect-free and
-  cannot hide another command. The explicit `panepals` entry keeps the
-  review channel reachable. Its typed execution path has its own approval
-  rules and can run source in a fresh shell.
-- `bash-commands-denied.nix` generates `DENY_PATTERNS`. Set
-  `claudeSettingsJson = true` to also emit a native Claude
-  `Bash(<glob>)` deny rule through `claudeCode.denyPermissions`.
-  The default `anchored = true` matches the first token. Use false for
-  targets behind wrappers such as `sudo` or `env`. Test long and short
-  options and word boundaries. Use `hookRegex` only when the generated
-  expression cannot distinguish the needed cases.
-- `stripDataArgs` removes quoted message values before both pattern checks.
-  Only strip text that cannot hide relevant tokens. For example,
-  `git commit -m "msg" --amend` must retain its specific denial reason.
-
-Run `nix flake check`. The `go-tools` check tests the parser.
-`bash-hook-validators` renders inputs for `validate-pretooluse-deny-bash.sh`
-and `validate-allowed-bash-lookup.sh`. It tests the wrapper with missing and
-stalled policies, an allowed command, a syntax rejection and a denied command.
-These tests start the wrapper directly. They cannot verify client startup.
+Run `nix flake check`. The Go tests cover syntax and argument decisions.
+`bash-hook-validators` runs the wrapper against the generated policy and
+checks missing, invalid and stalled policy reads. Neither check establishes
+how installed clients handle a failure to start the wrapper.

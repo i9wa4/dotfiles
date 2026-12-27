@@ -523,10 +523,8 @@ Each entry lists the setting, recorded reason, revisit condition, and evidence.
 - **Shared Bash command-deny policy enforced through the Codex**; `PreToolUse`
   matcher=`Bash`; `default.rules` is not generated for the shared deny set.; —;
   [X:208][5a]
-- **Shared Bash deny patterns**; Codex CLI hooks (`bash-commands-denied.nix`
-  SSOT; both runtimes consume).; —; [X:218][5c]
-- **Shared Bash deny script**; patterns: `pretooluse-deny-bash.sh` (no runtime
-  prefix) is invoked by both Claude and Codex.; —; [X:220][5d]
+- **Shared Bash policy** lives in `bash-policy.nix`. [X:218][5c]
+- **Shared Bash hook** runs `shell-guard` for both clients. [X:220][5d]
 - **Shared Bash deny repair guidance**; repair guidance for both Claude Code and
   Codex CLI; —; [X:226][5e]
 - **Compaction** uses Codex defaults. Previous fixed threshold: [X:228][5f]

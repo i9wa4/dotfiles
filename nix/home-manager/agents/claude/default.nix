@@ -17,8 +17,8 @@ let
       ;
     homeDir = config.home.homeDirectory;
   };
-  deniedBash = import ../shared/bash-commands-denied.nix { inherit pkgs; };
-  inherit (deniedBash) scriptsDir;
+  bashPolicy = import ../shared/bash-policy.nix { inherit pkgs; };
+  inherit (bashPolicy) scriptsDir;
 
   # Transform MCP servers for claude mcp add-json (add type, drop the local
   # autoApprove field, filter empty attrs)
@@ -102,7 +102,7 @@ let
       # both confirmed this Read/Edit-tool-level enforcement is still
       # active as of this change. It was removed anyway, by explicit
       # informed user decision, in favor of relying solely on the shared
-      # Bash-hook layer (pretooluse-deny-bash.sh, byte-identical across
+      # Bash-hook layer (shell-guard, byte-identical across
       # Claude Code and Codex CLI) for command-level protection -- matching
       # #363's direction of keeping this surface Bash-deny-only rather than
       # adding a Codex-side enforcing write hook with no Claude equivalent.
@@ -111,7 +111,7 @@ let
       # the turn indefinitely with no human to answer. Denying the tool made
       # the agent proceed on its own judgement instead.
       allow = mcpAllowedTools;
-      deny = deniedBash.claudeCode.denyPermissions ++ [ "AskUserQuestion" ];
+      deny = bashPolicy.denyPermissions ++ [ "AskUserQuestion" ];
     };
     showThinkingSummaries = true;
     statusLine = {
