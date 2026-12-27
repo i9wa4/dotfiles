@@ -35,18 +35,22 @@ in
             nativeBuildInputs = [ pkgs.tmux ];
           }
           ''
-            export HOME=$PWD
+            export HOME=$PWD LANG=C.UTF-8 LC_ALL=C.UTF-8
+            set -x
             mkdir -p .config
             touch .config/tmux-plugins.conf
             tmux -S "$PWD/test.sock" -f /dev/null new-session -d -x 120 -y 25 'sleep 120'
             t() { tmux -S "$PWD/test.sock" "$@"; }
             trap 't kill-server' EXIT
             t source-file ${../../config/tmux/tmux.conf}
+            t show-options -gwv pane-border-format
+            t show-options -gv @pane-label
             t select-pane -T 'Test title'
             t set-option -p @panepals_role builder
-            t display-message -p '#{E:pane-border-format}' | grep -E '> .*\[builder\].*│ Test title >'
+            t display-message -p '#{pane_width} #{@panepals_role} #{pane_title} #{E:@pane-label} #{E:pane-border-format}'
+            t display-message -p '#{E:pane-border-format}' | tee /dev/stderr | grep -E '> .*\[builder\].*│ Test title >'
             t set-option -pu @panepals_role
-            t display-message -p '#{E:pane-border-format}' | grep -E '> .*│ Test title >'
+            t display-message -p '#{E:pane-border-format}' | tee /dev/stderr | grep -E '> .*│ Test title >'
             touch "$out"
           '';
       packages = {
