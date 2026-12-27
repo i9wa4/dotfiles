@@ -87,7 +87,7 @@ in
 
   perSystem =
     { pkgs, system, ... }:
-    lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+    lib.optionalAttrs (lib.hasSuffix "linux" system) (
       let
         configuration = mkHomeConfiguration {
           system = "aarch64-linux";
