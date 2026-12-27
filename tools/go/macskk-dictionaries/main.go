@@ -33,7 +33,7 @@ func main() {
 }
 
 func install(dir string, clone func(string, string) error) (err error) {
-	if err = os.MkdirAll(dir, 0755); err != nil {
+	if err = os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	for _, group := range []struct {
@@ -70,7 +70,7 @@ func install(dir string, clone func(string, string) error) (err error) {
 			if !info.Mode().IsRegular() || info.Size() == 0 {
 				return fmt.Errorf("invalid dictionary: %s", name)
 			}
-			if e = os.Chmod(source, 0600); e != nil {
+			if e = os.Chmod(source, 0o600); e != nil {
 				return e
 			}
 			if e = os.Link(source, target); e != nil && !errors.Is(e, os.ErrExist) {

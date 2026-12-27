@@ -15,7 +15,7 @@ func TestInstall(t *testing.T) {
 	}
 	write := func(file, body string) {
 		t.Helper()
-		if err := os.WriteFile(file, []byte(body), 0600); err != nil {
+		if err := os.WriteFile(file, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
