@@ -29,6 +29,26 @@ in
       ...
     }:
     {
+      checks.tmux-label =
+        pkgs.runCommand "test-tmux-label"
+          {
+            nativeBuildInputs = [ pkgs.tmux ];
+          }
+          ''
+            export HOME=$PWD
+            mkdir -p .config
+            touch .config/tmux-plugins.conf
+            tmux -S "$PWD/test.sock" -f /dev/null new-session -d -x 120 -y 25 'sleep 120'
+            t() { tmux -S "$PWD/test.sock" "$@"; }
+            trap 't kill-server' EXIT
+            t source-file ${../../config/tmux/tmux.conf}
+            t select-pane -T 'Test title'
+            t set-option -p @panepals_role builder
+            t display-message -p '#{E:pane-border-format}' | grep -E '> .*\[builder\].*│ Test title >'
+            t set-option -pu @panepals_role
+            t display-message -p '#{E:pane-border-format}' | grep -E '> .*│ Test title >'
+            touch "$out"
+          '';
       packages = {
         go-tools = pkgs.callPackage ../packages/go-tools.nix { };
         inherit (pkgs) gh-actions-lock;
