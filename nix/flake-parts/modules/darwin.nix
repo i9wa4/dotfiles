@@ -65,6 +65,9 @@ let
       brews ? commonHomebrewBrews,
       casks ? [ ],
     }:
+    let
+      macskk = "${inputs.self.packages.${system}.go-tools}/bin/macskk-maintenance";
+    in
     nix-darwin.lib.darwinSystem {
       inherit system;
       specialArgs = {
@@ -118,9 +121,7 @@ let
                 sudo --user=${lib.escapeShellArg username} --set-home \
                   env HOMEBREW_NO_AUTO_UPDATE=1 PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "$@"
               }
-              if ! brew_user ${
-                inputs.self.packages.${system}.go-tools
-              }/bin/macskk-maintenance pin-existing /opt/homebrew/bin/brew; then
+              if ! brew_user ${macskk} pin-existing /opt/homebrew/bin/brew; then
                 echo >&2 "macSKK pin preflight failed; refusing an unprotected Homebrew Bundle run"
                 exit 1
               fi

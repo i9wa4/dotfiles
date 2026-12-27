@@ -68,19 +68,17 @@
 
                   service_status() { sudo launchctl print system/${tailscaledLabel}; }
                   sudo launchctl enable system/${tailscaledLabel}
-                  if ! service_status >/dev/null 2>&1; then
+                  service_status >/dev/null 2>&1 ||
                     sudo launchctl bootstrap system /Library/LaunchDaemons/${tailscaledLabel}.plist
-                  fi
                   # Without -k, kickstart leaves a running daemon alone.
                   sudo launchctl kickstart system/${tailscaledLabel}
                 ''
               else
                 ''
-                  access_token=$(${lib.getExe pkgs.gh} auth token)
-                  nix run --access-tokens "github.com=$access_token" \
-                    home-manager -- switch -b backup --flake '.#ubuntu' --impure
-                  nix run --access-tokens "github.com=$access_token" \
-                    home-manager -- expire-generations '-1 days'
+                  access_token=$(${gh} auth token)
+                  hm() { nix run --access-tokens "github.com=$access_token" home-manager -- "$@"; }
+                  hm switch -b backup --flake '.#ubuntu' --impure
+                  hm expire-generations '-1 days'
 
                   service_status() { sudo systemctl status --no-pager tailscaled; }
                   unit=/etc/systemd/system/tailscaled.service
@@ -98,19 +96,14 @@
 
             # Registration is not readiness: the wrapper may still be
             # waiting for /nix/store, or tailscaled may have exited.
-            for ((attempt = 1; attempt <= 12; attempt++)); do
-              if tailscale_status_error=$(
+            for attempt in {1..12}; do
+              last_error=$(
                 ${pkgs.coreutils}/bin/timeout --kill-after=2s 5s \
                   ${pkgs.tailscale}/bin/tailscale status --json 2>&1 >/dev/null
-              ); then
-                exit 0
-              fi
+              ) && exit 0
               [ "$attempt" -eq 12 ] || sleep 1
             done
-            printf 'tailscaled did not answer the local CLI after 12 attempts\n' >&2
-            if [ -n "$tailscale_status_error" ]; then
-              printf 'Last tailscale status error: %s\n' "$tailscale_status_error" >&2
-            fi
+            printf 'tailscaled did not answer the local CLI after 12 attempts%s\n' "''${last_error:+: $last_error}" >&2
             service_status >&2 || true
             exit 1
           ''}/bin/switch";
