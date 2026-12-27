@@ -692,8 +692,7 @@ extract_heredoc_delimiters() {
 #
 # Also rewrites a bare newline between two TOP-LEVEL lines into a `;`
 # (issue #358). Real bash treats such a newline as a statement separator,
-# exactly like `;` -- but `walk_bash_fragments` (and its duplicate in
-# check_bash_command_for_denials) never did, so a live, non-allowlisted
+# exactly like `;`. Without this conversion, a live, non-allowlisted
 # command placed on the line right after a heredoc's closing delimiter was
 # scanned as part of the SAME fragment as the heredoc-bearing prefix, and
 # inherited whatever allow decision that prefix's leading token earned.
@@ -1687,7 +1686,6 @@ coreutils_fragment_is_safe_allow() {
 # shellcheck disable=SC2329 # invoked indirectly via walk_bash_fragments
 check_bash_fragment_for_allow() {
   local fragment="$1"
-  local original_fragment
   local inner_script
   local i
 
@@ -1699,7 +1697,7 @@ check_bash_fragment_for_allow() {
   fi
 
   if inner_script="$(unwrap_shell_wrapper "$fragment")"; then
-    check_bash_command_for_allow "$inner_script"
+    walk_bash_fragments "$inner_script" check_bash_fragment_for_allow
     return $?
   fi
 
@@ -1730,7 +1728,6 @@ check_bash_fragment_for_allow() {
     return 1
   fi
 
-  original_fragment="$fragment"
   fragment="$(strip_data_arg_values "$fragment")"
 
   for i in "${!ALLOW_PATTERNS[@]}"; do
@@ -1742,7 +1739,9 @@ check_bash_fragment_for_allow() {
   return 1
 }
 
-check_bash_fragment_for_denials() {
+# The allow pass already failed. Stop at the first specific explanation.
+# shellcheck disable=SC2329 # invoked indirectly via walk_bash_fragments
+explain_denied_fragment() {
   local fragment="$1"
   local original_fragment
   local inner_script
@@ -1750,13 +1749,11 @@ check_bash_fragment_for_denials() {
 
   fragment="$(trim_bash_fragment "$fragment")"
   if [ -z "$fragment" ]; then
-    return 1
+    return 0
   fi
 
   if inner_script="$(unwrap_shell_wrapper "$fragment")"; then
-    if check_bash_command_for_denials "$inner_script"; then
-      return 0
-    fi
+    walk_bash_fragments "$inner_script" explain_denied_fragment || exit 1
   fi
 
   original_fragment="$fragment"
@@ -1765,18 +1762,15 @@ check_bash_fragment_for_denials() {
   for i in "${!DENY_PATTERNS[@]}"; do
     if [[ $fragment =~ ${DENY_PATTERNS[$i]} ]]; then
       emit_deny_payload "$original_fragment" "${DENY_JUSTIFICATIONS[$i]}"
-      return 0
+      exit 0
     fi
   done
 
-  return 1
+  return 0
 }
 
-# Split command_text on top-level shell operators (;&|), respecting
-# quotes, and evaluate every resulting fragment with the supplied
-# per-fragment checker function name. Returns 0 only if the checker
-# accepted every fragment (used for the allow pass, where all fragments
-# must be individually safe); returns 1 as soon as one fragment fails.
+# Split top-level operators once per pass, including inside shell wrappers.
+# Stop on the first failed allow check or exit on a specific denial.
 walk_bash_fragments() {
   local command_text="$1"
   local checker="$2"
@@ -1845,80 +1839,6 @@ walk_bash_fragments() {
   fi
 
   return 0
-}
-
-check_bash_command_for_allow() {
-  walk_bash_fragments "$1" check_bash_fragment_for_allow
-}
-
-check_bash_command_for_denials() {
-  local command_text="$1"
-  local fragment
-  local char
-  local index
-  local single_quoted=0
-  local double_quoted=0
-  local escaped=0
-
-  command_text="$(trim_bash_fragment "$command_text")"
-  if [ -z "$command_text" ]; then
-    return 1
-  fi
-
-  fragment=""
-
-  # Split only on top-level shell operators so quoted wrapper scripts stay intact.
-  for ((index = 0; index < ${#command_text}; index++)); do
-    char="${command_text:index:1}"
-
-    if [ "$escaped" -eq 1 ]; then
-      fragment+="$char"
-      escaped=0
-      continue
-    fi
-
-    if [ "$single_quoted" -eq 0 ] && [[ $char == \\ ]]; then
-      fragment+="$char"
-      escaped=1
-      continue
-    fi
-
-    if [ "$single_quoted" -eq 0 ] && [ "$char" = "'" ]; then
-      if [ "$single_quoted" -eq 1 ]; then
-        single_quoted=0
-      else
-        single_quoted=1
-      fi
-      fragment+="$char"
-      continue
-    fi
-
-    if [ "$single_quoted" -eq 0 ] && [ "$char" = '"' ]; then
-      if [ "$double_quoted" -eq 1 ]; then
-        double_quoted=0
-      else
-        double_quoted=1
-      fi
-      fragment+="$char"
-      continue
-    fi
-
-    if [ "$single_quoted" -eq 0 ] && [ "$double_quoted" -eq 0 ] && { [ "$char" = ";" ] || [ "$char" = "&" ] || [ "$char" = "|" ]; }; then
-      if check_bash_fragment_for_denials "$fragment"; then
-        return 0
-      fi
-      fragment=""
-      continue
-    fi
-
-    fragment+="$char"
-  done
-
-  if check_bash_fragment_for_denials "$fragment"; then
-    return 0
-  fi
-
-  return 1
 }
 
 # ── Decision ───────────────────────────────────────────────────────────
@@ -2025,14 +1945,12 @@ if check_grep_rg_allow "$MASKED_COMMAND"; then
   exit 0
 fi
 
-if check_bash_command_for_allow "$MASKED_COMMAND"; then
+if walk_bash_fragments "$MASKED_COMMAND" check_bash_fragment_for_allow; then
   emit_allow_success
   exit 0
 fi
 
-if check_bash_command_for_denials "$MASKED_COMMAND"; then
-  exit 0
-fi
+walk_bash_fragments "$MASKED_COMMAND" explain_denied_fragment || exit 1
 
 jq -n \
   --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${DENIAL_HINT}" \
