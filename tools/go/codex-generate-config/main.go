@@ -40,7 +40,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	config := generate(string(base), string(existing), root, required("MANAGED_START"), required("MANAGED_END"), repos)
+	config := generate(string(base), string(existing), root, repos)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		log.Fatal(err)
 	}
@@ -81,7 +81,10 @@ func discover(root string) ([]string, error) {
 }
 
 // Preserve project options and hook state across switches. Last duplicate wins.
-func generate(base, existing, root, start, end string, repos []string) string {
+func generate(base, existing, root string, repos []string) string {
+	const start = "# BEGIN DOTFILES NIX MANAGED CODEX CONFIG"
+	const end = "# END DOTFILES NIX MANAGED CODEX CONFIG"
+
 	project := regexp.MustCompile(`^\[projects\."([^"]+)"\]\s*(?:#.*)?$`)
 	hook := regexp.MustCompile(`^\[hooks\.state(?:\."[^"]+")?\]\s*(?:#.*)?$`)
 	table := regexp.MustCompile(`^\[.*\]\s*(?:#.*)?$`)

@@ -119,8 +119,6 @@ let
 
   # Base config file in Nix store (used as template by activation script)
   baseConfigFile = tomlFormat.generate "codex-config-base.toml" codexConfig;
-  managedConfigStart = "# BEGIN DOTFILES NIX MANAGED CODEX CONFIG";
-  managedConfigEnd = "# END DOTFILES NIX MANAGED CODEX CONFIG";
 
   configTools = pkgs.callPackage ../../../packages/go-tools.nix { };
 in
@@ -146,8 +144,6 @@ in
   home.activation.generateCodexConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     CODEX_BASE_CONFIG="${baseConfigFile}" \
       CODEX_GHQ_ROOT="${ghqRoot}" \
-      CODEX_MANAGED_START='${managedConfigStart}' \
-      CODEX_MANAGED_END='${managedConfigEnd}' \
       CODEX_OUTPUT="${homeDir}/.codex/config.toml" \
       ${configTools}/bin/codex-generate-config
   '';
