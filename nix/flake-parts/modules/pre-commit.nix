@@ -204,12 +204,6 @@
             require_serial = true;
           };
 
-          # Python (lint only - formatting is handled by treefmt)
-          ruff-check = {
-            enable = true;
-            entry = "${pkgs.ruff}/bin/ruff check --fix";
-            types = [ "python" ];
-          };
         };
       };
     };

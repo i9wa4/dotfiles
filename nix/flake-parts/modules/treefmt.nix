@@ -31,13 +31,6 @@ _: {
             indent_size = 2;
           };
 
-          # Python
-          ruff = {
-            enable = true;
-            format = true;
-            check = true;
-          };
-
           # Lua
           stylua.enable = true;
         };
