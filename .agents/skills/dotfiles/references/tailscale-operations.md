@@ -329,12 +329,32 @@ Stop if either recovery path is missing.
   `systemctl is-enabled ssh.socket ssh.service tailscaled.service`. A socket can
   start sshd on demand. Check the active listener as well as boot enablement.
 
-Use `sudo sshd -t` before reloading any configuration. Check the effective
-settings with [sshd -T](https://man.openbsd.org/sshd.8) and use `-C`
-for each applicable Match context. Confirm the intended account, public-key
-authentication, disabled password and keyboard-interactive authentication,
-and disabled direct root login. Check the host firewall separately. Tailnet
-grants alone cannot restrict direct LAN traffic.
+### 4.1. Prepare key-only access
+
+The [OpenSSH template](../../../../config/ssh/sshd_config.in) is inert.
+A switch leaves it untouched. After the recovery and peer checks above,
+replace `@ACCOUNT@` in a private copy with the single intended non-root
+login name. Use a literal name without wildcards. Never install the
+unrendered template.
+
+Check the [Include order](https://man.openbsd.org/sshd_config.5). Test the
+candidate in a copy of the full configuration with the host's existing includes.
+Most options take the first value. Multiple AllowUsers lines can expand the
+list. Review Match blocks and check both address families. Reject any effective
+configuration that permits another user or authentication method.
+
+```sh
+sudo sshd -t -f ./candidate
+sudo sshd -T -f ./candidate -C user=alice,host=peer,addr=192.0.2.1
+```
+
+Use [sshd -T](https://man.openbsd.org/sshd.8) with local values. Check root and
+a second account too. The template controls authentication only. It does not
+restrict the listening interface. Tailnet grants alone cannot block direct LAN
+access. Check the host firewall separately. Run `sudo sshd -t` before reloading
+any configuration.
+
+### 4.2. Verify and recover
 
 For each host, record the revision and the following outcomes without
 publishing addresses, credentials or machine identifiers.
@@ -353,7 +373,7 @@ publishing addresses, credentials or machine identifiers.
 If a new authorized session fails, keep the original session open. From the
 console restore the saved firewall and service settings, validate them and
 reload only the affected service. Recheck a new connection before ending
-the recovery session. This checklist does not install an access policy.
+the recovery session.
 
 ## 5. Recover the macOS Tailscale LaunchDaemon
 

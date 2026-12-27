@@ -1,0 +1,7 @@
+# Render the account locally. See Tailscale operations before use.
+AllowUsers @ACCOUNT@
+PermitRootLogin no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
