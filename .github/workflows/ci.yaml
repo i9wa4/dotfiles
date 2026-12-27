@@ -58,7 +58,8 @@ jobs:
           common=(nix/packages/go-tools.nix flake.nix flake.lock .github/workflows/ci.yaml)
           if [[ -z "$BASE" ]] || ! git diff --quiet "$BASE" HEAD -- "${common[@]}" \
             tools/go/shell-guard tools/go/internal tools/go/vendor tools/go/go.mod tools/go/go.sum \
-            nix/home-manager/agents nix/flake-parts/modules/bash-hook-validators.nix; then
+            nix/home-manager/agents/shared/bash-{hook,policy}.nix \
+            nix/flake-parts/modules/bash-hook-validators.nix; then
             nix build --no-link --print-build-logs '.#bash-hook-validators'
           fi
           if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- "${common[@]}" tools/go '.golangci*'; then
