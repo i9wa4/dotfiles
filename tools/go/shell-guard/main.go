@@ -195,7 +195,7 @@ func run(input []byte, dir string, out io.Writer) error {
 	data, err := os.ReadFile(filepath.Join(dir, "policy.json"))
 	var p policy
 	if err != nil || json.Unmarshal(data, &p) != nil || len(p.Allow) == 0 || len(p.Deny) == 0 {
-		return errors.New("Bash policy unavailable. Restore with nix run '.#switch'")
+		return errors.New("command policy unavailable. Restore with nix run '.#switch'")
 	}
 	reason := p.decide(stmt, raw)
 	if reason == "" {
