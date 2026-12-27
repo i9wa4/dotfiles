@@ -38,9 +38,6 @@ let
                 automatic = false;
               };
               settings = commonNixSettings // {
-                # Nix store optimisation via hard links (writes to ~/.config/nix/nix.conf)
-                # cf. nix-darwin's nix.optimise.automatic in nix-darwin/default.nix
-                # NOTE: nix.optimise module does not exist in HM standalone
                 auto-optimise-store = true;
               };
             };
