@@ -2,8 +2,9 @@
 
 Keep local access available for the first switch or a Tailscale upgrade.
 A changed service definition can interrupt SSH. On macOS, nix-darwin manages
-`/etc/resolver/ts.net` for MagicDNS. Check that file before migrating if
-you have custom resolver settings. The global DNS override stays off.
+the service. Leave `/etc/resolver/ts.net` to `tailscaled` so it can update
+both MagicDNS addresses. Keep custom backups outside `/etc/resolver`.
+The global DNS override stays off.
 On Ubuntu, a changed unit or Nix store path triggers a restart. An unchanged
 switch starts a stopped daemon on either platform.
 
