@@ -21,7 +21,6 @@
       isLinux = lib.hasSuffix "linux" system;
       gh = lib.getExe pkgs.gh;
       nix = lib.getExe pkgs.nix;
-      panepalsUpdateScript = ./../../../scripts/nix/input-update-panepals.sh;
       tailscaledLabel = "com.tailscale.tailscaled";
 
       # Standalone Home Manager cannot install a root systemd unit.
@@ -127,8 +126,7 @@
           program = "${pkgs.writeShellScriptBin "update" ''
             set -euo pipefail
             access_token=$(${gh} auth token)
-            PANEPALS_GH=${gh} PANEPALS_JQ=${lib.getExe pkgs.jq} PANEPALS_PYTHON=${lib.getExe pkgs.python3} \
-              ${pkgs.bash}/bin/bash ${panepalsUpdateScript}
+            PANEPALS_GH=${gh} ${config.packages.go-tools}/bin/input-update-panepals
             ${nix} flake update --access-tokens "github.com=$access_token"
           ''}/bin/update";
         };
@@ -138,7 +136,7 @@
           type = "app";
           program = "${pkgs.writeShellScriptBin "macskk" ''
             export PATH=${pkgs.git}/bin:$PATH
-            exec ${pkgs.bash}/bin/bash ${../../../scripts/nix/macskk-maintenance.sh} \
+            exec ${config.packages.go-tools}/bin/macskk-maintenance \
               maintain /opt/homebrew/bin/brew ${config.packages.go-tools}/bin/macskk-dictionaries
           ''}/bin/macskk";
         };

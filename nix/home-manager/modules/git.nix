@@ -7,7 +7,7 @@
 }:
 let
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-  sshSigner = pkgs.writeShellScript "git-ssh-sign" (builtins.readFile ./git-ssh-sign.sh);
+  sshSigner = "${pkgs.callPackage ../../packages/go-tools.nix { }}/bin/git-ssh-sign";
 in
 {
   # Git configuration (replaces Makefile git-config target)
@@ -65,7 +65,7 @@ in
       };
       ghq.root = ghqRoot;
       gpg.format = "ssh";
-      gpg.ssh.program = lib.mkIf isDarwin "${sshSigner}";
+      gpg.ssh.program = lib.mkIf isDarwin sshSigner;
       alias.signing-check = lib.mkIf isDarwin "!${sshSigner} --check";
       grep.lineNumber = true;
       http.sslVerify = true;

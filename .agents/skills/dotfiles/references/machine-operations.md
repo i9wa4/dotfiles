@@ -215,14 +215,15 @@ and LVM physical volume are much larger. From the dotfiles repository root,
 check this before regular use:
 
 ```sh
-sudo bash ./scripts/ubuntu/extend-root-lvm.sh --check
+tools=$(nix build '.#go-tools' --no-link --print-out-paths)
+sudo "$tools/bin/extend-root-lvm" --check
 ```
 
 If the check reports free VG extents for the root logical volume, review the
 reported VG/LV target and extend `/` with the managed helper:
 
 ```sh
-sudo bash ./scripts/ubuntu/extend-root-lvm.sh --apply
+sudo "$tools/bin/extend-root-lvm" --apply
 ```
 
 The helper only handles the common case where `/` is already on LVM and the VG

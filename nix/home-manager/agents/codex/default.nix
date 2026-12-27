@@ -122,15 +122,7 @@ let
   managedConfigStart = "# BEGIN DOTFILES NIX MANAGED CODEX CONFIG";
   managedConfigEnd = "# END DOTFILES NIX MANAGED CODEX CONFIG";
 
-  generateConfigScript = pkgs.writeShellApplication {
-    name = "codex-generate-config";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.fd
-      pkgs.python3
-    ];
-    text = builtins.readFile ../scripts/codex-generate-config.sh;
-  };
+  configTools = pkgs.callPackage ../../../packages/go-tools.nix { };
 in
 {
   home.file = {
@@ -153,12 +145,11 @@ in
   # Generate config.toml from Nix base config + dynamic trusted projects
   home.activation.generateCodexConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     CODEX_BASE_CONFIG="${baseConfigFile}" \
-      CODEX_GENERATE_CONFIG_PY="${../scripts}/codex-generate-config.py" \
       CODEX_GHQ_ROOT="${ghqRoot}" \
       CODEX_MANAGED_START='${managedConfigStart}' \
       CODEX_MANAGED_END='${managedConfigEnd}' \
       CODEX_OUTPUT="${homeDir}/.codex/config.toml" \
-      ${generateConfigScript}/bin/codex-generate-config
+      ${configTools}/bin/codex-generate-config
   '';
 
 }
