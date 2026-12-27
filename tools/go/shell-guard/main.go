@@ -141,21 +141,21 @@ func (p policy) decide(stmt *syntax.Stmt, raw string) string {
 	if len(args) == 0 {
 		return "Unsupported Git options."
 	}
-	if reason := p.denial(args); reason != "" {
-		return reason
-	}
 	for _, entry := range p.Allow {
 		prefix := strings.Fields(entry)
 		if len(prefix) > 0 && len(args) >= len(prefix) && slices.Equal(args[:len(prefix)], prefix) {
-			return checkArgs(cmd, args[1:], raw)
+			if reason := checkArgs(cmd, args[1:], raw); reason != "" {
+				return p.denialOr(args, reason)
+			}
+			return ""
 		}
 	}
-	return unlisted
+	return p.denialOr(args, unlisted)
 }
 
 const unlisted = "Command is not on the allowlist for automatic execution."
 
-func (p policy) denial(args []string) string {
+func (p policy) denialOr(args []string, fallback string) string {
 	// A quoted commit message is one argument, never a set of option tokens.
 	best := ""
 	for key := range p.Deny {
@@ -176,7 +176,10 @@ func (p policy) denial(args []string) string {
 			best = key
 		}
 	}
-	return p.Deny[best]
+	if best != "" && p.Deny[best] != "" {
+		return p.Deny[best]
+	}
+	return fallback
 }
 
 const example = `panepals execute-heredoc --reason 'Run the denied command' <<'PANEPALS_COMMAND_EXAMPLE'

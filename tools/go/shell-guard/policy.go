@@ -6,9 +6,14 @@ import (
 	"strings"
 )
 
-var secret = regexp.MustCompile(`(?i)\b((key|token|secret|credential|password)s?|api_key|secret_key|private_key|access_token)\b|(^|[\s/:=])(\.env(\.[^\s/:]*)?|\.ssh|id_rsa|id_ed25519|\.netrc|\.pgpass|\.npmrc|server\.pem|\.kube/config)([\s/:]|$)|(^|[\s:=])/etc/shadow([\s:]|$)`)
-var exampleEnv = regexp.MustCompile(`(^|[/:\s])\.env(rc|\.example)$`)
-var searchRisk = regexp.MustCompile(`(?i)key|token|secret|\.env|\.ssh|credential|password|rm |sudo |curl |wget `)
+var (
+	secret     = regexp.MustCompile(`(?i)\b((key|token|secret|credential|password)s?|api_key|secret_key|private_key|access_token)\b|(^|[\s/:=])(\.env(\.[^\s/:]*)?|\.ssh|id_rsa|id_ed25519|\.netrc|\.pgpass|\.npmrc|server\.pem|\.kube/config)([\s/:]|$)|(^|[\s:=])/etc/shadow([\s:]|$)`)
+	exampleEnv = regexp.MustCompile(`(^|[/:\s])\.env(rc|\.example)$`)
+	searchRisk = regexp.MustCompile(`(?i)key|token|secret|\.env|\.ssh|credential|password|rm |sudo |curl |wget `)
+	sortFlags  = strings.Fields(`ignore-leading-blanks dictionary-order ignore-case
+general-numeric-sort ignore-nonprinting month-sort human-numeric-sort numeric-sort
+random-sort reverse version-sort merge stable unique zero-terminated debug check help version`)
+)
 
 const protected = "Sensitive path or unsafe option. Check the exact arguments before requesting review."
 
@@ -68,7 +73,7 @@ func safeFilter(cmd string, args []string) bool {
 						return false
 					}
 				}
-				if !value && !slices.Contains(strings.Fields("ignore-leading-blanks dictionary-order ignore-case general-numeric-sort ignore-nonprinting month-sort human-numeric-sort numeric-sort random-sort reverse version-sort merge stable unique zero-terminated debug check help version"), name) {
+				if !value && !slices.Contains(sortFlags, name) {
 					return false
 				}
 			} else if !value && slices.Contains([]string{"skip-fields", "skip-chars", "check-chars"}, name) {

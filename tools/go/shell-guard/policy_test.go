@@ -7,12 +7,18 @@ import (
 
 // Test the argument checks with a minimal policy. Nix tests the deployed list.
 func TestPolicy(t *testing.T) {
-	p := policy{Allow: []string{"pwd", "echo", "cat", "git status", "git log", "git diff", "git show", "git branch", "grep", "rg", "sort", "uniq", "panepals", "backlog task list"}}
+	p := policy{
+		Allow: []string{
+			"pwd", "echo", "cat", "git status", "git log", "git diff", "git show",
+			"git branch", "grep", "rg", "sort", "uniq", "panepals", "backlog task list",
+		},
+		Deny: map[string]string{"git push": "push denied"},
+	}
 	for want, commands := range map[bool][]string{
 		true: {
 			"pwd", "echo 'a; b'", "cat 'a|b'", "cat .envrc .env.example token_bucket.py keybind.md",
 			"git --no-pager status", "git -C /tmp log --oneline", "git --git-dir=.git branch --list",
-			"git diff --name-only -- .env", "git log -- .env", "git show -s HEAD -- .env",
+			"git log -- push", "git diff --name-only -- .env", "git log -- .env", "git show -s HEAD -- .env",
 			"git diff -- ':(literal)a.txt'", "git show HEAD:README.md", "rg foo .env.example",
 			"sort -k1,1 -S 10M file", "sort --stable file", "sort -- -o", "uniq -f 1 file",
 			"backlog task list", "cat <<-EOF\n\tbody\n\tEOF", "panepals send-heredoc <<'MSG-1.2'\n$(literal) | <data>\nMSG-1.2",
