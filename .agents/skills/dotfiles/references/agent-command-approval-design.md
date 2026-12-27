@@ -19,7 +19,8 @@ command before evaluating permissions.
    the checks. A successful parse grants no approval.
 2. `nix/home-manager/agents/scripts/pretooluse-deny-bash.sh` checks
    the generated allowlist, argument shapes and sensitive paths. It handles
-   grep, rg and ripgrep separately. An unlisted command gets a denial.
+   grep, rg and ripgrep separately. A shell wrapper such as `bash -c`
+   cannot inherit approval from its contents. Unlisted commands are denied.
    A matching deny pattern supplies a specific reason. Otherwise the hook
    returns the generic denial.
 3. Follow the denial instructions for an eligible single command. Never

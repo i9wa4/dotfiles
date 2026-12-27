@@ -4,57 +4,10 @@ set -o nounset
 set -o pipefail
 set -o posix
 
-# pretooluse-deny-bash.sh - Bash command default-deny/allowlist hook
-# (shared by Claude/Codex)
-# Hook: PreToolUse | Matcher: Bash
-# Patterns: deny-bash-patterns.sh (generated from denied-bash-commands.nix
-# and allowed-bash-commands.nix; despite the filename, this now carries
-# both ALLOW_PATTERNS and DENY_PATTERNS -- renaming it is a separate,
-# larger diff across both Nix modules and is left for a follow-up).
-# Denies emit JSON (`hookSpecificOutput.permissionDecision=deny`). Allowlist
-# matches exit 0 with no JSON payload, which is the compatible "continue"
-# signal across the active Claude Code and Codex CLI hook runtimes.
-#
-# ── Model ──────────────────────────────────────────────────────────────
-#
-# Default-deny: every command is denied unless it matches an allow path. A
-# silent exit 0 means an explicit allowlist match, not "no opinion."
-#
-# Allow paths, checked in this order:
-#   1. check_grep_rg_allow: a dedicated, already approver-reviewed
-#      (twice) procedural rule for single-shape grep/rg/ripgrep
-#      invocations, absorbed here from the former standalone
-#      claude-pretooluse-allow-safe-grep.sh design (issue #342) rather
-#      than kept as a second, separately-maintained hook. Operates on
-#      the whole raw command, exactly as it did as a standalone hook --
-#      it already rejects any chaining/substitution/redirection
-#      metacharacter outright, so it does not participate in the
-#      per-fragment split below.
-#   2. ALLOW_PATTERNS (allowed-bash-commands.nix): per-fragment regex
-#      allowlist for simple, side-effect-free commands (ls, pwd, git
-#      status, the panepals entry that supersedes the old
-#      ALLOW_PREFIX_BYPASS mechanism, etc.).
-#
-# denied-bash-commands.nix's DENY_PATTERNS are NOT a second enforcement
-# gate. They no longer decide whether a command runs -- everything that
-# misses the allow paths above is denied regardless of whether it also
-# matches a DENY_PATTERNS entry. What DENY_PATTERNS still controls is
-# message quality: a command that is both off the allowlist and matches
-# a known-bad pattern here gets that pattern's specific, repair-oriented
-# justification; anything else off the allowlist gets a generic
-# not-on-the-allowlist message. Same outcome (denied) either way.
-#
-# Denials of direct message sends retain the direct send route; other denials
-# show how to request the command through `execute-heredoc`.
-#
-# Before any allow path runs, `mask_heredoc_bodies` strips heredoc BODY
-# lines out of the command text (issue #355). Heredoc bodies are literal
-# data -- PanePals message text in practice -- not live shell syntax; the
-# earlier #352/#354 fix already exempted the `<<`/`<<-`/`<<<` operator
-# marker itself from `fragment_has_risky_construct`, but left body lines
-# unprotected, so a Markdown-formatted body (backticks, `$(`, bare `<`/`>`)
-# still tripped a false deny before the `panepals` allow entry was
-# ever consulted.
+# shell-guard validates one direct command before this policy runs.
+# Only grep/rg and explicit allowlist matches continue silently. Deny
+# patterns refine the JSON explanation for commands outside the allowlist.
+# Inspect shell wrappers only to select a useful denial hint.
 
 # Fail closed (issue #619). Claude Code and Codex treat a PreToolUse hook that
 # exits non-zero (other than 2) as a non-blocking error and RUN the command, so
@@ -254,48 +207,6 @@ trim_bash_fragment() {
   printf '%s' "$fragment"
 }
 
-strip_one_quote_layer() {
-  local value="$1"
-  local first_char
-  local last_char
-
-  if [ "${#value}" -lt 2 ]; then
-    printf '%s' "$value"
-    return 0
-  fi
-
-  first_char="${value:0:1}"
-  last_char="${value: -1}"
-
-  if [[ $first_char == "'" && $last_char == "'" ]] || [[ $first_char == '"' && $last_char == '"' ]]; then
-    printf '%s' "${value:1:${#value}-2}"
-    return 0
-  fi
-
-  printf '%s' "$value"
-}
-
-unwrap_shell_wrapper() {
-  local fragment="$1"
-  local inner_script
-
-  if [[ $fragment =~ ^(bash|sh|zsh)[[:space:]]+-(lc|cl|c)[[:space:]]+(.+)$ ]]; then
-    inner_script="${BASH_REMATCH[3]}"
-    # `|| return 1` (issue #624): a failed substitution (for example a fork
-    # failure) must not return an EMPTY script with success. The callers run
-    # this inside `$(...)` as an `if` condition, so a failure reads as "not a
-    # shell wrapper" and the `bash -c ...` fragment is then checked as a plain
-    # command, which no allow pattern matches (default deny).
-    inner_script="$(trim_bash_fragment "$inner_script")" || return 1
-    inner_script="$(strip_one_quote_layer "$inner_script")" || return 1
-    inner_script="$(trim_bash_fragment "$inner_script")" || return 1
-    printf '%s' "$inner_script"
-    return 0
-  fi
-
-  return 1
-}
-
 # Replace the quoted value following each STRIP_DATA_ARGS arg with an empty
 # string before regex matching (deny OR allow). This neutralises false
 # positives from arg values that legitimately contain words like "rm" or
@@ -319,21 +230,8 @@ strip_data_arg_values() {
   printf '%s' "$fragment"
 }
 
-# Reject constructs that could smuggle additional commands past a
-# prefix-shaped allow match (e.g. "ls > /etc/passwd", "ls $(rm -rf /)",
-# "ls `evil`"). ALLOW_PATTERNS only checks a fragment's leading token, so
-# this guard must run before any allow-pattern match is trusted -- unlike
-# DENY_PATTERNS, where a false negative here would just miss a specific
-# friendlier message and fall through to the (still-safe) generic deny,
-# a false negative on the ALLOW side would incorrectly permit execution.
-# `;`, `&`, `|` are excluded from this list because the caller already
-# splits on those as top-level fragment separators before this check
-# runs; a literal one inside the current fragment would only be possible
-# inside quotes, which is data, not a live shell operator.
-#
-# Quote-aware: reuses the same char-by-char quote-tracking walk_bash_fragments
-# uses, rather than a naive substring case-match, so a backtick/$(/</> inside
-# a quoted argument (data) is not confused with a live shell metacharacter.
+# Never let an allowlisted prefix cover another command or a redirection.
+# Keep quoted operators literal when checking the masked command.
 # A run of two or more unquoted `<` is a heredoc (`<<`) or here-string
 # (`<<<`) marker, not input redirection -- unlike a bare single `<`, it never
 # reads from an arbitrary file, so it is not flagged. `>` gets no equivalent
@@ -390,7 +288,7 @@ fragment_has_risky_construct() {
     fi
 
     case "$char" in
-    '`')
+    ';' | '&' | '|' | '`')
       return 0
       ;;
     '$')
@@ -638,7 +536,7 @@ extract_heredoc_delimiters() {
 }
 
 # Mask heredoc BODY lines out of a raw (possibly multi-line) command before
-# it reaches the fragment-splitting/risky-construct scanners below. A
+# it reaches the risky-construct check below. A
 # heredoc body is arbitrary literal data -- PanePals message text in
 # practice -- not live shell syntax: a body line containing a bare
 # backtick, `$(`, `<`, or `>` (extremely common in Markdown-formatted
@@ -646,10 +544,7 @@ extract_heredoc_delimiters() {
 # redirection attempt. The quote-aware `<<`/`<<<` skip inside
 # fragment_has_risky_construct only protects the operator token itself, not
 # the body lines that follow it, which is exactly the gap this closes.
-# Neither `walk_bash_fragments` nor `fragment_has_risky_construct` treats a
-# bare newline as meaningful, so body lines are simply dropped rather than
-# replaced with placeholders -- the surrounding structure (operator line,
-# delimiter line, and anything after) is preserved unchanged.
+# Keep the operator and delimiter lines when dropping literal body text.
 #
 # Fail safe, not fail open, on a malformed/unclosed heredoc (issue #355
 # follow-up finding): body lines are buffered rather than dropped
@@ -864,12 +759,6 @@ emit_deny_payload() {
     --arg reason "Command denied: ${reason}"$'\n'"Fragment: $fragment"$'\n'"${DENIAL_HINT}" \
     '{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason } }' ||
     exit 1
-}
-
-emit_allow_success() {
-  # Codex rejects `permissionDecision: "allow"` in PreToolUse output. Exit 0
-  # without a payload for allowlist matches; deny paths still emit JSON.
-  :
 }
 
 # Check grep against the entire command before generic policy matching.
@@ -1685,20 +1574,7 @@ coreutils_fragment_is_safe_allow() {
 
 check_bash_fragment_for_allow() {
   local fragment="$1"
-  local inner_script
   local i
-
-  fragment="$(trim_bash_fragment "$fragment")" || exit 1
-  if [ -z "$fragment" ]; then
-    # An empty fragment (e.g. a trailing `;`) contributes nothing to run
-    # and is not itself a command to gate.
-    return 0
-  fi
-
-  if inner_script="$(unwrap_shell_wrapper "$fragment")"; then
-    walk_bash_fragments "$inner_script" allow
-    return $?
-  fi
 
   if fragment_has_risky_construct "$fragment"; then
     return 1
@@ -1741,20 +1617,9 @@ check_bash_fragment_for_allow() {
 # The allow pass already failed. Stop at the first specific explanation.
 explain_denied_fragment() {
   local fragment="$1"
-  local original_fragment
-  local inner_script
+  local original_fragment="$1"
   local i
 
-  fragment="$(trim_bash_fragment "$fragment")"
-  if [ -z "$fragment" ]; then
-    return 0
-  fi
-
-  if inner_script="$(unwrap_shell_wrapper "$fragment")"; then
-    walk_bash_fragments "$inner_script" explain || exit 1
-  fi
-
-  original_fragment="$fragment"
   fragment="$(strip_data_arg_values "$fragment")"
 
   for i in "${!DENY_PATTERNS[@]}"; do
@@ -1763,86 +1628,6 @@ explain_denied_fragment() {
       exit 0
     fi
   done
-
-  return 0
-}
-
-check_fragment() {
-  case "$1" in
-  allow) check_bash_fragment_for_allow "$2" ;;
-  explain) explain_denied_fragment "$2" ;;
-  *) exit 1 ;;
-  esac
-}
-
-# Split top-level operators once per pass, including inside shell wrappers.
-# Stop on the first failed allow check or exit on a specific denial.
-walk_bash_fragments() {
-  local command_text="$1"
-  local pass="$2"
-  local fragment
-  local char
-  local index
-  local single_quoted=0
-  local double_quoted=0
-  local escaped=0
-
-  command_text="$(trim_bash_fragment "$command_text")" || exit 1
-  if [ -z "$command_text" ]; then
-    return 0
-  fi
-
-  fragment=""
-
-  for ((index = 0; index < ${#command_text}; index++)); do
-    char="${command_text:index:1}"
-
-    if [ "$escaped" -eq 1 ]; then
-      fragment+="$char"
-      escaped=0
-      continue
-    fi
-
-    if [ "$single_quoted" -eq 0 ] && [[ $char == \\ ]]; then
-      fragment+="$char"
-      escaped=1
-      continue
-    fi
-
-    if [ "$double_quoted" -eq 0 ] && [ "$char" = "'" ]; then
-      if [ "$single_quoted" -eq 1 ]; then
-        single_quoted=0
-      else
-        single_quoted=1
-      fi
-      fragment+="$char"
-      continue
-    fi
-
-    if [ "$single_quoted" -eq 0 ] && [ "$char" = '"' ]; then
-      if [ "$double_quoted" -eq 1 ]; then
-        double_quoted=0
-      else
-        double_quoted=1
-      fi
-      fragment+="$char"
-      continue
-    fi
-
-    if [ "$single_quoted" -eq 0 ] && [ "$double_quoted" -eq 0 ] && { [ "$char" = ";" ] || [ "$char" = "&" ] || [ "$char" = "|" ]; }; then
-      if ! check_fragment "$pass" "$fragment"; then
-        return 1
-      fi
-      fragment=""
-      continue
-    fi
-
-    fragment+="$char"
-  done
-
-  if ! check_fragment "$pass" "$fragment"; then
-    return 1
-  fi
 
   return 0
 }
@@ -1856,16 +1641,8 @@ walk_bash_fragments() {
 # the agent sees exactly what it sent.
 NORMALISED_COMMAND="$(normalise_shell_line_continuations "$COMMAND")"
 DENIAL_HINT="$EXECUTE_HEREDOC_HINT"
-# Skip leading Bash assignments and the supported command/env wrapper forms,
-# then use the executable and subcommand for the diagnostic lane only. The
-# denial checks also inspect supported shell wrappers, so select their hint
-# from the same inner command rather than suggesting execute-heredoc for a
-# direct send.
-HINT_COMMAND="$NORMALISED_COMMAND"
-if inner_script="$(unwrap_shell_wrapper "$HINT_COMMAND")"; then
-  HINT_COMMAND="$inner_script"
-fi
-parse_bash_words_quote_aware "$HINT_COMMAND"
+# Inspect assignment and wrapper prefixes for diagnostics only.
+parse_bash_words_quote_aware "$NORMALISED_COMMAND"
 assignment_word_regex='^[a-zA-Z_][a-zA-Z0-9_]*(\[[^]]+\])?(\+)?='
 word_index=0
 while [[ ${PARSED_BASH_WORDS[word_index]:-} =~ $assignment_word_regex ]]; do
@@ -1946,17 +1723,12 @@ MASKED_COMMAND="$(mask_heredoc_bodies "$NORMALISED_COMMAND")" || {
   exit 0
 }
 
-if check_grep_rg_allow "$MASKED_COMMAND"; then
-  emit_allow_success
+MASKED_COMMAND="$(trim_bash_fragment "$MASKED_COMMAND")" || exit 1
+if check_grep_rg_allow "$MASKED_COMMAND" || check_bash_fragment_for_allow "$MASKED_COMMAND"; then
   exit 0
 fi
 
-if walk_bash_fragments "$MASKED_COMMAND" allow; then
-  emit_allow_success
-  exit 0
-fi
-
-walk_bash_fragments "$MASKED_COMMAND" explain || exit 1
+explain_denied_fragment "$MASKED_COMMAND" || exit 1
 
 jq -n \
   --arg reason "Command denied: not on the allowlist for automatic execution."$'\n'"Fragment: $COMMAND"$'\n'"${DENIAL_HINT}" \

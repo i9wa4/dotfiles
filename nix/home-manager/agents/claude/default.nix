@@ -17,21 +17,8 @@ let
       ;
     homeDir = config.home.homeDirectory;
   };
-  # Shared Bash deny surface includes aws sso login; see shared/bash-commands-denied.nix.
   deniedBash = import ../shared/bash-commands-denied.nix { inherit pkgs; };
-
-  # Generated patterns file name (change here to relocate)
-  bashDenyPatternsName = "deny-bash-patterns.sh";
-
-  # Merge repo scripts + generated patterns file into a single directory
-  scriptsDir = pkgs.runCommand "claude-scripts" { } ''
-    mkdir -p $out
-    for f in ${../scripts}/*; do
-      ln -s "$f" "$out/$(basename "$f")"
-    done
-    ln -s ${deniedBash.claudeCode.patternsFile} $out/${bashDenyPatternsName}
-    ln -s ${deniedBash.claudeCode.lookupFile} $out/allowed-bash-commands.txt
-  '';
+  inherit (deniedBash) scriptsDir;
 
   # Transform MCP servers for claude mcp add-json (add type, drop the local
   # autoApprove field, filter empty attrs)

@@ -98,7 +98,11 @@
             cp "$RENDERED_DIR/patterns" fixture/deny-bash-patterns.sh
             ${command} <<<"$input" >result
             test ! -s result
-            expect_block '{"tool_input":{"command":"pwd && ls"}}'
+            for cmd in 'pwd && ls' 'pwd || ls' 'cat file | sort | uniq -c' 'pwd; ls' 'pwd &'; do
+              expect_block "$(jq -cn --arg cmd "$cmd" '{tool_input:{command:$cmd}}')"
+            done
+            ${command} <<<'{"tool_input":{"command":"bash -c \"pwd && ls\""}}' >result
+            jq -e '.hookSpecificOutput.permissionDecision == "deny"' result
             ${command} <<<'{"tool_input":{"command":"git push"}}' >result
             jq -e '.hookSpecificOutput.permissionDecision == "deny"' result
 

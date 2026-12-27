@@ -257,35 +257,9 @@ for c in 'cat .env' 'cat ~/.ssh/id_rsa' 'git show HEAD:.env' 'git -c alias.x=sho
     "$(PATH="$tr_bin:$PATH" "$BASH" "$tr_dir/pretooluse-deny-bash.sh" <<<"$tr_payload")"
 done
 
-# unwrap_shell_wrapper must fail, not return an empty script with success, when a
-# substitution inside it fails (issue #624). Unit test: load the three functions
-# from the hook and make trim_bash_fragment fail.
-unwrap_functions="$(sed -n \
-  -e '/^trim_bash_fragment() {$/,/^}$/p' \
-  -e '/^strip_one_quote_layer() {$/,/^}$/p' \
-  -e '/^unwrap_shell_wrapper() {$/,/^}$/p' "$hook_source")"
-unwrap_ok="$(
-  eval "$unwrap_functions"
-  unwrap_shell_wrapper "bash -c 'echo hi'"
-)"
-if [ "$unwrap_ok" != "echo hi" ]; then
-  printf 'not ok - unwrap_shell_wrapper positive control, got: %s\n' "$unwrap_ok" >&2
-  exit 1
-fi
-# shellcheck disable=SC2329 # replaces trim_bash_fragment inside the unit test
-unwrap_status="$(
-  eval "$unwrap_functions"
-  trim_bash_fragment() { return 1; }
-  if unwrap_shell_wrapper "bash -c 'rm -rf x'" >/dev/null; then
-    echo unwrapped-with-success
-  else
-    echo failed
-  fi
-)"
-if [ "$unwrap_status" != "failed" ]; then
-  printf 'not ok - unwrap_shell_wrapper must fail when a substitution fails, got: %s\n' "$unwrap_status" >&2
-  exit 1
-fi
+assert_denied 'a shell cannot inherit an inner allowlist match' "bash -c 'cat README.md'"
+assert_denied 'a wrapped chain cannot inherit allowlist matches' "sh -c 'cat a && cat b'"
+assert_allowed 'quoted operators remain data' "cat 'a|b;c&d'"
 
 assert_denied 'unlisted command stays denied with patterns present' 'rm -rf /tmp/issue-619-unused'
 
@@ -447,7 +421,7 @@ done
 assert_denied 'env option parsing stops after double dash' \
   "env -- -u NAME panepals send-heredoc --to m-REDACTED <<'$panepals_delimiter'"
 
-# The denial walker unwraps these shell commands. Their direct send must keep
+# Inspect shell wrappers for diagnostics only. Direct sends must keep
 # the send-only hint even though the quoted heredoc body is inert. The hook
 # receives synthetic command text; this fixture never invokes PanePals.
 printf -v shell_wrapped_quoted_send_script '%s\n%s\n%s' \
@@ -804,8 +778,7 @@ for c in \
   'sort --reverse file' 'sort --check file' 'sort --unique file' 'sort --files0-from=list' \
   'sort -- -o' \
   'uniq -c' 'uniq -d file' 'uniq -f 1 file' 'uniq -f1 file' \
-  'cut -d, -f1' 'cut -d, -f1 file' \
-  'cat file | sort | uniq -c' 'cat file | sort -u | cut -d, -f1'; do
+  'cut -d, -f1' 'cut -d, -f1 file'; do
   assert_allowed "#621 allows: $c" "$c"
 done
 

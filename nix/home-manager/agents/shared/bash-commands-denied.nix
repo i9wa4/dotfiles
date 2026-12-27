@@ -279,8 +279,14 @@ let
   '';
 
 in
-{
+rec {
   inherit entries;
+
+  scriptsDir = pkgs.linkFarm "bash-policy-scripts" {
+    "pretooluse-deny-bash.sh" = ../scripts/pretooluse-deny-bash.sh;
+    "deny-bash-patterns.sh" = claudeCode.patternsFile;
+    "allowed-bash-commands.txt" = claudeCode.lookupFile;
+  };
 
   claudeCode = {
     # Plain-text lookup file installed beside the hook script.
