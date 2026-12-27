@@ -156,7 +156,6 @@ in
     ]
     ++ lib.optionals (!isDarwin) [
       pkgs.mise
-      pkgs.podman
     ];
 
     file = {

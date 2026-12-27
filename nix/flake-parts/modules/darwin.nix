@@ -16,7 +16,6 @@ let
     "ca-certificates"
     "macmon"
     "mise"
-    "podman"
   ];
   commonHomebrewCasks = [
     "drawio"
