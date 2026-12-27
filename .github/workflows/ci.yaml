@@ -63,6 +63,8 @@ jobs:
             cd tools/go
             go mod tidy -diff
             go mod verify
+            go mod vendor -o "$RUNNER_TEMP/vendor"
+            diff -r vendor "$RUNNER_TEMP/vendor"
             golangci-lint run ./...
           EOF
 
