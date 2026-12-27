@@ -25,15 +25,13 @@
       hasBetterleaks = pkgs ? betterleaks;
       inherit (pkgs) betterleaks;
       pinactRun = pkgs.writeShellScript "pinact-run" ''
-        # `nix flake check` runs pre-commit in a sandbox without GitHub API access.
-        # Keep local dev-shell hooks on full `pinact run` behavior.
+        # The Nix sandbox has no GitHub API access.
         if [ -n "''${NIX_BUILD_TOP:-}" ]; then
-          exec ${pkgs.pinact}/bin/pinact run --fix=false --no-api "$@"
+          set -- --fix=false --no-api "$@"
         fi
-
         exec ${pkgs.pinact}/bin/pinact run "$@"
       '';
-      waza = inputs.nix-overlay.packages.${system}.waza;
+      waza = "${inputs.nix-overlay.packages.${system}.waza}/bin/waza --no-update-check";
     in
     {
       packages = if hasBetterleaks then { inherit betterleaks; } else { };
@@ -81,8 +79,7 @@
           actions-lock = {
             enable = true;
             entry = "${pkgs.writeShellScript "actions-lock-verify-local" ''
-              export GH_ACTIONS_LOCK_REPO_ROOT="$PWD"
-              exec ${config.packages.gh-actions-lock}/bin/gh-actions-lock --verify-local
+              GH_ACTIONS_LOCK_REPO_ROOT="$PWD" exec ${config.packages.gh-actions-lock}/bin/gh-actions-lock --verify-local
             ''}";
             files = "^\\.github/workflows/(.*\\.(yml|yaml)|actions\\.lock)$";
             pass_filenames = false;
@@ -107,20 +104,15 @@
           };
 
           # === Nix linter ===
-          statix = {
-            enable = true;
-            entry = "${pkgs.bash}/bin/bash -c 'for t in nix flake.nix; do ${pkgs.statix}/bin/statix check \"$t\" || exit 1; done'";
-            pass_filenames = false;
-          };
+          statix.enable = true;
           deadnix.enable = true;
           skill-waza-check = {
             enable = true;
             entry = "${pkgs.writeShellScript "skill-waza-check" ''
               set -eu
-              for skill in skills/*/SKILL.md .agents/skills/*/SKILL.md; do
-                ${waza}/bin/waza --no-update-check check "$skill"
-              done
-              exec ${waza}/bin/waza --no-update-check tokens check --strict skills/*/SKILL.md .agents/skills/*/SKILL.md
+              set -- skills/*/SKILL.md .agents/skills/*/SKILL.md
+              for skill do ${waza} check "$skill"; done
+              exec ${waza} tokens check --strict "$@"
             ''}";
             files = "^(skills/|\\.agents/skills/)";
             pass_filenames = false;
@@ -154,7 +146,7 @@
                 for task in "$suite"/tasks/*.yaml; do
                   test -s "$task"
                 done
-                ${waza}/bin/waza --no-update-check run "$suite/eval.yaml"
+                ${waza} run "$suite/eval.yaml"
               done
             ''}";
             files = "^(skills/|\\.agents/skills/).*(SKILL\\.md|evals/.*)$";
@@ -194,10 +186,9 @@
             enable = true;
             entry = "${pkgs.writeShellScript "check-go-tools" ''
               set -eu
-              if [ -n "''${NIX_BUILD_TOP:-}" ]; then exit 0; fi
-              cd tools/go
-              go vet ./...
-              go test ./...
+              [ -z "''${NIX_BUILD_TOP:-}" ] || exit 0
+              go -C tools/go vet ./...
+              go -C tools/go test -vet=off ./...
             ''}";
             files = "^tools/go/.*(\\.go|go\\.(mod|sum))$";
             pass_filenames = false;
