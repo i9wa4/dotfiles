@@ -6,8 +6,8 @@ documentation style, and Harper checks surface English locally.
 
 In these dotfiles, Vale and Harper are installed as Home Manager user packages
 so they are available globally after `nix run '.#switch'` or the relevant
-Home Manager/nix-darwin switch. Vale's global config is `~/.vale.ini`, managed
-as an out-of-store symlink from `config/vale/.vale.ini`.
+Home Manager/nix-darwin switch. Home Manager links `~/.vale.ini` to the Nix
+store. Edit `config/vale/.vale.ini` and switch to apply changes.
 
 ## 1. Choose The Tool
 

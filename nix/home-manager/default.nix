@@ -164,13 +164,8 @@ in
       pkgs.podman-compose
     ];
 
-    # ==========================================================================
-    # Dotfiles (direct symlink via mkOutOfStoreSymlink)
-    # Changes reflect immediately without rebuild
-    # cf. Makefile MF_LINK_HOME_ROWS and MF_LINK_XDG_ROWS
-    # ==========================================================================
     file = {
-      ".vale.ini".source = symlink "${dotfilesDir}/config/vale/.vale.ini";
+      ".vale.ini".source = ../../config/vale/.vale.ini;
       # Expose only node, without npm or npx.
       ".local/bin/node".source = if isDarwin then clientNode else "${pkgs.nodejs_24}/bin/node";
     };
@@ -182,16 +177,14 @@ in
 
   xdg.configFile = {
     "tmux-plugins.conf".text = "run-shell ${inputs.tmux-resurrect}/resurrect.tmux\n";
-    # symlink
-    "kitty".source = symlink "${dotfilesDir}/config/kitty";
+    "kitty".source = ../../config/kitty;
+
+    # Keep these directories linked to the live checkout.
     "nvim".source = symlink "${dotfilesDir}/config/nvim/nvim";
-    # The primary checkout supplies these live links even before a switch.
     "tmux".source = symlink "${dotfilesDir}/config/tmux";
     # PanePals supplies the standard team; custom panepals.md is an explicit user override.
     "vde".source = symlink "${dotfilesDir}/config/vde";
     "vim".source = symlink "${dotfilesDir}/config/vim";
-    # Nix store
-    # "kitty".source = ../../config/kitty;
   };
 
   # Nix settings (user-level, written to ~/.config/nix/nix.conf)
