@@ -102,7 +102,7 @@ in
           hostname: configuration:
           let
             fixture =
-                (home-manager.lib.homeManagerConfiguration {
+              (home-manager.lib.homeManagerConfiguration {
                 inherit pkgs;
                 extraSpecialArgs = { inherit inputs; };
                 modules = [
