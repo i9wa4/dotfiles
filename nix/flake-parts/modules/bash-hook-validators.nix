@@ -19,7 +19,7 @@
       inherit (lib.head (lib.head hook).hooks) command;
     in
     {
-      checks.bash-hook-validators =
+      packages.bash-hook-validators =
         pkgs.runCommand "bash-hook-validators" { nativeBuildInputs = [ pkgs.jq ]; }
           ''
             check() {

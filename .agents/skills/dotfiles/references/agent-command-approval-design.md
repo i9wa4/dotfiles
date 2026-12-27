@@ -99,7 +99,8 @@ additional arguments subject to those checks. Check file access, output
 options and indirect execution. Do not grant a whole command family when
 only one subcommand is needed.
 
-Run `nix flake check`. The Go tests cover syntax and argument decisions.
+Run `nix build '.#bash-hook-validators' --no-link`.
+The Go tests cover syntax and argument decisions.
 `bash-hook-validators` runs the wrapper against the generated policy and
 checks missing, invalid and stalled policy reads. Neither check establishes
 how installed clients handle a failure to start the wrapper.

@@ -43,13 +43,8 @@ jobs:
         with:
           github_access_token: ${{ github.token }}
 
-      - name: Verify PanePals release inputs for the initial pin
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view v0.27.0 --repo i9wa4/tmux-panepals --json tagName,isDraft,isPrerelease,assets --jq '.tagName, .isDraft, .isPrerelease, (.assets[] | [.name,.digest] | @tsv)'
-          gh release download v0.27.0 --repo i9wa4/tmux-panepals -p checksums.txt -O -
-          nix flake metadata --json github:i9wa4/tmux-panepals/v0.27.0 | jq -c .locked
+      - name: Check pinned PanePals binary
+        run: nix run 'github:i9wa4/tmux-panepals/90845392afb465f30cf57f121f3d17c8a4af71d9#prebuilt' -- version
 
       - name: Verify GitHub Actions lockfile provenance
         env:
@@ -59,12 +54,17 @@ jobs:
       - name: Run nix flake check
         run: nix flake check --print-build-logs
 
-      - name: Check Go modules, tests and lint
+      - name: Check the Bash hook and Go changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- \
-            tools/go nix/packages/go-tools.nix flake.nix flake.lock .github/workflows/ci.yaml '.golangci*'; then
+          common=(nix/packages/go-tools.nix flake.nix flake.lock .github/workflows/ci.yaml)
+          if [[ -z "$BASE" ]] || ! git diff --quiet "$BASE" HEAD -- "${common[@]}" \
+            tools/go/shell-guard tools/go/internal tools/go/vendor tools/go/go.mod tools/go/go.sum \
+            nix/home-manager/agents nix/flake-parts/modules/bash-hook-validators.nix; then
+            nix build --no-link --print-build-logs '.#bash-hook-validators'
+          fi
+          if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- "${common[@]}" tools/go '.golangci*'; then
             echo "No Go or toolchain changes"
             exit 0
           fi
