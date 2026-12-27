@@ -16,11 +16,9 @@
 #
 #   # Claude Code
 #   permissions.deny = deniedBash.claudeCode.denyPermissions ++ [ ... ];
-#   home.file."...".source = deniedBash.claudeCode.patternsFile;
 #
-#   # Codex CLI
-#   # nix/home-manager/agents/codex/default.nix links patternsFile beside
-#   # pretooluse-deny-bash.sh and registers that script as a PreToolUse hook.
+#   # Both clients
+#   home.file."...".source = deniedBash.scriptsDir;
 #
 # ── Data Flow ──────────────────────────────────────────────────────────
 #

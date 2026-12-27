@@ -101,6 +101,8 @@
             for cmd in 'pwd && ls' 'pwd || ls' 'cat file | sort | uniq -c' 'pwd; ls' 'pwd &'; do
               expect_block "$(jq -cn --arg cmd "$cmd" '{tool_input:{command:$cmd}}')"
             done
+            expect_block '{"tool_input":{"command":"cat <<EOF | head -n 1\nbody\nEOF"}}'
+            expect_block '{"tool_input":{"command":"echo ok\ncat <<EOF\nbody\nEOF"}}'
             ${command} <<<'{"tool_input":{"command":"bash -c \"pwd && ls\""}}' >result
             jq -e '.hookSpecificOutput.permissionDecision == "deny"' result
             ${command} <<<'{"tool_input":{"command":"git push"}}' >result

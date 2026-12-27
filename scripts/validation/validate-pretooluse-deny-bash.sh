@@ -489,9 +489,7 @@ for heredoc_variant in \
   $'cat <<EOF\nbody\nEOF' \
   $'cat <<\\EOF\nbody\nEOF' \
   $'cat <<-EOF\n\tbody\n\tEOF' \
-  $'cat <<\'E.F-G_1\'\nbody\nE.F-G_1' \
-  $'cat <<EOF | head -n 1\nbody\nEOF' \
-  $'cat <<\'EOF\' | head -n 1\nbody\nEOF'; do
+  $'cat <<\'E.F-G_1\'\nbody\nE.F-G_1'; do
   heredoc_variant_index=$((heredoc_variant_index + 1))
   assert_allowed "heredoc delimiter variant allowed: $heredoc_variant_index" "$heredoc_variant"
 done
@@ -598,19 +596,10 @@ done
 heredoc_variant_index=0
 for heredoc_variant in \
   $'[ x <<\'EOF\' ]\nbody\nEOF' \
-  $'(( x++ )); cat <<\'EOF\'\nbody\nEOF' \
-  $'echo ${x}; cat <<\'EOF\'\nbody\nEOF' \
-  $'a[1]=x; cat <<\'EOF\'\nbody\nEOF' \
   $'echo "line1\nline2"' \
   $'echo \'line1\nline2\'' \
   $'echo "line1\nline2" "line3\nline4"' \
-  $'echo "first line\n\nsecond paragraph"' \
-  $': # it\'s fine\necho ok' \
-  $': # "\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a#"b"\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a#\'b\'\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a\\\n #"\ncat <<\'EOF\'\nbody\nEOF' \
-  $'echo a#"b\necho "c\ncat <<\'2\'\n"; rm marker2\n2'; do
+  $'echo "first line\n\nsecond paragraph"'; do
   heredoc_variant_index=$((heredoc_variant_index + 1))
   assert_allowed_in "heredoc delimiter variant allowed in context: $heredoc_variant_index" "$shift_dir" "$heredoc_variant"
 done
