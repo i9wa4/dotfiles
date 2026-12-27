@@ -55,7 +55,8 @@ Last checked Codex CLI version: v0.167.1 (2026-11-16)
 
 Applied to the configuration up to that version:
 
-- `tui.terminal_title = []`: keeps the tmux pane title.
+- Claude Code and Codex use their default terminal titles. The tmux border
+  shows the PanePals role separately.
 - `features.fast_mode = false`: Fast mode stays off (the feature defaults to
   enabled).
 - Apps: all apps stay off and each connector's `default_tools_approval_mode` is
@@ -104,7 +105,7 @@ Three decisions that need their full conditions:
 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` stays unset after enabling it forced default
 permissions and unattended Bash exit 126; revisit with explicit allowedTools and
 verified launch behavior. Codex role-based write enforcement is inactive until
-pane-title mapping, write payload paths, and blocking behavior are validated.
+role lookup, write payload paths, and blocking behavior are validated.
 Connector `default_tools_approval_mode` stays `prompt` because private reads
 also need approval; changing to `writes` needs a privacy decision.
 
@@ -529,9 +530,8 @@ Each entry lists the setting, recorded reason, revisit condition, and evidence.
 - **Shared Bash deny repair guidance**; repair guidance for both Claude Code and
   Codex CLI; —; [X:226][5e]
 - **Compaction** uses Codex defaults. Previous fixed threshold: [X:228][5f]
-- **tui.terminal_title = []**; `tui.terminal_title = []` prevents Codex title
-  writes, reserving the tmux pane title for role identity (v0.117.0); If role
-  identity moves away from pane titles; [X:231][5g]
+- **Terminal titles** follow client defaults. `@panepals_role` now carries the
+  role previously stored in the title. [X:231][5g]
 - **codexScriptsDir**; `codexScriptsDir` switched from `codex-*` glob to
   explicit `ln` list (commit `5fb7e44a`). The old glob would have expanded to
   literal `codex-*` after consolidation and failed the `runCommand` build.; —;
@@ -616,10 +616,8 @@ Each entry lists the setting, recorded reason, revisit condition, and evidence.
   [X:316][62]
 - **log_dir**; default log location is fine; —; [X:317][63]
 - **tui.notifications_method**; keep default; —; [X:318][64]
-- **role-based write enforcement**; Codex preserves pane titles, but no active
-  write-side enforcement hook or validated role-to-title identity mapping exists
-  after the 2026-09-05 hook reduction.; After validating role-to-title mapping,
-  write-path payloads, and deny/blocking behavior; [X:321][67]
+- **Role-based write enforcement** remains inactive. Verify role lookup,
+  write payloads and blocking behavior before enabling it. [X:321][67]
 - **permissionDecision: "ask"**; `permissionDecision: "ask"` is not a supported
   `PreToolUse` outcome. The current Codex manual documents JSON-argument
   inspection plus call blocking and rewriting, but this repo has not used or

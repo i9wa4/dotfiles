@@ -32,9 +32,9 @@ impact on existing data. Removing support does not authorize deleting data.
   and shared permission hook. Runtime-specific settings belong
   to `agents/claude/default.nix` and `agents/codex/default.nix`, with a stated
   reason for a product-only difference.
-- `config/tmux/` owns pane titles and status. PanePals owns team layouts,
-  role assignments and workspace routing. [VDE](#53-vde-layout) arranges
-  the local control window.
+- `config/tmux/` formats pane borders and status. PanePals owns team
+  layouts, role assignments and workspace routing.
+  [VDE](#53-vde-layout) arranges the local control window.
 
 ## 2. Operational boundaries
 
@@ -85,7 +85,7 @@ Update them when changing either runtime's setting.
 | Co-author attribution      | `attribution.commit/pr=""`               | Unmanaged                                        | Claude only                        |
 | Fast mode off              | `CLAUDE_CODE_DISABLE_FAST_MODE=1`        | `features.fast_mode=false`                       | Aligned                            |
 | Feedback survey off        | `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1`  | `feedback.enabled=false`                         | Aligned                            |
-| Terminal title writes off  | `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`   | `tui.terminal_title=[]`                          | Aligned                            |
+| Terminal title updates     | Claude Code defaults                     | Codex defaults                                   | Aligned                            |
 | Autocompact                | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=70`     | Codex defaults                                   | Runtime-specific                   |
 | Native terminal scrollback | `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` | PanePals presets: `--no-alt-screen`              | Aligned through different settings |
 | Git guidance               | `includeGitInstructions=false`           | PanePals `git-github-operations` Skill installed | Shared source of authority         |
@@ -160,9 +160,11 @@ A custom `panepals.md` replaces that policy. Start from a full copy and
 select it consistently across clients. Starting a client is independent
 of configuration selection. Read the complete POP result for role policy.
 
-`launch-agents` sets `@panepals_role` on each pane. PanePals uses the
-title only when that option is unset. Within a session and workspace,
-the lowest numeric pane ID wins for a duplicate role. Run
+`launch-agents` sets `@panepals_role` on each pane. The border shows the
+pane ID, role, command and live title. For a manual pane, set the role with
+`tmux set-option -p @panepals_role builder` before starting the client.
+PanePals uses the title only when the role option is unset. Within a
+session and workspace, the lowest pane ID wins for a duplicate role. Run
 `panepals skill tmux-operations` to inspect a pane, monitor a command or
 send approved terminal input.
 

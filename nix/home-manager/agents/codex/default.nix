@@ -114,8 +114,6 @@ let
         "approval-mode"
         "codex-version"
       ];
-      # Keep tmux pane_title reserved for role identity, not Codex TUI chrome.
-      terminal_title = [ ];
     };
   };
 
