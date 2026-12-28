@@ -178,11 +178,11 @@
     "databricks-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798268182,
-        "narHash": "sha256-Ut22KVq9QgO8cYow2l4GEP2vm0JWhA17ZqSyCJZ81w0=",
+        "lastModified": 1798441050,
+        "narHash": "sha256-udHQE2DVaxrBdgfTT5QPpJWtgrkXcU/NCkGMoBYe7pk=",
         "owner": "databricks",
         "repo": "databricks-agent-skills",
-        "rev": "80bb835a4c6694b93dcdc4243ae3871b6870a0f0",
+        "rev": "073dc6c8fd8c7218b5757241b25585311d0dea52",
         "type": "github"
       },
       "original": {
@@ -438,11 +438,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798120042,
-        "narHash": "sha256-OF24AGNBAzo46raRPbYagAlIXutoG8zq9kwn0zvukt0=",
+        "lastModified": 1798434492,
+        "narHash": "sha256-A9vMSKKByiVxMSOTF5G2j41/QRfhVa3Vaa6WtvkOmMc=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "01dde221faa09bec1d8a34520c7dfba645eacb13",
+        "rev": "2f904fcb274fc2a2e3b297779c995e099ec3375e",
         "type": "github"
       },
       "original": {
