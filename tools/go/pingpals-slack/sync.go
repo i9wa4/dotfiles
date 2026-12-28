@@ -49,7 +49,7 @@ type slackResponse struct {
 
 const maxSlackResponseBytes = 1 << 20
 
-var errSlackRateLimited = errors.New("Slack rate limited the report before posting")
+var errSlackRateLimited = errors.New("report was rate limited by Slack before posting")
 
 func (s slackBridge) call(ctx context.Context, method, token string, data map[string]any) (slackResponse, error) {
 	var result slackResponse
@@ -230,7 +230,7 @@ func privateOutboxEntry(info os.FileInfo, directory bool) bool {
 func openSlackOutbox(path, destination string) (*slackOutbox, error) {
 	physical, err := filepath.EvalSymlinks(path)
 	if err != nil || !filepath.IsAbs(path) || physical != path {
-		return nil, errors.New("Slack report route must be a physical path")
+		return nil, errors.New("report route for Slack must be a physical path")
 	}
 	root, err := os.OpenRoot(path)
 	if err != nil {
@@ -255,7 +255,7 @@ func readPrivateOutbox(root *os.Root, name string, limit int64) ([]byte, error) 
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	return readPrivateOutboxFile(root, name, file, limit)
 }
 
@@ -283,7 +283,7 @@ func (o *slackOutbox) withLock(fn func() error) (resultErr error) {
 	opened, rootErr := o.root.Stat(".")
 	if err != nil || physical != o.path || pathErr != nil || rootErr != nil ||
 		!privateOutboxEntry(current, true) || !os.SameFile(current, opened) || !samePrivateFile(o.root, ".lock", o.lock) {
-		return errors.New("Slack report route or lock changed")
+		return errors.New("report route or lock for Slack changed")
 	}
 	raw, err := readPrivateOutbox(o.root, "binding.json", 8192)
 	if err != nil {
@@ -295,7 +295,7 @@ func (o *slackOutbox) withLock(fn func() error) (resultErr error) {
 	}
 	if json.Unmarshal(raw, &binding) != nil || binding.Root != o.path || binding.Destination != o.destination ||
 		binding.GitHub || o.binding != nil && !bytes.Equal(o.binding, raw) {
-		return errors.New("Slack report binding changed or does not match")
+		return errors.New("slack report binding changed or does not match")
 	}
 	o.binding = raw
 	return fn()
@@ -307,7 +307,7 @@ func (o *slackOutbox) checkBox(name string) error {
 		return err
 	}
 	if !privateOutboxEntry(info, true) {
-		return errors.New("Slack report box is not an owned private directory")
+		return errors.New("slack report box is not an owned private directory")
 	}
 	return nil
 }
@@ -317,13 +317,13 @@ func syncReportBox(root *os.Root, name string) error {
 	if err != nil {
 		return err
 	}
-	defer dir.Close()
+	defer func() { _ = dir.Close() }()
 	return dir.Sync()
 }
 
 func (o *slackOutbox) releaseClaim(name string, claim *os.File) error {
 	if !samePrivateFile(o.root, name, claim) {
-		return errors.New("Slack report claim owner changed")
+		return errors.New("slack report claim owner changed")
 	}
 	if err := o.root.Remove(name); err != nil {
 		return err
@@ -366,8 +366,8 @@ func (s slackBridge) sendReport(ctx context.Context, root string, r report, thre
 	if err != nil {
 		return err
 	}
-	defer outbox.root.Close()
-	defer outbox.lock.Close()
+	defer func() { _ = outbox.root.Close() }()
+	defer func() { _ = outbox.lock.Close() }()
 
 	original := "outbox/" + r.ID + ".md"
 	sent := "sent/" + r.ID + ".md"
@@ -401,13 +401,13 @@ func (s slackBridge) sendReport(ctx context.Context, root string, r report, thre
 			}
 			source = archived
 		} else if sourceErr != nil || !r.matchesOutbox(source) {
-			return errors.New("Slack report does not match its outbox projection")
+			return errors.New("slack report does not match its outbox projection")
 		}
 		reportBytes = source
 		claimBytes = fmt.Appendf(nil, "%x\n", sha256.Sum256(source))
 		prior, err := outbox.root.OpenFile(claimName, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 		if err == nil {
-			defer prior.Close()
+			defer func() { _ = prior.Close() }()
 			priorBytes, err := readPrivateOutboxFile(outbox.root, claimName, prior, 65)
 			if err != nil || !bytes.Equal(priorBytes, claimBytes) {
 				return errors.New("conflicting Slack report claim")
@@ -451,11 +451,11 @@ func (s slackBridge) sendReport(ctx context.Context, root string, r report, thre
 	if !rejected {
 		if receipt.Channel != s.channel || !slackTime.MatchString(receipt.TS) ||
 			receipt.Message.Thread != nil && *receipt.Message.Thread != thread {
-			return errors.New("Slack report acknowledgment does not match its destination")
+			return errors.New("slack report acknowledgment does not match its destination")
 		}
 		if receipt.SplitMessageTimestamps != nil || receipt.Warning == "message_truncated" ||
 			slices.Contains(receipt.Metadata.Warnings, "message_truncated") {
-			return errors.New("Slack report acknowledgment indicates incomplete delivery")
+			return errors.New("slack report acknowledgment indicates incomplete delivery")
 		}
 	}
 
@@ -464,15 +464,15 @@ func (s slackBridge) sendReport(ctx context.Context, root string, r report, thre
 			return err
 		}
 		if !samePrivateFile(outbox.root, claimName, claim) {
-			return errors.New("Slack report claim owner changed")
+			return errors.New("slack report claim owner changed")
 		}
 		actualClaim, err := readPrivateOutbox(outbox.root, claimName, 65)
 		if err != nil || !bytes.Equal(actualClaim, claimBytes) {
-			return errors.New("Slack report claim changed")
+			return errors.New("slack report claim changed")
 		}
 		actualSource, err := readPrivateOutbox(outbox.root, original, 64*1024)
 		if err != nil || !bytes.Equal(actualSource, reportBytes) {
-			return errors.New("Slack report outbox changed during delivery")
+			return errors.New("slack report outbox changed during delivery")
 		}
 		boxErr := outbox.checkBox("sent")
 		if boxErr != nil && !errors.Is(boxErr, os.ErrNotExist) {
@@ -480,7 +480,7 @@ func (s slackBridge) sendReport(ctx context.Context, root string, r report, thre
 		}
 		if boxErr == nil {
 			if _, err := outbox.root.Lstat(sent); !errors.Is(err, os.ErrNotExist) {
-				return errors.New("Slack report archive appeared during delivery")
+				return errors.New("slack report archive appeared during delivery")
 			}
 		}
 		if rejected {

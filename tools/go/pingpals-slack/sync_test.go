@@ -217,10 +217,17 @@ func lockFixture(t *testing.T, root string) *os.File {
 		t.Fatal(err)
 	}
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		lock.Close()
+		_ = lock.Close()
 		t.Fatal(err)
 	}
 	return lock
+}
+
+func closeFixtureLock(t *testing.T, lock *os.File) {
+	t.Helper()
+	if err := lock.Close(); err != nil {
+		t.Error(err)
+	}
 }
 
 func fixtureSlackResponse(text string) (*http.Response, error) {
@@ -259,7 +266,7 @@ func TestSlackReportAmbiguousDeliveryStaysHeld(t *testing.T) {
 			err := f.send(t, func(_ *http.Request) (*http.Response, error) {
 				calls++
 				lock := lockFixture(t, f.root)
-				defer lock.Close()
+				defer closeFixtureLock(t, lock)
 				expectFixtureFile(t, f.claim, f.digest())
 				expectFixtureFile(t, f.source, f.body)
 				expectNoFixtureFile(t, f.sent)
@@ -308,7 +315,7 @@ func TestSlackReportFailsClosedBeforePost(t *testing.T) {
 		}, true},
 		{"held physical lock", func(t *testing.T, f reportFixture) {
 			lock := lockFixture(t, f.root)
-			t.Cleanup(func() { lock.Close() })
+			t.Cleanup(func() { closeFixtureLock(t, lock) })
 		}, true},
 		{"legacy receipt", func(t *testing.T, f reportFixture) {
 			writeFixtureFile(t, filepath.Join(f.root, ".slack-sent-"+f.report.ID), "")
@@ -331,7 +338,7 @@ func TestSlackReportKeepsNewClaimAfterIdenticalReplacement(t *testing.T) {
 			f := newThreadedReportFixture(t)
 			err := f.send(t, func(_ *http.Request) (*http.Response, error) {
 				lock := lockFixture(t, f.root)
-				defer lock.Close()
+				defer closeFixtureLock(t, lock)
 				expectFixtureFile(t, f.claim, f.digest())
 				if err := os.Remove(f.claim); err != nil {
 					t.Fatal(err)
@@ -380,7 +387,7 @@ func TestSlackSharedNativeFixture(t *testing.T) {
 		}
 		calls[post.Channel]++
 		lock := lockFixture(t, f.root)
-		defer lock.Close()
+		defer closeFixtureLock(t, lock)
 		expectFixtureFile(t, f.claim, digest)
 		ack, err := json.Marshal(struct {
 			OK      bool
