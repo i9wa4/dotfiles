@@ -1,6 +1,6 @@
 module github.com/i9wa4/dotfiles/tools/go
 
-go 1.26.0
+go 1.27
 
 require (
 	github.com/slack-go/slack v0.36.0
