@@ -116,6 +116,7 @@ in
       backlogMd
       overlayPackages.markdown-formatter
       (pkgs.callPackage ../packages/go-tools.nix { })
+      (pkgs.callPackage ../packages/heartbeat-enqueue.nix { })
       overlayPackages.panepals
       # Keep private node_modules out of the shared profile.
       (pkgs.buildEnv {
@@ -166,6 +167,7 @@ in
   xdg.configFile = {
     "tmux-plugins.conf".text = "run-shell ${inputs.tmux-resurrect}/resurrect.tmux\n";
     "kitty".source = ../../config/kitty;
+    "panepals/heartbeat.md".source = ../../config/panepals/heartbeat.md;
 
     # Keep these directories linked to the live checkout.
     "nvim".source = symlink "${dotfilesDir}/config/nvim/nvim";
