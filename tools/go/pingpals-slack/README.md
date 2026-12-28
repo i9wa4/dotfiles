@@ -71,16 +71,15 @@ settings:
 
 ## 2. Run in separate panes
 
-Home Manager installs the binaries. To try them before activation, run these
-commands from the dotfiles root. Use the same PATH in each pane. Check that
-the installed PanePals supports both the external adapter and the reminder.
+Home Manager installs the binaries. To try the Slack bridge before activation,
+run these commands from the dotfiles root. Use the same PATH in each pane. Check
+that the installed PanePals supports the external adapter.
 
 ```sh
 nix build '.#go-tools'
 export PATH="$PWD/result/bin:$PATH"
 panepals help external
 panepals help config default
-panepals help config heartbeat
 ```
 
 Load the variables above from your secret store in each relevant shell. Use
@@ -108,18 +107,23 @@ godaemon --every 5s -- pingpals-slack sync
 
 ### 2.3. Schedule an optional reminder
 
-Run this anywhere, including outside tmux. It queues the embedded reminder
-immediately and again 30 minutes after each exit. The next sync delivers it.
-Keep the pipe inside the quotes so both commands run on every cycle.
+Run this anywhere, including outside tmux. Home Manager supplies the
+[reminder](../../../config/panepals/heartbeat.md) in the XDG configuration
+directory. The wrapper appends one `system-load` sample and one aggregate
+Backlog summary. In the launch shell, export `BACKLOG_CWD` as the
+absolute path of the existing Backlog board. The wrapper finds
+`system-load`, `backlog-status`, and `pingpals-slack` on `PATH`. A missing or
+failed input is shown as unavailable. This example queues the reminder
+immediately and 15 minutes after each exit. The next sync delivers it.
 
 ```sh
-godaemon --every 30m -- sh -c 'panepals help config heartbeat | pingpals-slack enqueue'
+source ~/.pingpalsrc && godaemon --every 15m -- heartbeat-enqueue
 ```
 
 For a single reminder or custom text, choose one of these commands.
 
 ```sh
-panepals help config heartbeat | pingpals-slack enqueue
+heartbeat-enqueue
 printf '%s\n' 'Review open tasks in Backlog.md.' | pingpals-slack enqueue
 ```
 

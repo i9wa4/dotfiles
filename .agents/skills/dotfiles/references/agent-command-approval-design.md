@@ -26,8 +26,9 @@ where supported. Check bypass mode independently. Claude's `--bare` skips
 hooks. Codex needs the wrapper to start. Do not assume it will prompt.
 Verify registration, trust and startup failures in both installed clients.
 
-Use the shared Backlog.md MCP server for reads and updates. If a task
-requires the Backlog CLI, request review with `panepals execute-heredoc`.
+Use the Backlog.md CLI for reads and updates. Request ordinary review with
+`panepals execute-heredoc` and identify the target and effects. Both clients
+set `BACKLOG_CWD` to the shared board.
 
 ## 2. Requester and approver responsibilities
 
