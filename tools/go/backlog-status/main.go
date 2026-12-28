@@ -521,16 +521,16 @@ func (b board) recent(head string, now time.Time, current map[string]taskRecord)
 
 func run(args []string, directory string, now time.Time, stdout, stderr io.Writer) int {
 	if len(args) != 0 {
-		fmt.Fprintln(stderr, "backlog-status: use BACKLOG_CWD and no arguments")
+		_, _ = fmt.Fprintln(stderr, "backlog-status: use BACKLOG_CWD and no arguments")
 		return 2
 	}
 	if directory == "" {
-		fmt.Fprintln(stderr, "backlog-status: BACKLOG_CWD must name the board repository root")
+		_, _ = fmt.Fprintln(stderr, "backlog-status: BACKLOG_CWD must name the board repository root")
 		return 2
 	}
 	b, head, err := openBoard(directory)
 	if err != nil {
-		fmt.Fprintln(stderr, "backlog-status: cannot read the board repository root")
+		_, _ = fmt.Fprintln(stderr, "backlog-status: cannot read the board repository root")
 		return 1
 	}
 	var output report
@@ -539,7 +539,7 @@ func run(args []string, directory string, now time.Time, stdout, stderr io.Write
 		output.Recent, _ = b.recent(head, now, current)
 	}
 	if err := json.NewEncoder(stdout).Encode(output); err != nil {
-		fmt.Fprintln(stderr, "backlog-status: cannot write status")
+		_, _ = fmt.Fprintln(stderr, "backlog-status: cannot write status")
 		return 1
 	}
 	return 0
