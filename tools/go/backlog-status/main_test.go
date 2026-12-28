@@ -324,10 +324,11 @@ func TestCommittedLayoutAndDiscovery(t *testing.T) {
 			config:     "project_name: Fictional\ntask_prefix: 'not-supported'\n",
 		},
 		{
-			name:       "legacy completed tasks",
+			name:       "completed tasks are archived",
 			configPath: "backlog/config.yml",
 			config:     "project_name: Fictional\n",
 			files:      map[string]string{"backlog/completed/task-1 - legacy.md": "---\nid: TASK-1\nstatus: Done\n---\n"},
+			want:       &statusCounts{},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -425,5 +426,109 @@ func TestStatusScalarsAndInlineComments(t *testing.T) {
 				t.Fatalf("unexpected scalar result: %+v %+v", got.Status, got.Recent)
 			}
 		})
+	}
+}
+
+func TestCompletedMigration(t *testing.T) {
+	for _, mixed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("mixed=%t", mixed), func(t *testing.T) {
+			root := startFixture(t)
+			archived := "all-projects/archive/tasks/task-1 - moved.md"
+			completed := "all-projects/completed/task-1 - moved.md"
+			active := "all-projects/tasks/task-2 - active.md"
+			fixtureTask(t, root, archived, "TASK-1", "Done", "Unchanged migration blob")
+			var baseline statusCounts
+			if mixed {
+				fixtureTask(t, root, active, "TASK-2", "In Review", "Prior")
+				baseline.InReview = 1
+			}
+			commitFixture(t, root, 30)
+			want := report{Status: &baseline, Recent: &recentCounts{}}
+			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+				t.Fatalf("v1 baseline: status %+v recent %+v", got.Status, got.Recent)
+			}
+			before := gitFixture(t, root, "rev-parse", "HEAD:"+archived)
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(root, completed)), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(filepath.Join(root, archived), filepath.Join(root, completed)); err != nil {
+				t.Fatal(err)
+			}
+			if mixed {
+				fixtureTask(t, root, active, "TASK-2", "Done", "Same active task changed")
+				want = report{Status: &statusCounts{Done: 1}, Recent: &recentCounts{Updated: 1, ReachedDone: 1}}
+			}
+			commitFixture(t, root, 5)
+			if after := gitFixture(t, root, "rev-parse", "HEAD:"+completed); after != before {
+				t.Fatal("fixture migration changed the blob")
+			}
+			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+				t.Fatalf("v2 migration: status %+v recent %+v", got.Status, got.Recent)
+			}
+			fixtureTask(t, root, "all-projects/tasks/task-1 - duplicate.md", "TASK-1", "To Do", "Staged duplicate")
+			gitFixture(t, root, "add", "--all")
+			fixtureTask(t, root, completed, "TASK-1", "Waiting", "Dirty archived task")
+			fixtureTask(t, root, "all-projects/tasks/task-99 - untracked.md", "TASK-99", "To Do", "Untracked")
+			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+				t.Fatalf("v2 repeated with dirty state: status %+v recent %+v", got.Status, got.Recent)
+			}
+		})
+	}
+}
+
+func TestCompletedValidation(t *testing.T) {
+	const completed = "all-projects/completed/task-1 - completed.md"
+	for _, kind := range []string{"duplicate archive", "duplicate active", "invalid metadata", "linked folder", "linked task", "file as folder"} {
+		t.Run(kind, func(t *testing.T) {
+			root := startFixture(t)
+			switch kind {
+			case "duplicate archive":
+				fixtureTask(t, root, completed, "TASK-001", "Done", "Archived")
+				fixtureTask(t, root, "all-projects/archive/tasks/task-1 - duplicate.md", "TASK-1", "Done", "Archived twice")
+			case "duplicate active":
+				fixtureTask(t, root, completed, "TASK-001", "Done", "Archived")
+				fixtureTask(t, root, "all-projects/tasks/task-1 - duplicate.md", "TASK-1", "To Do", "Also active")
+			case "invalid metadata":
+				fixtureTask(t, root, completed, "TASK-1", "null", "Unknown status")
+			case "linked folder", "linked task":
+				link := filepath.Join(root, completed)
+				if kind == "linked folder" {
+					link = filepath.Dir(link)
+				}
+				if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(t.TempDir(), link); err != nil {
+					t.Fatal(err)
+				}
+			case "file as folder":
+				fixtureWrite(t, root, "all-projects/completed", "Not a directory")
+			}
+			commitFixture(t, root, 30)
+			if got := fixtureRun(t, root); got.Status != nil || got.Recent != nil {
+				t.Fatalf("invalid completed layout produced counts: %+v", got)
+			}
+		})
+	}
+}
+
+func TestCompletedEmptyAndMissingBaseline(t *testing.T) {
+	for _, folder := range []string{"archive/tasks", "completed"} {
+		t.Run(folder, func(t *testing.T) {
+			root := startFixture(t)
+			fixtureWrite(t, root, "all-projects/"+folder+"/.keep", "")
+			commitFixture(t, root, 30)
+			want := report{Status: &statusCounts{}, Recent: &recentCounts{}}
+			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+				t.Fatalf("empty layout: status %+v recent %+v", got.Status, got.Recent)
+			}
+		})
+	}
+	root := startFixture(t)
+	fixtureTask(t, root, "all-projects/completed/task-1 - completed.md", "TASK-1", "Done", "Archived")
+	fixtureTask(t, root, "all-projects/tasks/task-2 - active.md", "TASK-2", "In Review", "Active")
+	commitFixture(t, root, 5)
+	if got := fixtureRun(t, root); !reflect.DeepEqual(got.Status, &statusCounts{InReview: 1}) || got.Recent != nil {
+		t.Fatalf("without baseline: status %+v recent %+v", got.Status, got.Recent)
 	}
 }

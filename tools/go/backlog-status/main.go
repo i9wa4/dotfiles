@@ -371,8 +371,8 @@ func (b board) snapshot(revision string) (map[string]taskRecord, error) {
 	}
 	activePath := path.Join(directory, "tasks")
 	archivePath := path.Join(directory, "archive/tasks")
-	legacyPath := path.Join(directory, "completed")
-	for _, folder := range []string{activePath, path.Dir(archivePath), archivePath, legacyPath} {
+	completedPath := path.Join(directory, "completed")
+	for _, folder := range []string{activePath, path.Dir(archivePath), archivePath, completedPath} {
 		if entry, exists := files[folder]; exists && entry.mode != "040000" {
 			return nil, errIncomplete
 		}
@@ -381,10 +381,8 @@ func (b board) snapshot(revision string) (map[string]taskRecord, error) {
 	var missing []string
 	pending := make(map[string]bool)
 	for name, file := range files {
-		if strings.HasPrefix(name, legacyPath+"/") {
-			return nil, errIncomplete
-		}
-		if path.Dir(name) != activePath && path.Dir(name) != archivePath {
+		folder := path.Dir(name)
+		if folder != activePath && folder != archivePath && folder != completedPath {
 			continue
 		}
 		if !strings.HasPrefix(path.Base(name), prefix+"-") || !strings.HasSuffix(name, ".md") {
@@ -412,7 +410,7 @@ func (b board) snapshot(revision string) (map[string]taskRecord, error) {
 		if _, exists := tasks[id]; exists {
 			return nil, errIncomplete
 		}
-		tasks[id] = taskRecord{task.status, file.object, path.Dir(name) == archivePath}
+		tasks[id] = taskRecord{task.status, file.object, path.Dir(name) != activePath}
 	}
 	return tasks, nil
 }
