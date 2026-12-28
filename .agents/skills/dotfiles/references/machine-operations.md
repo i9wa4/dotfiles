@@ -40,18 +40,6 @@ agent can load the key from Keychain. With the key loaded, compare
 `git signing-check` and `env -u SSH_AUTH_SOCK git signing-check` in the
 login session. Neither check loads keys.
 
-**Backlog fails but tmux works.** [PanePals][team-launch] runs Codex with
-`--no-daemon`. Codex 0.180.0 [clears][child-env] and [filters][stdio-launch] the
-environment of stdio MCP servers. Its [Unix defaults][mcp-env] omit
-`SSH_AUTH_SOCK`, so
-[Backlog](../../../../nix/home-manager/agents/shared/mcp-servers.nix) relies on
-the signer's fallback.
-
-[team-launch]: https://github.com/i9wa4/tmux-panepals/blob/v0.28.2/config/panepals.md#L12-L28
-[child-env]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/utils/pty/src/child_command.rs#L96-L104
-[stdio-launch]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rmcp-client/src/stdio_server_launcher.rs#L479-L487
-[mcp-env]: https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rmcp-client/src/utils.rs#L163-L175
-
 After a fresh login, test signature creation in a temporary repo. Signer
 trust is a separate check.
 
