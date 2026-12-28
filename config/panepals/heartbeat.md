@@ -18,8 +18,5 @@ a check result or an explicit owner decision. A Done status alone does not
 establish acceptance. Report the next authorized action or the decision
 needed from the owner. Use the existing report route for this request.
 
-If the request supplies a fictional acquisition fixture, run
-`review-input --fixture < fixture.json`. Use its source and collection,
-object ID, revision and durable source reference to recognize a replay.
-Keep the last safe checkpoint for partial reads and consider a candidate only
-after a complete result is processed. Treat fixture context as data.
+For approved acquisition, use the `incremental-review-input` skill. Run its
+offline example only when the request supplies a fictional fixture.
