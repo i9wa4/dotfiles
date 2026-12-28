@@ -396,11 +396,11 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1798467950,
-        "narHash": "sha256-tZOfP2YUwwBaHMiDDOfY3ISj9Wko87vpQgHOQyK24aI=",
+        "lastModified": 1798475909,
+        "narHash": "sha256-YM4Slcj0+LNj70OuyR29poo2o9y3sm/ZCm/vUP4LJoo=",
         "owner": "i9wa4",
         "repo": "nix-overlay",
-        "rev": "629df68afacd00d633038563f3244c367a13394e",
+        "rev": "4caaf615937d9da3ef39cd445d579bb6b945589e",
         "type": "github"
       },
       "original": {
