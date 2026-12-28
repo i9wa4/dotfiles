@@ -26,7 +26,6 @@ let
   # AI agent CLIs from llm-agents.nix flake input
   # (uses upstream nixpkgs pin to match cache.numtide.com binaries)
   llmAgents = inputs.llm-agents.packages.${system};
-  backlogMd = inputs.backlog-md.packages.${system}.default;
   overlayPackages = inputs.nix-overlay.packages.${system};
 
 in
@@ -113,7 +112,7 @@ in
       pkgs.vim
       pkgs.zoxide
       # Other Tools
-      backlogMd
+      overlayPackages.backlog-md
       overlayPackages.markdown-formatter
       (pkgs.callPackage ../packages/go-tools.nix { })
       (pkgs.callPackage ../packages/heartbeat-enqueue.nix { })
