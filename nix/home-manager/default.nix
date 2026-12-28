@@ -91,7 +91,7 @@ in
       # System
       pkgs.gnumake
       # nixpkgs
-      pkgs.python3
+      (pkgs.python3.withPackages (packages: [ packages.pyyaml ]))
       pkgs.acli
       pkgs.awscli2
       pkgs.azure-cli

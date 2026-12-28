@@ -104,6 +104,10 @@
       url = "github:aws/agent-toolkit-for-aws";
       flake = false;
     };
+    open-knowledge-format = {
+      url = "github:open-knowledge-format/open-knowledge-format/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1";
+      flake = false;
+    };
     googleworkspace-cli = {
       url = "github:googleworkspace/cli";
       flake = false;

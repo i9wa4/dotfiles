@@ -589,6 +589,23 @@
         "type": "github"
       }
     },
+    "open-knowledge-format": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796831920,
+        "narHash": "sha256-2UtAJ2RCii7jEx+M4UyfwQiwGBCpkLiv1Ehflw+B+5E=",
+        "owner": "open-knowledge-format",
+        "repo": "open-knowledge-format",
+        "rev": "dfef2d1572aba0f9a1b7d305f6cf02836b62cce1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "open-knowledge-format",
+        "repo": "open-knowledge-format",
+        "rev": "dfef2d1572aba0f9a1b7d305f6cf02836b62cce1",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agent-skills": "agent-skills",
@@ -611,6 +628,7 @@
         "nix-index-database": "nix-index-database",
         "nix-overlay": "nix-overlay",
         "nixpkgs": "nixpkgs_4",
+        "open-knowledge-format": "open-knowledge-format",
         "tmux-resurrect": "tmux-resurrect",
         "treefmt-nix": "treefmt-nix_3",
         "yomiyasu": "yomiyasu"
