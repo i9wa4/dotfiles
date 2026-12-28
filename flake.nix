@@ -54,11 +54,6 @@
       inputs.git-hooks.follows = "git-hooks";
     };
 
-    # Pinned to a commit; no follows (keeps upstream's nixpkgs/bun2nix pin)
-    backlog-md = {
-      url = "github:MrLesk/Backlog.md/cd360817b3eb9723381f042d07e3610e43bac855";
-    };
-
     # Non-flake sources
     tmux-resurrect = {
       url = "github:tmux-plugins/tmux-resurrect";
