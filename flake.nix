@@ -138,6 +138,8 @@
           devShells = {
             # Local development (includes CI tools + pre-commit hooks)
             default = pkgs.mkShell {
+              GOTOOLCHAIN = "local";
+              packages = [ pkgs.go_1_27 ];
               shellHook = ''
                 ${config.pre-commit.installationScript}
                 # git then uses its default hooks folder, which linked worktrees share
@@ -147,9 +149,10 @@
             # CI environment (no pre-commit hooks needed; gitleaks for history
             # scan, gh for the skill spec-conformance check)
             ci = pkgs.mkShell {
+              GOTOOLCHAIN = "local";
               packages = [
                 pkgs.gh
-                pkgs.go
+                pkgs.go_1_27
                 pkgs.golangci-lint
                 pkgs.govulncheck
                 pkgs.gitleaks
