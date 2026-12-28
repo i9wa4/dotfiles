@@ -56,7 +56,7 @@
 
     # Pinned to a commit; no follows (keeps upstream's nixpkgs/bun2nix pin)
     backlog-md = {
-      url = "github:MrLesk/Backlog.md/3f6349bae5c26abdf5ac528c3a9fdde723a9ab6c";
+      url = "github:MrLesk/Backlog.md/cd360817b3eb9723381f042d07e3610e43bac855";
     };
 
     # Non-flake sources
