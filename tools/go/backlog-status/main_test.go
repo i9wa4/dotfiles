@@ -77,6 +77,13 @@ func fixtureRun(t *testing.T, root string) report {
 	return result
 }
 
+// Legacy assertions compare only the two aggregate fields.
+func fixtureAggregate(t *testing.T, root string) report {
+	t.Helper()
+	result := fixtureRun(t, root)
+	return report{Status: result.Status, Recent: result.Recent}
+}
+
 func TestStatusAndRecentTransitions(t *testing.T) {
 	root := startFixture(t)
 	first := "all-projects/tasks/task-1 - old.md"
@@ -94,7 +101,7 @@ func TestStatusAndRecentTransitions(t *testing.T) {
 		t.Fatal(err)
 	}
 	commitFixture(t, root, 12)
-	if got := fixtureRun(t, root).Recent; !reflect.DeepEqual(got, &recentCounts{}) {
+	if got := fixtureAggregate(t, root).Recent; !reflect.DeepEqual(got, &recentCounts{}) {
 		t.Fatalf("pure rename changed counts: %+v", got)
 	}
 
@@ -121,12 +128,12 @@ func TestStatusAndRecentTransitions(t *testing.T) {
 	gitFixture(t, root, "add", "--", renamed)
 	fixtureTask(t, root, third, "TASK-3", "To Do", "Unstaged")
 	fixtureTask(t, root, "all-projects/tasks/task-5 - private.md", "TASK-5", "To Do", "Untracked")
-	got := fixtureRun(t, root)
+	got := fixtureAggregate(t, root)
 	want := report{
 		Status: &statusCounts{InProgress: 1, InReview: 2, Done: 1},
 		Recent: &recentCounts{Updated: 3, New: 1, ReachedDone: 1},
 	}
-	if !reflect.DeepEqual(got, want) {
+	if !reflect.DeepEqual(got.Status, want.Status) || !reflect.DeepEqual(got.Recent, want.Recent) {
 		t.Fatalf("status %+v, recent %+v", got.Status, got.Recent)
 	}
 }
@@ -136,13 +143,13 @@ func TestIncompleteHistoryAndTaskMetadata(t *testing.T) {
 	name := "all-projects/tasks/task-1 - example.md"
 	fixtureTask(t, root, name, "TASK-1", "Waiting", "Initial")
 	commitFixture(t, root, 3)
-	got := fixtureRun(t, root)
+	got := fixtureAggregate(t, root)
 	if !reflect.DeepEqual(got.Status, &statusCounts{Other: 1}) || got.Recent != nil {
 		t.Fatalf("status %+v, recent %+v", got.Status, got.Recent)
 	}
 	fixtureWrite(t, root, name, "---\nid: TASK-1\nstatus: [Done]\n---\n")
 	commitFixture(t, root, 1)
-	if got := fixtureRun(t, root); got.Status != nil || got.Recent != nil {
+	if got := fixtureAggregate(t, root); got.Status != nil || got.Recent != nil {
 		t.Fatalf("ambiguous metadata produced counts: %+v", got)
 	}
 }
@@ -157,7 +164,7 @@ func TestExplicitRootAndBoundaries(t *testing.T) {
 	if err := os.Symlink(root, link); err != nil {
 		t.Fatal(err)
 	}
-	if got := fixtureRun(t, link); !reflect.DeepEqual(got.Status, &statusCounts{ToDo: 1}) {
+	if got := fixtureAggregate(t, link); !reflect.DeepEqual(got.Status, &statusCounts{ToDo: 1}) {
 		t.Fatalf("status via selected root symlink: %+v", got.Status)
 	}
 
@@ -187,7 +194,7 @@ func TestExplicitRootAndBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	commitFixture(t, root, 1)
-	if got := fixtureRun(t, root); got.Status != nil || got.Recent != nil {
+	if got := fixtureAggregate(t, root); got.Status != nil || got.Recent != nil {
 		t.Fatalf("task symlink produced counts: %+v", got)
 	}
 }
@@ -200,14 +207,14 @@ func TestCanonicalIDsAndNullStatus(t *testing.T) {
 	commitFixture(t, root, 30)
 	fixtureTask(t, root, name, "TASK-001.02", "Waiting", "Same task")
 	commitFixture(t, root, 10)
-	got := fixtureRun(t, root)
+	got := fixtureAggregate(t, root)
 	if !reflect.DeepEqual(got.Status, &statusCounts{Other: 1}) ||
 		!reflect.DeepEqual(got.Recent, &recentCounts{Updated: 1}) {
 		t.Fatalf("canonical ID or custom status was lost: %+v %+v", got.Status, got.Recent)
 	}
 	fixtureTask(t, root, duplicate, "TASK-001.02", "Done", "Duplicate identity")
 	commitFixture(t, root, 8)
-	if got := fixtureRun(t, root); got.Status != nil || got.Recent != nil {
+	if got := fixtureAggregate(t, root); got.Status != nil || got.Recent != nil {
 		t.Fatalf("canonical duplicate produced counts: %+v", got)
 	}
 	if err := os.Remove(filepath.Join(root, duplicate)); err != nil {
@@ -216,7 +223,7 @@ func TestCanonicalIDsAndNullStatus(t *testing.T) {
 	for i, null := range []string{"null", "Null # comment", "NULL", "~"} {
 		fixtureTask(t, root, name, "TASK-1.2", null, "Missing status")
 		commitFixture(t, root, 7-i)
-		if got := fixtureRun(t, root); got.Status != nil || got.Recent != nil {
+		if got := fixtureAggregate(t, root); got.Status != nil || got.Recent != nil {
 			t.Fatalf("YAML null produced counts: %+v", got)
 		}
 	}
@@ -236,7 +243,7 @@ func TestRecentLossAndArchiveIdentity(t *testing.T) {
 	}
 	fixtureTask(t, root, "all-projects/archive/tasks/task-2 - new.md", "TASK-2", "Done", "First observed in archive")
 	commitFixture(t, root, 10)
-	got := fixtureRun(t, root)
+	got := fixtureAggregate(t, root)
 	if !reflect.DeepEqual(got.Status, &statusCounts{}) ||
 		!reflect.DeepEqual(got.Recent, &recentCounts{Updated: 2, New: 1}) {
 		t.Fatalf("archive identity or first observation incorrect: %+v %+v", got.Status, got.Recent)
@@ -247,7 +254,7 @@ func TestRecentLossAndArchiveIdentity(t *testing.T) {
 	commitFixture(t, root, 7)
 	fixtureTask(t, root, active, "TASK-1", "To Do", "Reappeared after loss")
 	commitFixture(t, root, 4)
-	got = fixtureRun(t, root)
+	got = fixtureAggregate(t, root)
 	if !reflect.DeepEqual(got.Status, &statusCounts{ToDo: 1}) || got.Recent != nil {
 		t.Fatalf("current known status and historical loss were conflated: %+v %+v", got.Status, got.Recent)
 	}
@@ -339,7 +346,7 @@ func TestCommittedLayoutAndDiscovery(t *testing.T) {
 				fixtureWrite(t, root, name, contents)
 			}
 			commitFixture(t, root, 30)
-			got := fixtureRun(t, root)
+			got := fixtureAggregate(t, root)
 			if !reflect.DeepEqual(got.Status, tc.want) || (got.Recent == nil) != (tc.want == nil) {
 				t.Fatalf("unexpected layout result: %+v %+v", got.Status, got.Recent)
 			}
@@ -376,7 +383,7 @@ func TestGitLogSkipsConfiguredSignatureProgram(t *testing.T) {
 	if err := os.Remove(marker); err != nil {
 		t.Fatalf("positive control did not observe verifier: %v", err)
 	}
-	got := fixtureRun(t, root)
+	got := fixtureAggregate(t, root)
 	if got.Status == nil || !reflect.DeepEqual(got.Recent, &recentCounts{}) {
 		t.Fatalf("unexpected counts: %+v %+v", got.Status, got.Recent)
 	}
@@ -421,7 +428,7 @@ func TestStatusScalarsAndInlineComments(t *testing.T) {
 			root := startFixture(t)
 			fixtureTask(t, root, "all-projects/tasks/task-1 - scalar.md", "TASK-1", tc.scalar, "Scalar metadata")
 			commitFixture(t, root, 30)
-			got := fixtureRun(t, root)
+			got := fixtureAggregate(t, root)
 			if !reflect.DeepEqual(got.Status, tc.want) || (got.Recent == nil) != (tc.want == nil) {
 				t.Fatalf("unexpected scalar result: %+v %+v", got.Status, got.Recent)
 			}
@@ -444,7 +451,7 @@ func TestCompletedMigration(t *testing.T) {
 			}
 			commitFixture(t, root, 30)
 			want := report{Status: &baseline, Recent: &recentCounts{}}
-			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+			if got := fixtureAggregate(t, root); !reflect.DeepEqual(got, want) {
 				t.Fatalf("v1 baseline: status %+v recent %+v", got.Status, got.Recent)
 			}
 			before := gitFixture(t, root, "rev-parse", "HEAD:"+archived)
@@ -462,14 +469,14 @@ func TestCompletedMigration(t *testing.T) {
 			if after := gitFixture(t, root, "rev-parse", "HEAD:"+completed); after != before {
 				t.Fatal("fixture migration changed the blob")
 			}
-			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+			if got := fixtureAggregate(t, root); !reflect.DeepEqual(got, want) {
 				t.Fatalf("v2 migration: status %+v recent %+v", got.Status, got.Recent)
 			}
 			fixtureTask(t, root, "all-projects/tasks/task-1 - duplicate.md", "TASK-1", "To Do", "Staged duplicate")
 			gitFixture(t, root, "add", "--all")
 			fixtureTask(t, root, completed, "TASK-1", "Waiting", "Dirty archived task")
 			fixtureTask(t, root, "all-projects/tasks/task-99 - untracked.md", "TASK-99", "To Do", "Untracked")
-			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+			if got := fixtureAggregate(t, root); !reflect.DeepEqual(got, want) {
 				t.Fatalf("v2 repeated with dirty state: status %+v recent %+v", got.Status, got.Recent)
 			}
 		})
@@ -505,7 +512,7 @@ func TestCompletedValidation(t *testing.T) {
 				fixtureWrite(t, root, "all-projects/completed", "Not a directory")
 			}
 			commitFixture(t, root, 30)
-			if got := fixtureRun(t, root); got.Status != nil || got.Recent != nil {
+			if got := fixtureAggregate(t, root); got.Status != nil || got.Recent != nil {
 				t.Fatalf("invalid completed layout produced counts: %+v", got)
 			}
 		})
@@ -519,7 +526,7 @@ func TestCompletedEmptyAndMissingBaseline(t *testing.T) {
 			fixtureWrite(t, root, "all-projects/"+folder+"/.keep", "")
 			commitFixture(t, root, 30)
 			want := report{Status: &statusCounts{}, Recent: &recentCounts{}}
-			if got := fixtureRun(t, root); !reflect.DeepEqual(got, want) {
+			if got := fixtureAggregate(t, root); !reflect.DeepEqual(got, want) {
 				t.Fatalf("empty layout: status %+v recent %+v", got.Status, got.Recent)
 			}
 		})
@@ -528,7 +535,7 @@ func TestCompletedEmptyAndMissingBaseline(t *testing.T) {
 	fixtureTask(t, root, "all-projects/completed/task-1 - completed.md", "TASK-1", "Done", "Archived")
 	fixtureTask(t, root, "all-projects/tasks/task-2 - active.md", "TASK-2", "In Review", "Active")
 	commitFixture(t, root, 5)
-	if got := fixtureRun(t, root); !reflect.DeepEqual(got.Status, &statusCounts{InReview: 1}) || got.Recent != nil {
+	if got := fixtureAggregate(t, root); !reflect.DeepEqual(got.Status, &statusCounts{InReview: 1}) || got.Recent != nil {
 		t.Fatalf("without baseline: status %+v recent %+v", got.Status, got.Recent)
 	}
 }

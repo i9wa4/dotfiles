@@ -35,6 +35,7 @@ type recentCounts struct {
 type report struct {
 	Status *statusCounts `json:"status"`
 	Recent *recentCounts `json:"recent_15m"`
+	Teams  *teamReport   `json:"team_activity"`
 }
 
 type treeFile struct {
@@ -44,10 +45,12 @@ type treeFile struct {
 type taskRecord struct {
 	status, object string
 	archived       bool
+	assignment     assignment
 }
 
 type taskMetadata struct {
 	id, status string
+	assignment assignment
 }
 
 type board struct {
@@ -325,7 +328,7 @@ func parseTask(data []byte) (taskMetadata, error) {
 			if err != nil || values["id"] == "" || values["status"] == "" {
 				return taskMetadata{}, errIncomplete
 			}
-			return taskMetadata{values["id"], strings.ToLower(values["status"])}, nil
+			return taskMetadata{values["id"], strings.ToLower(values["status"]), taskAssignment(rest[:offset])}, nil
 		}
 		offset += len(line) + 1
 	}
@@ -410,7 +413,7 @@ func (b board) snapshot(revision string) (map[string]taskRecord, error) {
 		if _, exists := tasks[id]; exists {
 			return nil, errIncomplete
 		}
-		tasks[id] = taskRecord{task.status, file.object, path.Dir(name) != activePath}
+		tasks[id] = taskRecord{task.status, file.object, path.Dir(name) != activePath, task.assignment}
 	}
 	return tasks, nil
 }
@@ -437,16 +440,20 @@ func countStatus(tasks map[string]taskRecord) *statusCounts {
 	return counts
 }
 
-func (b board) window(head string, now time.Time) ([]string, error) {
+func (b board) history(head string) ([]string, error) {
 	out, err := b.git(nil, "log", "--first-parent", "--no-show-signature", "--format=%H %ct", head)
 	if err != nil {
 		return nil, err
 	}
-	cutoff := now.Add(-15 * time.Minute).Unix()
+	return strings.Split(strings.TrimSpace(string(out)), "\n"), nil
+}
+
+func historyWindow(history []string, now time.Time, duration time.Duration) ([]string, error) {
+	cutoff := now.Add(-duration).Unix()
 	last := now.Unix()
 	var window []string
 	baseline := false
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+	for _, line := range history {
 		commit, timestamp, ok := strings.Cut(line, " ")
 		seconds, err := strconv.ParseInt(timestamp, 10, 64)
 		if !ok || err != nil {
@@ -471,50 +478,77 @@ func (b board) window(head string, now time.Time) ([]string, error) {
 	return window, nil
 }
 
-func (b board) recent(head string, now time.Time, current map[string]taskRecord) (*recentCounts, error) {
-	window, err := b.window(head, now)
+type snapshotReader func(string) (map[string]taskRecord, error)
+
+// Both windows share the same first-parent history and the same revision snapshots.
+func (b board) cachedSnapshots(head string, current map[string]taskRecord) snapshotReader {
+	type result struct {
+		tasks map[string]taskRecord
+		err   error
+	}
+	cache := map[string]result{head: {tasks: current}}
+	return func(revision string) (map[string]taskRecord, error) {
+		entry, known := cache[revision]
+		if !known {
+			entry.tasks, entry.err = b.snapshot(revision)
+			cache[revision] = entry
+		}
+		return entry.tasks, entry.err
+	}
+}
+
+func walkChanges(window []string, snapshot snapshotReader, visit func(string, taskRecord, taskRecord, bool)) error {
+	if len(window) < 2 {
+		return nil
+	}
+	prior, err := snapshot(window[len(window)-1])
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if len(window) == 1 {
-		return &recentCounts{}, nil
-	}
-	prior, err := b.snapshot(window[len(window)-1])
-	if err != nil {
-		return nil, err
-	}
-	updated := make(map[string]bool)
-	created := make(map[string]bool)
-	reachedDone := make(map[string]bool)
 	for index := len(window) - 2; index >= 0; index-- {
-		next := current
-		if index != 0 {
-			next, err = b.snapshot(window[index])
-			if err != nil {
-				return nil, err
+		next, err := snapshot(window[index])
+		if err != nil {
+			return err
+		}
+		for id := range prior {
+			if _, exists := next[id]; !exists {
+				return errIncomplete
 			}
 		}
 		for id, task := range next {
 			before, existed := prior[id]
-			if task != before {
-				updated[id] = true
-			}
-			if !existed {
-				created[id] = true
-			}
-			if !task.archived && task.status == "done" &&
-				(!existed || before.status != "done") {
-				reachedDone[id] = true
-			}
-		}
-		for id := range prior {
-			if _, exists := next[id]; !exists {
-				return nil, errIncomplete
+			if !existed || task != before {
+				visit(id, before, task, existed)
 			}
 		}
 		prior = next
 	}
-	return &recentCounts{len(updated), len(created), len(reachedDone)}, nil
+	return nil
+}
+
+func becameDone(before, after taskRecord, existed bool) bool {
+	return !after.archived && after.status == "done" && (!existed || before.status != "done")
+}
+
+func recent(window []string, snapshot snapshotReader) (*recentCounts, attributedChanges, error) {
+	updated := make(map[string]bool)
+	created := make(map[string]bool)
+	reachedDone := make(map[string]bool)
+	changes := make(attributedChanges)
+	err := walkChanges(window, snapshot, func(id string, before, after taskRecord, existed bool) {
+		updated[id] = true
+		if !existed {
+			created[id] = true
+		}
+		if becameDone(before, after, existed) {
+			reachedDone[id] = true
+		}
+		changes.record(id, before, after, existed)
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return &recentCounts{len(updated), len(created), len(reachedDone)}, changes, nil
 }
 
 func run(args []string, directory string, now time.Time, stdout, stderr io.Writer) int {
@@ -534,7 +568,20 @@ func run(args []string, directory string, now time.Time, stdout, stderr io.Write
 	var output report
 	if current, err := b.snapshot(head); err == nil {
 		output.Status = countStatus(current)
-		output.Recent, _ = b.recent(head, now, current)
+		var short, long attributedChanges
+		if history, err := b.history(head); err == nil {
+			snapshot := b.cachedSnapshots(head, current)
+			if window, err := historyWindow(history, now, 15*time.Minute); err == nil {
+				output.Recent, short, _ = recent(window, snapshot)
+			}
+			if window, err := historyWindow(history, now, 60*time.Minute); err == nil {
+				long = make(attributedChanges)
+				if err := walkChanges(window, snapshot, long.record); err != nil {
+					long = nil
+				}
+			}
+		}
+		output.Teams = summarizeTeams(current, short, long)
 	}
 	if err := json.NewEncoder(stdout).Encode(output); err != nil {
 		_, _ = fmt.Fprintln(stderr, "backlog-status: cannot write status")
