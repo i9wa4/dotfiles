@@ -1,6 +1,5 @@
 #!/usr/bin/env zsh
 # shellcheck disable=all
-# Session names follow Git roots for z and zi, and the selected directory for Ctrl-G.
 
 # Encode one HOME-relative path component for a tmux session name.
 # "." becomes "_". Letters, digits and single internal hyphens stay as they are.
@@ -112,31 +111,5 @@ __tmux_rename_for_dir() {
   done < <(tmux list-sessions -F '#{session_id} #{session_name}' 2>/dev/null)
 
   tmux rename-session -- "$session" 2>/dev/null || true
-  return 0
-}
-
-# Verify the Git boundary physically, then return its visible spelling.
-__tmux_session_git_root() {
-  local visible="$1" git_root
-  git_root=$(git -C "$visible" rev-parse --show-toplevel 2>/dev/null) || return 1
-  while [[ ${visible:A} != "${git_root:A}" ]]; do
-    [[ $visible != / ]] || return 1
-    visible=${visible:h}
-  done
-  print -r -- "$visible"
-}
-
-# Called only after a navigation command has changed the current directory.
-__tmux_session_after_navigation() {
-  local previous_dir="$1" mode="${2-}" previous_root root
-  [[ $PWD == "$previous_dir" ]] && return 0
-  if [[ $mode == selected-directory ]]; then
-    __tmux_rename_for_dir "$PWD"
-    return 0
-  fi
-  root="$(__tmux_session_git_root "$PWD")" || return 0
-  previous_root="$(__tmux_session_git_root "$previous_dir")" || previous_root=""
-  [[ $root == "$previous_root" ]] && return 0
-  __tmux_rename_for_dir "$root"
   return 0
 }
