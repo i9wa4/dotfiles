@@ -36,14 +36,18 @@ ln -s "$HOME/repo" "$HOME/alias"
 ln -s "$fixture/outside" "$HOME/escape"
 repo_name=$(__tmux_session_name_for_dir "$HOME/repo")
 other_name=$(__tmux_session_name_for_dir "$HOME/other")
-[[ $(__tmux_session_name_for_dir "$HOME/alias") == "$repo_name" ]]
-print -r -- "Within-HOME alias and target: $repo_name"
-if __tmux_session_name_for_dir "$HOME/escape"; then
-  print -u2 'Unexpected name for symlink escaping physical HOME'
-  exit 1
-fi
-
-print 'HOME-external link: no session name'
+alias_name=$(__tmux_session_name_for_dir "$HOME/alias")
+escape_name=$(__tmux_session_name_for_dir "$HOME/escape")
+[[ $alias_name != "$repo_name" ]]
+[[ $alias_name == "$(__tmux_session_name_for_dir "$HOME")--alias" ]]
+[[ $escape_name == "$(__tmux_session_name_for_dir "$HOME")--escape" ]]
+alias_path="$HOME/alias"
+repo_path="$HOME/repo"
+escape_path="$HOME/escape"
+outside_path="$fixture/outside"
+[[ ${alias_path:A} == ${repo_path:A} && ${escape_path:A} == ${outside_path:A} ]]
+print -r -- "Inside HOME: visible alias $alias_name, visible target $repo_name"
+print -r -- "Link to outside HOME: visible label $escape_name"
 if __tmux_session_name_for_dir "$fixture/outside"; then
   print -u2 'Unexpected name for direct HOME-external path'
   exit 1
@@ -92,10 +96,17 @@ fixture_current_name=$other_name
 zi "$HOME/other/sub"
 [[ -z $fixture_renamed_to ]]
 fixture_current_name=manual
+z "$HOME/alias/sub"
+[[ $fixture_renamed_to == "$alias_name" ]]
+fixture_renamed_to=
+fixture_occupied_name=$repo_name
+z "$HOME/repo/sub"
+[[ $PWD == "$HOME/repo/sub" && -z $fixture_renamed_to ]]
+fixture_occupied_name=
 previous_dir=$PWD
 builtin cd "$HOME/escape"
 __tmux_session_after_navigation "$previous_dir" selected-directory
-[[ -z $fixture_renamed_to ]]
+[[ $fixture_renamed_to == "$escape_name" ]]
 previous_dir=$PWD
 builtin cd "$HOME"
 __tmux_session_after_navigation "$previous_dir" selected-directory

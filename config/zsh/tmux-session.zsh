@@ -40,7 +40,7 @@ __tmux_encode_component() {
   print -rn -- "$encoded"
 }
 
-# Name a canonical HOME or descendant using the HOME initials and encoded suffix.
+# Name the visible HOME path or a descendant using the HOME initials and encoded suffix.
 __tmux_session_name_from_paths() {
   emulate -L zsh
   local -x LC_ALL=C.UTF-8
@@ -74,13 +74,13 @@ __tmux_session_name_for_dir() {
   emulate -L zsh
   local dir="$1" home="$HOME"
   [[ $dir == /* && $home == /* && -d $dir && -d $home ]] || return 1
-  __tmux_session_name_from_paths "${dir:A}" "${home:A}"
+  __tmux_session_name_from_paths "${dir:a}" "${home:a}"
 }
 
 # The managed interactive shell names simple, unnamed launches at HOME.
 # Explicit arguments and existing sessions retain tmux's own behavior.
 tmux() {
-  if [[ -z $TMUX && -n $HOME && ${PWD:A} == ${HOME:A} ]] &&
+  if [[ -z $TMUX && -n $HOME && ${PWD:a} == ${HOME:a} ]] &&
     { (( $# == 0 )) || [[ ${1-} == (new|new-session) && ( $# == 1 || ( $# == 2 && $2 == -d ) ) ]]; }; then
     local session
     if session=$(__tmux_session_name_for_dir "$PWD") &&
@@ -115,9 +115,15 @@ __tmux_rename_for_dir() {
   return 0
 }
 
-# Track the current Git worktree root without changing the session at startup.
+# Verify the Git boundary physically, then return its visible spelling.
 __tmux_session_git_root() {
-  git -C "$PWD" rev-parse --show-toplevel 2>/dev/null
+  local visible="$1" git_root
+  git_root=$(git -C "$visible" rev-parse --show-toplevel 2>/dev/null) || return 1
+  while [[ ${visible:A} != "${git_root:A}" ]]; do
+    [[ $visible != / ]] || return 1
+    visible=${visible:h}
+  done
+  print -r -- "$visible"
 }
 
 # Called only after a navigation command has changed the current directory.
@@ -128,8 +134,8 @@ __tmux_session_after_navigation() {
     __tmux_rename_for_dir "$PWD"
     return 0
   fi
-  root="$(__tmux_session_git_root)" || return 0
-  previous_root="$(git -C "$previous_dir" rev-parse --show-toplevel 2>/dev/null)" || previous_root=""
+  root="$(__tmux_session_git_root "$PWD")" || return 0
+  previous_root="$(__tmux_session_git_root "$previous_dir")" || previous_root=""
   [[ $root == "$previous_root" ]] && return 0
   __tmux_rename_for_dir "$root"
   return 0
