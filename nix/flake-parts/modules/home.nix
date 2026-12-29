@@ -91,6 +91,20 @@ in
       };
     in
     {
+      checks.tmux-session-naming =
+        pkgs.runCommandLocal "check-tmux-session-naming"
+          {
+            nativeBuildInputs = [
+              pkgs.zsh
+              pkgs.git
+              pkgs.jq
+            ];
+          }
+          ''
+            zsh -f ${../../../tests/tmux-session.zsh} ${../../../config/zsh} ${../../../tests/tmux-workspace-names.json}
+            touch "$out"
+          '';
+
       checks.home-config =
         pkgs.runCommandLocal "check-home-config"
           {
