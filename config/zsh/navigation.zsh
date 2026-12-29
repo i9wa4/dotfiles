@@ -7,7 +7,7 @@ eval "$(zoxide init zsh)"
 
 tmux() {
   local session
-  if [[ -z $TMUX && $PWD == $HOME && $# == 0 ]] &&
+  if [[ -z $TMUX && $# == 0 ]] &&
     session=$(panepals dev generate-session-name) &&
     ! command tmux has-session -t "=$session" 2>/dev/null; then
     command tmux new-session -s "$session"
