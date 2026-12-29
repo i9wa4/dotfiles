@@ -114,6 +114,7 @@ in
       # Other Tools
       overlayPackages.backlog-md
       overlayPackages.markdown-formatter
+      overlayPackages.okf-validate
       (pkgs.callPackage ../packages/go-tools.nix { })
       (pkgs.callPackage ../packages/heartbeat-enqueue.nix { })
       overlayPackages.panepals
