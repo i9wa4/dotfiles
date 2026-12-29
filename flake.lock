@@ -132,11 +132,11 @@
     "databricks-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798446267,
-        "narHash": "sha256-uvRYrsZBu0FsffDyyk9xp6qKR9B/s8QTZjLbB6UqQ8g=",
+        "lastModified": 1798532580,
+        "narHash": "sha256-o7jvDqqwBg5DYJSqg6CeU8vFAxwsIZThk/jCN4jG7/Y=",
         "owner": "databricks",
         "repo": "databricks-agent-skills",
-        "rev": "dc5054971d6629e6617a69f5b9451c7907b131e4",
+        "rev": "0c0b302ef60c0a45481ba9c2e5241dd9d0ab2295",
         "type": "github"
       },
       "original": {
@@ -258,11 +258,11 @@
     "google-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798494527,
-        "narHash": "sha256-4g+tGIk0fbni+Qis4dnhXbS+t4PlDITbKsOq8hG2qPI=",
+        "lastModified": 1798555333,
+        "narHash": "sha256-fj/mv+Pg/Lvfm5XzCDkCrujv0a9NfO559o5iGUtFIlQ=",
         "owner": "google",
         "repo": "skills",
-        "rev": "ecdd166e795623cab30a97e4dcda8ea1bdf9c812",
+        "rev": "a8f13d119a8ca696e3a316c9020394db695e4444",
         "type": "github"
       },
       "original": {
