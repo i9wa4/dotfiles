@@ -35,7 +35,6 @@ git init -q "$HOME/other"
 ln -s "$HOME/repo" "$HOME/alias"
 ln -s "$fixture/outside" "$HOME/escape"
 repo_name=$(__tmux_session_name_for_dir "$HOME/repo")
-other_name=$(__tmux_session_name_for_dir "$HOME/other")
 alias_name=$(__tmux_session_name_for_dir "$HOME/alias")
 escape_name=$(__tmux_session_name_for_dir "$HOME/escape")
 [[ $alias_name != "$repo_name" ]]
@@ -54,11 +53,20 @@ if __tmux_session_name_for_dir "$fixture/outside"; then
 fi
 print 'Direct HOME-external path: no session name'
 
-# Exercise the actual z and zi wrappers with synthetic navigation and tmux.
+# Use a synthetic database and picker to exercise Ctrl-G without a terminal.
+ghq() { print -rl -- "$HOME/repo" "$HOME/new repo" }
 zoxide() {
-  print -r -- '__zoxide_z() { builtin cd -- "$1"; }'
-  print -r -- '__zoxide_zi() { builtin cd -- "$1"; }'
+  case "$1" in
+    init) print -r -- 'z() { builtin cd -- "$1"; }
+      zi() { [[ -n $selection ]] && builtin cd -- "$selection"; }' ;;
+    query) print -rl -- "$HOME/repo" "${added[@]}" ;;
+    add)
+      [[ $# == 4 && $2 == -- && $3 == "$HOME" && $4 == "$HOME/new repo" && $#added == 0 ]] || exit 1
+      added=("$3" "$4")
+      ;;
+  esac
 }
+zle() { : }
 source "$config_dir/navigation.zsh"
 TMUX=fixture
 fixture_current_name=manual
@@ -77,38 +85,32 @@ tmux() {
   esac
 }
 
-builtin cd "$HOME"
-__tmux_session_after_navigation "$PWD" selected-directory
-[[ -z $fixture_renamed_to ]]
-z "$HOME/repo/sub"
-[[ $fixture_renamed_to == "$repo_name" ]]
-fixture_renamed_to=
+added=()
+selection="$HOME/other/sub"
 z "$HOME/repo"
-[[ -z $fixture_renamed_to ]]
-zi "$HOME/other/sub"
-[[ $fixture_renamed_to == "$other_name" ]]
+zi
+[[ -z $fixture_renamed_to && $#added == 0 ]]
+
+BUFFER=''
+selection="$HOME/alias/sub"
+__zoxide_zi_widget
+[[ $added[2] == "$HOME/new repo" && $fixture_renamed_to == "$alias_name--sub" ]]
+
 fixture_renamed_to=
 fixture_occupied_name=$repo_name
-z "$HOME/repo/sub"
-[[ $PWD == "$HOME/repo/sub" && -z $fixture_renamed_to ]]
+selection="$HOME/repo"
+__zoxide_zi_widget
+[[ $PWD == "$selection" && -z $fixture_renamed_to ]]
+
 fixture_occupied_name=
-fixture_current_name=$other_name
-zi "$HOME/other/sub"
-[[ -z $fixture_renamed_to ]]
-fixture_current_name=manual
-z "$HOME/alias/sub"
-[[ $fixture_renamed_to == "$alias_name" ]]
-fixture_renamed_to=
-fixture_occupied_name=$repo_name
-z "$HOME/repo/sub"
-[[ $PWD == "$HOME/repo/sub" && -z $fixture_renamed_to ]]
-fixture_occupied_name=
-previous_dir=$PWD
-builtin cd "$HOME/escape"
-__tmux_session_after_navigation "$previous_dir" selected-directory
-[[ $fixture_renamed_to == "$escape_name" ]]
-previous_dir=$PWD
-builtin cd "$HOME"
-__tmux_session_after_navigation "$previous_dir" selected-directory
+selection="$HOME"
+__zoxide_zi_widget
+[[ ${_ZO_EXCLUDE_DIRS-unset} == "" && $PWD == "$HOME" ]]
 [[ $fixture_renamed_to == "$(__tmux_session_name_for_dir "$HOME")" ]]
+
+fixture_renamed_to=
+BUFFER=keep
+selection=''
+__zoxide_zi_widget
+[[ $BUFFER == keep && -z $fixture_renamed_to ]]
 print 'Shared naming and navigation checks passed'
