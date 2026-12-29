@@ -5,7 +5,19 @@
 export _ZO_EXCLUDE_DIRS=""
 eval "$(zoxide init zsh)"
 
+tmux() {
+  local session
+  if [[ -z $TMUX && $PWD == $HOME && $# == 0 ]] &&
+    session=$(panepals dev generate-session-name) &&
+    ! command tmux has-session -t "=$session" 2>/dev/null; then
+    command tmux new-session -s "$session"
+  else
+    command tmux "$@"
+  fi
+}
+
 __zoxide_zi_widget() {
+  local session
   local -a repos known missing
   repos=("$HOME" ${(f)"$(ghq list -p)"})
   known=(${(f)"$(zoxide query --list)"}) || return
@@ -15,7 +27,9 @@ __zoxide_zi_widget() {
   fi
 
   if zi ${BUFFER:+"$BUFFER"}; then
-    __tmux_rename_for_dir "$PWD"
+    if [[ -n $TMUX ]] && session=$(panepals dev generate-session-name); then
+      command tmux rename-session -- "$session" 2>/dev/null || true
+    fi
     BUFFER=''
   fi
   zle reset-prompt
