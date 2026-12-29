@@ -68,6 +68,8 @@ jobs:
           fi
           nix develop .#ci --command bash -eu <<'EOF'
             cd tools/go
+            go version
+            test "$(go env GOTOOLCHAIN)" = local
             go mod tidy -diff
             go mod verify
             go mod vendor -o "$RUNNER_TEMP/vendor"
