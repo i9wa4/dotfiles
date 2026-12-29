@@ -22,7 +22,7 @@ fi
 eval "$(direnv hook zsh)"
 eval "$(mise activate zsh)"
 
-for module in aws completion history-fzf keybind prompt snippet tmux-session navigation; do
+for module in aws completion keybind prompt snippet tmux-session navigation; do
   source "${0:A:h}/$module.zsh"
 done
 unset module
