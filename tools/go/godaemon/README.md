@@ -6,7 +6,7 @@ stdout and stderr. Arguments are passed directly without a shell. A nonzero
 exit is logged and retried. Only use this for commands safe to repeat.
 
 ```sh
-godaemon --every 30m -- heartbeat-enqueue
+source ~/.pingpalsrc && godaemon --every 15m -- heartbeat-enqueue
 godaemon -- pingpals-slack listen
 godaemon --every 5s -- pingpals-slack sync
 ```

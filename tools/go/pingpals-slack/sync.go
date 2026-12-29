@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -28,13 +30,26 @@ type slackBridge struct {
 }
 
 type slackResponse struct {
-	OK    bool
-	URL   string
-	User  string `json:"user_id"`
-	BotID string `json:"bot_id"`
-	Team  string `json:"team_id"`
-	Error string
+	SplitMessageTimestamps json.RawMessage `json:"split_message_timestamps"`
+	Warning                string
+	Message                struct {
+		Thread *string `json:"thread_ts"`
+	}
+	Metadata struct {
+		Warnings []string
+	} `json:"response_metadata"`
+	OK          *bool
+	Channel, TS string
+	URL         string
+	User        string `json:"user_id"`
+	BotID       string `json:"bot_id"`
+	Team        string `json:"team_id"`
+	Error       string
 }
+
+const maxSlackResponseBytes = 1 << 20
+
+var errSlackRateLimited = errors.New("report was rate limited by Slack before posting")
 
 func (s slackBridge) call(ctx context.Context, method, token string, data map[string]any) (slackResponse, error) {
 	var result slackResponse
@@ -53,7 +68,27 @@ func (s slackBridge) call(ctx context.Context, method, token string, data map[st
 		return result, fmt.Errorf("calling Slack %s request failed", method)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&result) != nil || !result.OK {
+	if method == "chat.postMessage" && resp.StatusCode == http.StatusTooManyRequests {
+		return result, errSlackRateLimited
+	}
+	if resp.StatusCode != http.StatusOK {
+		return result, fmt.Errorf("calling Slack %s failed (HTTP %d)", method, resp.StatusCode)
+	}
+	if method == "chat.postMessage" {
+		raw, err := io.ReadAll(io.LimitReader(resp.Body, maxSlackResponseBytes+1))
+		if err != nil || len(raw) > maxSlackResponseBytes || json.Unmarshal(raw, &result) != nil {
+			return result, errors.New("invalid Slack report acknowledgment")
+		}
+		if result.OK != nil && !*result.OK && (result.Error == "ratelimited" || result.Error == "rate_limited") {
+			return result, errSlackRateLimited
+		}
+	}
+	if method != "chat.postMessage" {
+		if err := json.NewDecoder(io.LimitReader(resp.Body, maxSlackResponseBytes)).Decode(&result); err != nil {
+			return result, fmt.Errorf("calling Slack %s failed (HTTP %d)", method, resp.StatusCode)
+		}
+	}
+	if result.OK == nil || !*result.OK {
 		return result, fmt.Errorf("calling Slack %s failed (HTTP %d): %s", method, resp.StatusCode, result.Error)
 	}
 	return result, nil
@@ -135,42 +170,336 @@ func (s slackBridge) thread(name string) string {
 	return parts[0]
 }
 
+var slackReportID = regexp.MustCompile("^m-(?:[0-9a-f]{32}|[0-9]{8}T[0-9]{6}[.][0-9]{9}Z-(?:[A-Za-z0-9]{6}|[0-9a-f]{32}))$")
+
+func validSlackReportID(id string) bool {
+	if !slackReportID.MatchString(id) {
+		return false
+	}
+	if len(id) == 34 {
+		return true
+	}
+	const layout = "20060102T150405.000000000Z"
+	at, err := time.Parse(layout, id[2:2+len(layout)])
+	return err == nil && at.Year() >= 1
+}
+
+func (r report) matchesOutbox(raw []byte) bool {
+	if r.Fresh && r.State == "message" || !r.Fresh && r.State == "reply" {
+		return bytes.Equal(raw, []byte(r.Body))
+	}
+	parts := strings.SplitN(string(raw), "\n\n", 3)
+	if len(parts) != 3 || parts[0] != "# "+r.State {
+		return false
+	}
+	fields := strings.Split(parts[1], "\n")
+	if len(fields) != 3 || !strings.HasPrefix(fields[0], "Exchange: ") ||
+		!validSlackReportID(strings.TrimPrefix(fields[0], "Exchange: ")) ||
+		fields[1] != "Report: "+r.ID || fields[2] != "State: "+r.State {
+		return false
+	}
+	switch r.State {
+	case "done", "blocked":
+		return parts[2] == r.Body
+	case "pending":
+		tail, ok := strings.CutPrefix(parts[2], r.Body+"\n\nScope SHA256: ")
+		scope, _, found := strings.Cut(tail, "\n")
+		if !ok || !found || len(scope) != 64 || strings.Trim(scope, "0123456789abcdef") != "" {
+			return false
+		}
+		answer := "answer--" + r.ID + "--" + scope + "--"
+		return tail == scope+"\nPublish your reason as plain text in exactly one of these inbox files:\n- "+
+			answer+"approve.md\n- "+answer+"decline.md\n"
+	}
+	return false
+}
+
+type slackOutbox struct {
+	path, destination string
+	root              *os.Root
+	lock              *os.File
+	binding           []byte
+}
+
+func privateOutboxEntry(info os.FileInfo, directory bool) bool {
+	owner, ok := info.Sys().(*syscall.Stat_t)
+	return ok && int(owner.Uid) == os.Geteuid() && info.Mode().Perm()&0o077 == 0 &&
+		((directory && info.IsDir()) || (!directory && info.Mode().IsRegular()))
+}
+
+func openSlackOutbox(path, destination string) (*slackOutbox, error) {
+	physical, err := filepath.EvalSymlinks(path)
+	if err != nil || !filepath.IsAbs(path) || physical != path {
+		return nil, errors.New("report route for Slack must be a physical path")
+	}
+	root, err := os.OpenRoot(path)
+	if err != nil {
+		return nil, err
+	}
+	lock, err := root.OpenFile(".lock", os.O_RDWR|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		_ = root.Close()
+		return nil, err
+	}
+	return &slackOutbox{path: path, destination: destination, root: root, lock: lock}, nil
+}
+
+func samePrivateFile(root *os.Root, name string, file *os.File) bool {
+	current, err := root.Lstat(name)
+	info, infoErr := file.Stat()
+	return err == nil && infoErr == nil && privateOutboxEntry(current, false) && os.SameFile(current, info)
+}
+
+func readPrivateOutbox(root *os.Root, name string, limit int64) ([]byte, error) {
+	file, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = file.Close() }()
+	return readPrivateOutboxFile(root, name, file, limit)
+}
+
+func readPrivateOutboxFile(root *os.Root, name string, file *os.File, limit int64) ([]byte, error) {
+	if !samePrivateFile(root, name, file) {
+		return nil, errors.New("unowned Slack report entry")
+	}
+	raw, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) == 0 || int64(len(raw)) > limit || !samePrivateFile(root, name, file) {
+		return nil, errors.New("invalid Slack report entry")
+	}
+	return raw, nil
+}
+
+func (o *slackOutbox) withLock(fn func() error) (resultErr error) {
+	if err := syscall.Flock(int(o.lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return err
+	}
+	defer func() { resultErr = errors.Join(resultErr, syscall.Flock(int(o.lock.Fd()), syscall.LOCK_UN)) }()
+	physical, err := filepath.EvalSymlinks(o.path)
+	current, pathErr := os.Lstat(o.path)
+	opened, rootErr := o.root.Stat(".")
+	if err != nil || physical != o.path || pathErr != nil || rootErr != nil ||
+		!privateOutboxEntry(current, true) || !os.SameFile(current, opened) || !samePrivateFile(o.root, ".lock", o.lock) {
+		return errors.New("report route or lock for Slack changed")
+	}
+	raw, err := readPrivateOutbox(o.root, "binding.json", 8192)
+	if err != nil {
+		return err
+	}
+	var binding struct {
+		Destination, Root string
+		GitHub            bool
+	}
+	if json.Unmarshal(raw, &binding) != nil || binding.Root != o.path || binding.Destination != o.destination ||
+		binding.GitHub || o.binding != nil && !bytes.Equal(o.binding, raw) {
+		return errors.New("slack report binding changed or does not match")
+	}
+	o.binding = raw
+	return fn()
+}
+
+func (o *slackOutbox) checkBox(name string) error {
+	info, err := o.root.Lstat(name)
+	if err != nil {
+		return err
+	}
+	if !privateOutboxEntry(info, true) {
+		return errors.New("slack report box is not an owned private directory")
+	}
+	return nil
+}
+
+func syncReportBox(root *os.Root, name string) error {
+	dir, err := root.Open(name)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = dir.Close() }()
+	return dir.Sync()
+}
+
+func (o *slackOutbox) releaseClaim(name string, claim *os.File) error {
+	if !samePrivateFile(o.root, name, claim) {
+		return errors.New("slack report claim owner changed")
+	}
+	if err := o.root.Remove(name); err != nil {
+		return err
+	}
+	return syncReportBox(o.root, "outbox")
+}
+
+func (o *slackOutbox) finishSentReport(name string, claim *os.File) error {
+	if err := errors.Join(syncReportBox(o.root, "sent"), syncReportBox(o.root, "outbox")); err != nil {
+		return err
+	}
+	return o.releaseClaim(name, claim)
+}
+
 func (s slackBridge) sendReports(ctx context.Context, root string, reports []report) error {
 	for _, r := range reports {
 		thread := s.thread(r.SourceFile)
 		if !r.Fresh && thread == "" {
 			continue
 		}
-		marker := filepath.Join(root, ".slack-sent-"+r.ID)
-		if _, err := os.Lstat(marker); err == nil {
-			continue
-		} else if !os.IsNotExist(err) {
-			return err
-		}
-		text := r.Body
-		if !r.Fresh && r.State != "reply" {
-			text = "[" + r.State + "] " + text
-		}
-		if len([]rune(text)) > 40000 {
-			return errors.New("outgoing Slack report exceeds 40000 characters")
-		}
-		post := map[string]any{"channel": s.channel, "text": text, "mrkdwn": true, "unfurl_links": false, "unfurl_media": false}
-		if !r.Fresh {
-			post["thread_ts"] = thread
-		}
-		_, err := s.call(ctx, "chat.postMessage", s.bot, post)
-		if err != nil {
-			return err
-		}
-		file, err := os.OpenFile(marker, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err != nil {
-			return err
-		}
-		if err = file.Close(); err != nil {
+		if err := s.sendReport(ctx, root, r, thread); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func (s slackBridge) sendReport(ctx context.Context, root string, r report, thread string) error {
+	if !validSlackReportID(r.ID) {
+		return errors.New("invalid Slack report ID")
+	}
+	text := r.Body
+	if !r.Fresh && r.State != "reply" {
+		text = "[" + r.State + "] " + text
+	}
+	if utf8.RuneCountInString(text) > 40000 {
+		return errors.New("outgoing Slack report exceeds 40000 characters")
+	}
+	outbox, err := openSlackOutbox(root, s.team+"-"+s.channel)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = outbox.root.Close() }()
+	defer func() { _ = outbox.lock.Close() }()
+
+	original := "outbox/" + r.ID + ".md"
+	sent := "sent/" + r.ID + ".md"
+	claimName := "outbox/." + r.ID + ".claim"
+	var claim *os.File
+	var reportBytes, claimBytes []byte
+	defer func() {
+		if claim != nil {
+			_ = claim.Close()
+		}
+	}()
+	err = outbox.withLock(func() error {
+		if _, err := outbox.root.Lstat(".slack-sent-" + r.ID); !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if err := outbox.checkBox("outbox"); err != nil {
+			return err
+		}
+		if err := outbox.checkBox("sent"); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		archived, archivedErr := readPrivateOutbox(outbox.root, sent, 64*1024)
+		if archivedErr != nil && !errors.Is(archivedErr, os.ErrNotExist) {
+			return archivedErr
+		}
+		source, sourceErr := readPrivateOutbox(outbox.root, original, 64*1024)
+		if archivedErr == nil {
+			if !r.matchesOutbox(archived) || sourceErr == nil && !bytes.Equal(archived, source) ||
+				sourceErr != nil && !errors.Is(sourceErr, os.ErrNotExist) {
+				return errors.New("conflicting archived Slack report")
+			}
+			source = archived
+		} else if sourceErr != nil || !r.matchesOutbox(source) {
+			return errors.New("slack report does not match its outbox projection")
+		}
+		reportBytes = source
+		claimBytes = fmt.Appendf(nil, "%x\n", sha256.Sum256(source))
+		prior, err := outbox.root.OpenFile(claimName, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+		if err == nil {
+			defer func() { _ = prior.Close() }()
+			priorBytes, err := readPrivateOutboxFile(outbox.root, claimName, prior, 65)
+			if err != nil || !bytes.Equal(priorBytes, claimBytes) {
+				return errors.New("conflicting Slack report claim")
+			}
+			// A previous delivery may have archived the report before releasing its claim.
+			if archivedErr == nil && errors.Is(sourceErr, os.ErrNotExist) {
+				return outbox.finishSentReport(claimName, prior)
+			}
+			return nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if archivedErr == nil {
+			return nil
+		}
+		claim, err = outbox.root.OpenFile(claimName, os.O_RDWR|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
+		if err != nil {
+			return err
+		}
+		if _, err := claim.Write(claimBytes); err != nil {
+			return err
+		}
+		return errors.Join(claim.Sync(), syncReportBox(outbox.root, "outbox"))
+	})
+	if err != nil || claim == nil {
+		return err
+	}
+
+	post := map[string]any{"channel": s.channel, "text": text, "mrkdwn": true, "unfurl_links": false, "unfurl_media": false}
+	if r.Fresh {
+		thread = ""
+	} else {
+		post["thread_ts"] = thread
+	}
+	receipt, postErr := s.call(ctx, "chat.postMessage", s.bot, post)
+	rejected := errors.Is(postErr, errSlackRateLimited)
+	if postErr != nil && !rejected {
+		return postErr
+	}
+	if !rejected {
+		if receipt.Channel != s.channel || !slackTime.MatchString(receipt.TS) ||
+			receipt.Message.Thread != nil && *receipt.Message.Thread != thread {
+			return errors.New("slack report acknowledgment does not match its destination")
+		}
+		if receipt.SplitMessageTimestamps != nil || receipt.Warning == "message_truncated" ||
+			slices.Contains(receipt.Metadata.Warnings, "message_truncated") {
+			return errors.New("slack report acknowledgment indicates incomplete delivery")
+		}
+	}
+
+	err = outbox.withLock(func() error {
+		if err := outbox.checkBox("outbox"); err != nil {
+			return err
+		}
+		if !samePrivateFile(outbox.root, claimName, claim) {
+			return errors.New("slack report claim owner changed")
+		}
+		actualClaim, err := readPrivateOutbox(outbox.root, claimName, 65)
+		if err != nil || !bytes.Equal(actualClaim, claimBytes) {
+			return errors.New("slack report claim changed")
+		}
+		actualSource, err := readPrivateOutbox(outbox.root, original, 64*1024)
+		if err != nil || !bytes.Equal(actualSource, reportBytes) {
+			return errors.New("slack report outbox changed during delivery")
+		}
+		boxErr := outbox.checkBox("sent")
+		if boxErr != nil && !errors.Is(boxErr, os.ErrNotExist) {
+			return boxErr
+		}
+		if boxErr == nil {
+			if _, err := outbox.root.Lstat(sent); !errors.Is(err, os.ErrNotExist) {
+				return errors.New("slack report archive appeared during delivery")
+			}
+		}
+		if rejected {
+			return outbox.releaseClaim(claimName, claim)
+		}
+		if errors.Is(boxErr, os.ErrNotExist) {
+			if err := outbox.root.Mkdir("sent", 0o700); err != nil {
+				return err
+			}
+			if err := syncReportBox(outbox.root, "."); err != nil {
+				return err
+			}
+		}
+		if err := outbox.root.Rename(original, sent); err != nil {
+			return err
+		}
+		return outbox.finishSentReport(claimName, claim)
+	})
+	return errors.Join(postErr, err)
 }
 
 func newBridge(ctx context.Context) (slackBridge, error) {

@@ -109,14 +109,15 @@ godaemon --every 5s -- pingpals-slack sync
 
 Run this anywhere, including outside tmux. Home Manager supplies the
 [reminder](../../../config/panepals/heartbeat.md) in the XDG configuration
-directory. The wrapper appends one system-load sample and, if available
-from the existing BACKLOG_CWD route, one aggregate Backlog summary. A
-missing or failed input is shown as unavailable. This example queues the
-reminder immediately and 30 minutes after each exit. The next sync
-delivers it.
+directory. The wrapper appends one `system-load` sample and one aggregate
+Backlog summary. In the launch shell, export `BACKLOG_CWD` as the
+absolute path of the existing Backlog board. The wrapper finds
+`system-load`, `backlog-status`, and `pingpals-slack` on `PATH`. A missing or
+failed input is shown as unavailable. This example queues the reminder
+immediately and 15 minutes after each exit. The next sync delivers it.
 
 ```sh
-godaemon --every 30m -- heartbeat-enqueue
+source ~/.pingpalsrc && godaemon --every 15m -- heartbeat-enqueue
 ```
 
 For a single reminder or custom text, choose one of these commands.

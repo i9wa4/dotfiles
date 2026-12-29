@@ -44,9 +44,17 @@ let
     yomiyasu = skills inputs.yomiyasu // {
       filter.nameRegex = "yomiyasu";
     };
+    open-knowledge-format = skills inputs.open-knowledge-format // {
+      filter.nameRegex = "okf-(consume|generate)";
+    };
     avoid-ai-writing = {
       path = inputs.avoid-ai-writing;
       subdir = "skills/avoid-ai-writing";
+      filter.maxDepth = 0;
+    };
+    gh = {
+      path = pkgs.gh.src;
+      subdir = "skills/gh";
       filter.maxDepth = 0;
     };
   };
@@ -72,13 +80,23 @@ let
     aws = skills inputs.aws-agent-toolkit;
   };
 
-  # Discover from source paths so evaluating file names never builds a derivation.
+  # Discover directly from source trees. Reading gh.src may realize its fixed-output derivation.
   active = agentLib.discoverCatalog activeBaseSources;
   bundle = agentLib.mkBundle {
     inherit pkgs;
     selection = active;
   };
-  paths = lib.mapAttrs (id: _: "${bundle}/${id}") active;
+  paths = lib.mapAttrs (
+    id: skill:
+    if skill.source == "open-knowledge-format" then
+      pkgs.runCommand "${id}-with-license" { } ''
+        cp -RL ${bundle}/${id} "$out"
+        chmod u+w "$out"
+        cp ${inputs.open-knowledge-format}/LICENSE.md "$out"/
+      ''
+    else
+      "${bundle}/${id}"
+  ) active;
   claude = paths // {
     avoid-ai-writing = avoid-ai-writing-with-license;
   };
@@ -89,7 +107,9 @@ let
     "panepals"
     "cloudflare-security-audit"
     "avoid-ai-writing"
+    "open-knowledge-format"
     "yomiyasu"
+    "gh"
   ];
   codex = lib.filterAttrs (id: _: lib.elem active.${id}.source codexSources) paths // {
     avoid-ai-writing = avoid-ai-writing-codex;

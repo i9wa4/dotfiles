@@ -54,11 +54,6 @@
       inputs.git-hooks.follows = "git-hooks";
     };
 
-    # Pinned to a commit; no follows (keeps upstream's nixpkgs/bun2nix pin)
-    backlog-md = {
-      url = "github:MrLesk/Backlog.md/3f6349bae5c26abdf5ac528c3a9fdde723a9ab6c";
-    };
-
     # Non-flake sources
     tmux-resurrect = {
       url = "github:tmux-plugins/tmux-resurrect";
@@ -104,6 +99,10 @@
       url = "github:aws/agent-toolkit-for-aws";
       flake = false;
     };
+    open-knowledge-format = {
+      url = "github:open-knowledge-format/open-knowledge-format/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1";
+      flake = false;
+    };
     googleworkspace-cli = {
       url = "github:googleworkspace/cli";
       flake = false;
@@ -134,6 +133,8 @@
           devShells = {
             # Local development (includes CI tools + pre-commit hooks)
             default = pkgs.mkShell {
+              GOTOOLCHAIN = "local";
+              packages = [ pkgs.go_1_27 ];
               shellHook = ''
                 ${config.pre-commit.installationScript}
                 # git then uses its default hooks folder, which linked worktrees share
@@ -143,9 +144,10 @@
             # CI environment (no pre-commit hooks needed; gitleaks for history
             # scan, gh for the skill spec-conformance check)
             ci = pkgs.mkShell {
+              GOTOOLCHAIN = "local";
               packages = [
                 pkgs.gh
-                pkgs.go
+                pkgs.go_1_27
                 pkgs.golangci-lint
                 pkgs.govulncheck
                 pkgs.gitleaks
