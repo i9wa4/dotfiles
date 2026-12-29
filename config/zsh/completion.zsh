@@ -7,17 +7,16 @@ _zcompdump="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/.zcompdump-${HOST}-${ZSH_VERSI
 mkdir -p "${_zcompdump:h}"
 
 autoload -Uz compinit
-if [[ -n "${_zcompdump}"(#qN.mh+24) ]]; then
-  compinit -u -d "${_zcompdump}"
+if [[ -n "$_zcompdump"(#qN.mh+24) ]]; then
+  compinit -u -d "$_zcompdump"
 else
-  compinit -C -d "${_zcompdump}"
+  compinit -C -d "$_zcompdump"
 fi
 
-_zcompdump_zwc="${_zcompdump}.zwc"
-if [[ -r "${_zcompdump}" && ( ! -r "${_zcompdump_zwc}" || "${_zcompdump}" -nt "${_zcompdump_zwc}" ) ]]; then
-  zcompile "${_zcompdump}" >/dev/null 2>&1 || true
+if [[ -r "$_zcompdump" && ( ! -r "$_zcompdump.zwc" || "$_zcompdump" -nt "$_zcompdump.zwc" ) ]]; then
+  zcompile "$_zcompdump" >/dev/null 2>&1 || true
 fi
-unset _zcompdump_zwc
+unset _zcompdump
 
 zstyle ":completion:*" menu select
 setopt menu_complete

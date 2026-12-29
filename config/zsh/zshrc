@@ -3,13 +3,12 @@
 
 HISTFILE=$HOME/.zsh_history
 HISTSIZE=1000000
-SAVEHIST=1000000
+SAVEHIST=$HISTSIZE
 setopt APPEND_HISTORY EXTENDED_HISTORY SHARE_HISTORY HIST_FCNTL_LOCK
-setopt HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_EXPIRE_DUPS_FIRST
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_EXPIRE_DUPS_FIRST
 unsetopt HIST_SAVE_NO_DUPS HIST_FIND_NO_DUPS
 
-SHELL="$(command -v zsh)"
-export SHELL
+export SHELL="$(command -v zsh)"
 
 setopt IGNORE_EOF NO_FLOW_CONTROL INTERACTIVE_COMMENTS
 
@@ -23,14 +22,10 @@ fi
 eval "$(direnv hook zsh)"
 eval "$(mise activate zsh)"
 
-source "${0:A:h}/aws.zsh"
-source "${0:A:h}/completion.zsh"
-source "${0:A:h}/history-fzf.zsh"
-source "${0:A:h}/keybind.zsh"
-source "${0:A:h}/prompt.zsh"
-source "${0:A:h}/snippet.zsh"
-source "${0:A:h}/tmux-session.zsh"
-source "${0:A:h}/navigation.zsh"
+for module in aws completion history-fzf keybind prompt snippet tmux-session navigation; do
+  source "${0:A:h}/$module.zsh"
+done
+unset module
 
 for tool in uv uvx pip pip3 pipx poetry pdm python python3; do
   alias "$tool=safe-chain $tool"
