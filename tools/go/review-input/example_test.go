@@ -1,17 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"os"
 )
 
 func Example_pagedIdle() {
-	input, err := os.Open("testdata/paged-idle.json")
+	input, err := os.ReadFile("testdata/paged-idle.json")
 	if err != nil {
 		panic(err)
 	}
-	defer input.Close()
 
-	if err := run([]string{"--fixture"}, input, os.Stdout); err != nil {
+	if err := run([]string{"--fixture"}, bytes.NewReader(input), os.Stdout); err != nil {
 		panic(err)
 	}
 
