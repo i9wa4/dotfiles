@@ -15,7 +15,7 @@ func TestArgs(t *testing.T) {
 			t.Fatal(a)
 		}
 	}
-	o, err := parse(strings.Fields("--every 30m -- pingpals-slack sync"))
+	o, err := parse(strings.Fields("--every 30m -- echo reminder"))
 	if err != nil || o.every != 30*time.Minute || len(o.task) != 2 {
 		t.Fatal(o, err)
 	}
