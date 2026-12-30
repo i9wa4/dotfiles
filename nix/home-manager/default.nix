@@ -116,7 +116,6 @@ in
       overlayPackages.markdown-formatter
       overlayPackages.okf-validate
       (pkgs.callPackage ../packages/go-tools.nix { })
-      (pkgs.callPackage ../packages/heartbeat-enqueue.nix { })
       overlayPackages.panepals
       # Keep private node_modules out of the shared profile.
       (pkgs.buildEnv {

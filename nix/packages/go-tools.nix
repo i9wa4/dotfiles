@@ -1,6 +1,8 @@
 {
   buildGoModule,
   gitMinimal,
+  jq,
+  makeBinaryWrapper,
   go_1_27,
 }:
 (buildGoModule.override { go = go_1_27; }) {
@@ -15,10 +17,12 @@
   env.GOTOOLCHAIN = "local";
   # Build ./... together and reuse the trimmed build cache for tests.
   subPackages = [ "..." ];
+  nativeBuildInputs = [ makeBinaryWrapper ];
   nativeCheckInputs = [ gitMinimal ];
   checkFlags = [ "-trimpath" ];
 
   postInstall = ''
+    wrapProgram "$out/bin/heartbeat-enqueue" --prefix PATH : ${jq}/bin
     ln -s repo-status "$out/bin/ghq-repo-status"
   '';
 

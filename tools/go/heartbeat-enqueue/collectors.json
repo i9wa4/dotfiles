@@ -1,0 +1,16 @@
+[
+  {
+    "section": "System load",
+    "argv": [
+      "system-load"
+    ],
+    "formatter": "system-load"
+  },
+  {
+    "section": "Backlog",
+    "argv": [
+      "backlog-status"
+    ],
+    "formatter": "backlog"
+  }
+]
