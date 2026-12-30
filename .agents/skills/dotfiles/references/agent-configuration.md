@@ -103,11 +103,10 @@ on cached status. Detached clients do not trigger redraws. See
 
 ### 5.2. Optional top-level external channel
 
-Start `panepals adapter slack` in a separate pane after sourcing the private
-Slack environment. See `panepals help external`. Use one adapter per session
-and a separate Socket Mode app per simultaneous connection. Preserve
-queues, receipts and checkpoints. Verify the original sender and exact
-scope before acting. Local acceptance cannot establish human receipt.
+Run `panepals adapter slack` in a separate pane of the interface session.
+See `panepals help external`. Preserve queues, receipts and checkpoints.
+Verify the original sender and exact scope before acting. Local acceptance
+cannot establish human receipt.
 
 ### 5.3. VDE layout
 
