@@ -1,6 +1,5 @@
 #!/usr/bin/env zsh
 # shellcheck disable=all
-# Session names follow Git roots for z and zi, and the selected directory for Ctrl-G.
 
 # Encode one HOME-relative path component for a tmux session name.
 # "." becomes "_". Letters, digits and single internal hyphens stay as they are.
@@ -8,6 +7,7 @@
 # a run of two or more, and bytes that are not ASCII letters or digits.
 __tmux_encode_component() {
   emulate -L zsh
+  local -x LC_ALL=C
   unsetopt multibyte
   local component="$1" encoded="" char previous next
   local -i index length=${#component}
@@ -39,23 +39,56 @@ __tmux_encode_component() {
   print -rn -- "$encoded"
 }
 
-# Print the tmux session name for a directory under HOME.
-# Return 1 when the directory is HOME itself or is not under HOME.
-__tmux_session_name_for_dir() {
+# Name the visible HOME path or a descendant using the HOME initials and encoded suffix.
+__tmux_session_name_from_paths() {
   emulate -L zsh
-  local dir="$1" home=${HOME%/}
-  [[ -n $home && $dir == "$home"/?* ]] || return 1
+  local -x LC_ALL=C.UTF-8
+  setopt multibyte
+  local dir="$1" home="$2" relative="" component initial
+  local -a encoded
 
-  local -a components encoded
-  local component
-  components=(${(s:/:)${dir#"$home"/}})
-  (( ${#components} > 0 )) || return 1
+  case "$dir" in
+    "$home") ;;
+    "${home%/}"/?*) relative=${dir#"${home%/}"/} ;;
+    *) return 1 ;;
+  esac
 
-  for component in "${components[@]}"; do
+  for component in ${(s:/:)home}; do
+    initial=${component[1]}
+    [[ $initial != [[:INVALID:][:INCOMPLETE:]] ]] || return 1
+    encoded+=("$(__tmux_encode_component "$initial")")
+  done
+  for component in ${(s:/:)relative}; do
     encoded+=("$(__tmux_encode_component "$component")")
   done
 
-  print -rn -- "${(j:--:)encoded}"
+  if (( ${#encoded} == 0 )); then
+    print -rn -- '%00'
+  else
+    print -rn -- "${(j:--:)encoded}"
+  fi
+}
+
+__tmux_session_name_for_dir() {
+  emulate -L zsh
+  local dir="$1" home="$HOME"
+  [[ $dir == /* && $home == /* && -d $dir && -d $home ]] || return 1
+  __tmux_session_name_from_paths "${dir:a}" "${home:a}"
+}
+
+# The managed interactive shell names simple, unnamed launches at HOME.
+# Explicit arguments and existing sessions retain tmux's own behavior.
+tmux() {
+  if [[ -z $TMUX && -n $HOME && ${PWD:a} == ${HOME:a} ]] &&
+    { (( $# == 0 )) || [[ ${1-} == (new|new-session) && ( $# == 1 || ( $# == 2 && $2 == -d ) ) ]]; }; then
+    local session
+    if session=$(__tmux_session_name_for_dir "$PWD") &&
+      ! command tmux has-session -t "=$session" 2>/dev/null; then
+      command tmux new-session -s "$session" "${@:2}"
+      return
+    fi
+  fi
+  command tmux "$@"
 }
 
 __tmux_rename_for_dir() {
@@ -78,25 +111,5 @@ __tmux_rename_for_dir() {
   done < <(tmux list-sessions -F '#{session_id} #{session_name}' 2>/dev/null)
 
   tmux rename-session -- "$session" 2>/dev/null || true
-  return 0
-}
-
-# Track the current Git worktree root without changing the session at startup.
-__tmux_session_git_root() {
-  git -C "$PWD" rev-parse --show-toplevel 2>/dev/null
-}
-
-# Called only after a navigation command has changed the current directory.
-__tmux_session_after_navigation() {
-  local previous_dir="$1" mode="${2-}" previous_root root
-  [[ $PWD == "$previous_dir" ]] && return 0
-  if [[ $mode == selected-directory ]]; then
-    __tmux_rename_for_dir "$PWD"
-    return 0
-  fi
-  root="$(__tmux_session_git_root)" || return 0
-  previous_root="$(git -C "$previous_dir" rev-parse --show-toplevel 2>/dev/null)" || previous_root=""
-  [[ $root == "$previous_root" ]] && return 0
-  __tmux_rename_for_dir "$root"
   return 0
 }
