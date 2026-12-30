@@ -49,6 +49,17 @@ let
 
   hooksFile = jsonFormat.generate "codex-hooks.json" codexHooks;
 
+  # Only reviewed reads skip approval. Codex also matches tool titles, so
+  # check for collisions when updating the connector catalog.
+  readOnlyApp = names: {
+    enabled = true;
+    default_tools_enabled = false;
+    tools = lib.genAttrs names (_: {
+      enabled = true;
+      approval_mode = "approve";
+    });
+  };
+
   codexConfig = {
     web_search = "live";
 
@@ -72,9 +83,6 @@ let
     # https://learn.chatgpt.com/docs/config-file/config-reference
     shell_environment_policy.set.BACKLOG_CWD = "${homeDir}/backlog";
 
-    # Apps stay off by default, and each connector asks before running tools
-    # because read access to private connector data is sensitive. Enable an
-    # app only for a measured need.
     apps = {
       _default = {
         enabled = false;
@@ -82,21 +90,93 @@ let
         open_world_enabled = false;
       };
 
-      # Codex matches apps by ID. Source:
       # https://github.com/openai/plugins/blob/main/plugins/slack/.app.json
-      "asdk_app_69a1d78e929881919bba0dbda1f6436d" = {
-        enabled = true;
-        default_tools_approval_mode = "prompt";
-      };
-      gmail = {
-        default_tools_approval_mode = "prompt";
-      };
-      google_calendar = {
-        default_tools_approval_mode = "prompt";
-      };
-      google_drive = {
-        default_tools_approval_mode = "prompt";
-      };
+      "asdk_app_69a1d78e929881919bba0dbda1f6436d" = readOnlyApp [
+        "slack.search_mentions"
+        "slack.slack_get_reactions"
+        "slack.slack_list_channel_members"
+        "slack.slack_list_starred_items"
+        "slack.slack_list_user_channels"
+        "slack.slack_list_user_conversations"
+        "slack.slack_list_user_groups"
+        "slack.slack_list_workspaces"
+        "slack.slack_read_canvas"
+        "slack.slack_read_channel"
+        "slack.slack_read_file"
+        "slack.slack_read_list"
+        "slack.slack_read_list_comments"
+        "slack.slack_read_thread"
+        "slack.slack_read_user_profile"
+        "slack.slack_search_channels"
+        "slack.slack_search_emojis"
+        "slack.slack_search_public"
+        "slack.slack_search_public_and_private"
+        "slack.slack_search_users"
+      ];
+
+      # https://github.com/openai/plugins/blob/main/plugins/gmail/.app.json
+      "connector_2128aebfecb84f64a069897515042a44" = readOnlyApp [
+        "gmail.batch_read_email"
+        "gmail.batch_read_email_threads"
+        "gmail.get_profile"
+        "gmail.list_drafts"
+        "gmail.list_labels"
+        "gmail.list_sending_addresses"
+        "gmail.read_attachment"
+        "gmail.read_email"
+        "gmail.read_email_thread"
+        "gmail.search_email_ids"
+        "gmail.search_emails"
+      ];
+
+      # https://github.com/openai/plugins/blob/main/plugins/google-calendar/.app.json
+      "connector_947e0d954944416db111db556030eea6" = readOnlyApp [
+        "google_calendar.batch_read_event"
+        "google_calendar.fetch"
+        "google_calendar.get_availability"
+        "google_calendar.get_colors"
+        "google_calendar.get_profile"
+        "google_calendar.list_calendars"
+        "google_calendar.list_event_labels"
+        "google_calendar.read_event"
+        "google_calendar.search"
+        "google_calendar.search_events"
+      ];
+
+      # https://github.com/openai/plugins/blob/main/plugins/google-drive/.app.json
+      "connector_5f3c8c41a1e54ad7a76272c89e2554fa" = readOnlyApp [
+        "google_drive.export_file"
+        "google_drive.fetch"
+        "google_drive.fetch_file_revision"
+        "google_drive.find_document_text_range"
+        "google_drive.get_document"
+        "google_drive.get_document_comments"
+        "google_drive.get_document_paragraph_range"
+        "google_drive.get_document_tables"
+        "google_drive.get_document_text"
+        "google_drive.get_file_comments"
+        "google_drive.get_file_metadata"
+        "google_drive.get_presentation"
+        "google_drive.get_presentation_comments"
+        "google_drive.get_presentation_outline"
+        "google_drive.get_presentation_tables"
+        "google_drive.get_presentation_text"
+        "google_drive.get_profile"
+        "google_drive.get_slide"
+        "google_drive.get_slide_thumbnail"
+        "google_drive.get_spreadsheet_cells"
+        "google_drive.get_spreadsheet_comments"
+        "google_drive.get_spreadsheet_metadata"
+        "google_drive.get_spreadsheet_range"
+        "google_drive.get_spreadsheet_ranges"
+        "google_drive.list_drives"
+        "google_drive.list_file_revisions"
+        "google_drive.list_folder"
+        "google_drive.list_folder_page"
+        "google_drive.recent_documents"
+        "google_drive.search"
+        "google_drive.search_spreadsheet_rows"
+      ];
     };
 
     mcp_servers = codexMcpServers;
