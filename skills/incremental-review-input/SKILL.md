@@ -20,7 +20,7 @@ and replies.
 - **Slack.** Use eligible Socket Mode events and bounded history for one
   configured channel. History can miss thread replies, edits, the bot's own
   posts, oversized messages and personal alerts. Use delivered records and
-  recorded coverage as evidence. Leave background polling to PingPals sync.
+  recorded coverage as evidence. The Slack adapter handles polling.
 - **Gmail.** `users.history.list` takes `startHistoryId`. Follow all pages
   before keeping the terminal `historyId`. A 404 can indicate an invalid
   or expired cursor.
