@@ -1,0 +1,17 @@
+name: incremental-review-input-eval
+description: Check skill selection for incremental review and adjacent intake requests.
+skill: incremental-review-input
+version: "1.0"
+config:
+  trials_per_task: 1
+  timeout_seconds: 300
+  parallel: false
+  executor: mock
+  model: claude-sonnet-4.6
+metrics:
+  - name: task_completion
+    weight: 1
+    threshold: 1
+    description: Check the positive and negative skill triggers.
+tasks:
+  - "tasks/*.yaml"

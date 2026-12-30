@@ -1,0 +1,15 @@
+id: incremental-review-input-negative
+name: Route a PanePals reply
+description: Leave intake routing and task ownership with the intake workflow.
+inputs:
+  prompt: >-
+    Route this PanePals reply to the owner and update the task assignee.
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: intake-routing-excluded
+    config:
+      skill_path: skills/incremental-review-input/SKILL.md
+      mode: negative
+      threshold: 0.6

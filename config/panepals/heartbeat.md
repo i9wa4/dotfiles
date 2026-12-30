@@ -17,3 +17,6 @@ Tie progress to the task ID and available evidence, such as an exact revision,
 a check result or an explicit owner decision. A Done status alone does not
 establish acceptance. Report the next authorized action or the decision
 needed from the owner. Use the existing report route for this request.
+
+For approved acquisition, use the `incremental-review-input` skill. Run its
+offline example only when the request supplies a fictional fixture.
