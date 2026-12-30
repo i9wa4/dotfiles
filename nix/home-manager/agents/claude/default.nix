@@ -52,7 +52,7 @@ let
     };
     # Claude runtime state stays review_first; Claude's own age-based cleanup
     # bounds stale state without turning it into safe_cache.
-    cleanupPeriodDays = 50;
+    cleanupPeriodDays = 30;
     env = {
       # Every backlog command an agent runs uses the backlog folder in the
       # home directory, whatever repository the agent works in.
