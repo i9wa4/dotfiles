@@ -82,7 +82,10 @@ let
         open_world_enabled = false;
       };
 
-      slack = {
+      # Codex matches apps by ID. Source:
+      # https://github.com/openai/plugins/blob/main/plugins/slack/.app.json
+      "asdk_app_69a1d78e929881919bba0dbda1f6436d" = {
+        enabled = true;
         default_tools_approval_mode = "prompt";
       };
       gmail = {
