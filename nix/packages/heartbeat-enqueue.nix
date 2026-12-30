@@ -32,7 +32,11 @@ writeShellApplication {
           then .
           else error("invalid counts")
           end;
-        if length == 1 and (.[0] | type == "object" and keys == ["recent_15m", "status"])
+        if length == 1 and (.[0] | type == "object" and (
+          keys == ["recent_15m", "status"]
+          or (keys == ["recent_15m", "status", "team_activity"]
+            and (.team_activity | type == "object" or type == "null"))
+        ))
         then .[0] | {
           status: (.status | counts(["to_do", "in_progress", "in_review", "done", "other"])),
           recent_15m: (.recent_15m | counts(["updated", "new", "reached_done"]))
