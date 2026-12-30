@@ -121,6 +121,65 @@
           ''}/bin/${systemApp}";
         };
 
+        cleanup = {
+          type = "app";
+          program = "${pkgs.writeShellScriptBin "cleanup" ''
+            set -euo pipefail
+
+            allocated_kib() {
+              local usage size
+              if [[ ! -e "$1" ]]; then
+                printf '0\n'
+                return
+              fi
+              usage=$(${pkgs.coreutils}/bin/du -Hsk -- "$1") || return
+              read -r size _ <<< "$usage"
+              printf '%s\n' "$size"
+            }
+
+            # Match uv's working directory before resolving or measuring a relative path.
+            if [[ -v UV_WORKING_DIR || -v UV_WORKING_DIRECTORY ]]; then
+              directory="''${UV_WORKING_DIR-''${UV_WORKING_DIRECTORY-}}"
+              if [[ -z "$directory" ]]; then
+                printf 'Cannot resolve an empty uv working directory.\n' >&2
+                exit 1
+              fi
+              if [[ "$directory" != /* ]]; then
+                directory="./$directory"
+              fi
+              CDPATH= cd -P -- "$directory"
+              unset UV_WORKING_DIR UV_WORKING_DIRECTORY
+            fi
+
+            uv=${lib.getExe pkgs.uv}
+            # Keep pathname newlines and remove only uv's final record terminator.
+            cache=$("$uv" --color never cache dir && printf '.')
+            if [[ "$cache" != *$'\n.' ]]; then
+              printf 'Could not determine the uv cache directory.\n' >&2
+              exit 1
+            fi
+            cache="''${cache%$'\n.'}"
+            # Rust path display can render invalid bytes as the replacement character.
+            if [[ -z "$cache" || "$cache" == *$'\xef\xbf\xbd'* ]]; then
+              printf 'Could not determine the uv cache directory unambiguously.\n' >&2
+              exit 1
+            fi
+            # uv discards the temporary cache for no-cache mode when cache dir exits.
+            if [[ ! -e "$cache" ]]; then
+              printf 'Skipping uv cache prune: no persistent cache directory exists.\n'
+              exit 0
+            fi
+
+            before=$(allocated_kib "$cache")
+            status=0
+            "$uv" --cache-dir="$cache" cache prune || status=$?
+            after=$(allocated_kib "$cache")
+            printf 'uv primary cache directory (allocated KiB): %s before, %s after (%+d change).\n' \
+              "$before" "$after" "$((after - before))"
+            exit "$status"
+          ''}/bin/cleanup";
+        };
+
         update = {
           type = "app";
           program = "${pkgs.writeShellScriptBin "update" ''

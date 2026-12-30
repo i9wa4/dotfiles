@@ -220,3 +220,32 @@ func TestQuotaFrozenProviderFixtures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) { checkQuotaProcess(t, tc.input, tc.output, tc.code) })
 	}
 }
+
+func TestCodexIndependentWindowExpiry(t *testing.T) {
+	_, codex := quotaFixtures()
+	primaryMinutes, secondaryMinutes := int64(300), int64(10080)
+	futureReset := fixtureNow + 90
+	for _, tc := range []struct {
+		name           string
+		primaryReset   int64
+		secondaryReset int64
+		surviving      window
+	}{
+		{"primary expires at now", fixtureNow, futureReset, window{"secondary", 60, &secondaryMinutes, &futureReset}},
+		{"secondary expired before now", futureReset, fixtureNow - 1, window{"primary", 75, &primaryMinutes, &futureReset}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bucket := fixtureObject{
+				"limitId": "codex",
+				"primary": fixtureObject{
+					"usedPercent": 25, "windowDurationMins": primaryMinutes, "resetsAt": tc.primaryReset,
+				},
+				"secondary": fixtureObject{
+					"usedPercent": 40, "windowDurationMins": secondaryMinutes, "resetsAt": tc.secondaryReset,
+				},
+			}
+			sample := editedFixture(t, codex, bucket, "payload", "result", "rateLimitsByLimitId", "codex")
+			checkQuotaProcess(t, sample, expectedCurrent("codex", fixtureObserved, []window{tc.surviving}), exitCurrent)
+		})
+	}
+}

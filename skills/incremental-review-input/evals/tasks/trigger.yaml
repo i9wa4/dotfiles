@@ -1,0 +1,16 @@
+id: incremental-review-input-positive
+name: Review approved heartbeat input
+description: Select the skill for bounded acquisition and checkpoint coverage.
+inputs:
+  prompt: >-
+    Acquire bounded changes for an approved heartbeat or incremental review.
+    Use the supplied Gmail fixture, report partial coverage, and keep the safe checkpoint.
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: approved-acquisition
+    config:
+      skill_path: skills/incremental-review-input/SKILL.md
+      mode: positive
+      threshold: 0.6

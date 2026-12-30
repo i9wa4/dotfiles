@@ -1,0 +1,12 @@
+{
+  "scope": {"source": "gmail", "collection": "fictional-example"},
+  "last_safe_checkpoint": {
+    "scope": {"source": "gmail", "collection": "fictional-example"},
+    "cursor": "saved"
+  },
+  "start_cursor": "saved",
+  "pages": {
+    "": {"next_page": "second"},
+    "second": {"next_cursor": "after-idle"}
+  }
+}
