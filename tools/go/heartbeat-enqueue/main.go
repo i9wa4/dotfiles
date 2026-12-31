@@ -139,25 +139,25 @@ func (h heartbeat) collect(ctx context.Context, item collector) string {
 		var summary commandOutput
 		err := h.run(ctx, 5*time.Second, []string{"jq", "-cse", backlogFilter}, bytes.NewReader(result), &summary, io.Discard)
 		if err == nil {
-			return strings.TrimRight(summary.String(), "\n")
+			return strings.TrimRight(summary.buffer.String(), "\n")
 		}
 	}
 	return unavailable
 }
 
 type commandOutput struct {
-	bytes.Buffer
+	buffer bytes.Buffer
 }
 
 func (out *commandOutput) Write(p []byte) (int, error) {
-	if out.Len()+len(p) > 1<<20 {
+	if out.buffer.Len()+len(p) > 1<<20 {
 		return 0, errors.New("collector output exceeds limit")
 	}
-	return out.Buffer.Write(p)
+	return out.buffer.Write(p)
 }
 
 func (h heartbeat) output(ctx context.Context, timeout time.Duration, argv []string) ([]byte, error) {
 	var out commandOutput
 	err := h.run(ctx, timeout, argv, nil, &out, io.Discard)
-	return out.Bytes(), err
+	return out.buffer.Bytes(), err
 }
