@@ -76,13 +76,11 @@ func (h heartbeat) enqueue(ctx context.Context, out, diag io.Writer) int {
 	promptPath := filepath.Join(h.xdg("XDG_CONFIG_HOME", ".config"), "panepals", "heartbeat.md")
 	prompt, err := os.ReadFile(promptPath)
 	if err != nil || len(bytes.TrimSpace(prompt)) == 0 {
-		fmt.Fprintln(diag, "heartbeat-enqueue: prompt unavailable")
-		return 1
+		return diagnosticExit(diag, 1, "heartbeat-enqueue: prompt unavailable")
 	}
 	var collectors []collector
 	if err := json.Unmarshal(collectorFile, &collectors); err != nil {
-		fmt.Fprintln(diag, "heartbeat-enqueue: embedded collectors unavailable")
-		return 1
+		return diagnosticExit(diag, 1, "heartbeat-enqueue: embedded collectors unavailable")
 	}
 
 	var body bytes.Buffer
@@ -102,14 +100,21 @@ func (h heartbeat) enqueue(ctx context.Context, out, diag io.Writer) int {
 		}
 		return failed.ExitCode()
 	}
-	fmt.Fprintf(diag, "heartbeat-enqueue: enqueue: %v\n", err)
+	message := fmt.Sprintf("heartbeat-enqueue: enqueue: %v", err)
 	if errors.Is(err, exec.ErrNotFound) {
-		return 127
+		return diagnosticExit(diag, 127, message)
 	}
 	if errors.Is(err, os.ErrPermission) {
-		return 126
+		return diagnosticExit(diag, 126, message)
 	}
-	return 1
+	return diagnosticExit(diag, 1, message)
+}
+
+func diagnosticExit(diag io.Writer, status int, message string) int {
+	if _, err := fmt.Fprintln(diag, message); err != nil {
+		return 1
+	}
+	return status
 }
 
 func (h heartbeat) collect(ctx context.Context, item collector) string {
