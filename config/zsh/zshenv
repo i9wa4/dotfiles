@@ -26,6 +26,7 @@ fi
 
 export CLAUDE_CONFIG_DIR="$HOME/.claude"
 export CODEX_HOME="$HOME/.codex"
+export BACKLOG_CWD="$HOME/backlog"
 export FZF_DEFAULT_OPTS="--reverse --bind 'ctrl-y:accept'"
 export NVIM_APPNAME=nvim
 export NIXPKGS_ALLOW_UNFREE=1
