@@ -166,7 +166,6 @@ in
   xdg.configFile = {
     "tmux-plugins.conf".text = "run-shell ${inputs.tmux-resurrect}/resurrect.tmux\n";
     "kitty".source = ../../config/kitty;
-    "panepals/HEARTBEAT.md".source = ../../config/panepals/HEARTBEAT.md;
 
     # Keep these directories linked to the live checkout.
     "nvim".source = symlink "${dotfilesDir}/config/nvim/nvim";
