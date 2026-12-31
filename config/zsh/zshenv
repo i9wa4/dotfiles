@@ -2,7 +2,7 @@
 # shellcheck disable=all
 
 export EDITOR=nvim
-export VISUAL=nvim
+export VISUAL=$EDITOR
 export TZ=Asia/Tokyo
 
 if locale -a 2>/dev/null | grep -q "en_US.UTF-8"; then
@@ -17,12 +17,8 @@ if [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/nix.zsh" ]]; then
 fi
 
 typeset -U path PATH
-if [[ -d /snap/bin ]]; then
-  path+=(/snap/bin)
-fi
-if [[ -d /opt/homebrew ]]; then
-  path=(/opt/homebrew/bin "${path[@]}")
-fi
+[[ -d /snap/bin ]] && path+=(/snap/bin)
+[[ -d /opt/homebrew ]] && path=(/opt/homebrew/bin "${path[@]}")
 
 export CLAUDE_CONFIG_DIR="$HOME/.claude"
 export CODEX_HOME="$HOME/.codex"

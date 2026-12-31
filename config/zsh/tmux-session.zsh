@@ -40,11 +40,11 @@ __tmux_encode_component() {
 }
 
 # Name the visible HOME path or a descendant using the HOME initials and encoded suffix.
-__tmux_session_name_from_paths() {
+__tmux_session_name_for_dir() {
   emulate -L zsh
   local -x LC_ALL=C.UTF-8
   setopt multibyte
-  local dir="$1" home="$2" relative="" component initial
+  local dir="${1:a}" home="${HOME:a}" relative="" component initial
   local -a encoded
 
   case "$dir" in
@@ -69,13 +69,6 @@ __tmux_session_name_from_paths() {
   fi
 }
 
-__tmux_session_name_for_dir() {
-  emulate -L zsh
-  local dir="$1" home="$HOME"
-  [[ $dir == /* && $home == /* && -d $dir && -d $home ]] || return 1
-  __tmux_session_name_from_paths "${dir:a}" "${home:a}"
-}
-
 # The managed interactive shell names simple, unnamed launches at HOME.
 # Explicit arguments and existing sessions retain tmux's own behavior.
 tmux() {
@@ -92,24 +85,9 @@ tmux() {
 }
 
 __tmux_rename_for_dir() {
-  local dir="$1"
-  [[ -n $TMUX && -n $dir ]] || return 0
-
+  [[ -n $TMUX ]] || return 0
   local session
-  session="$(__tmux_session_name_for_dir "$dir")" || return 0
-
-  local current_id current_name session_id session_name
-  current_id="$(tmux display-message -p '#{session_id}' 2>/dev/null)" || return 0
-  current_name="$(tmux display-message -p '#{session_name}' 2>/dev/null)" || return 0
-  [[ $current_name == "$session" ]] && return 0
-
-  # Keep the existing name when another session already uses the new one.
-  while IFS=' ' read -r session_id session_name; do
-    if [[ $session_name == "$session" && $session_id != "$current_id" ]]; then
-      return 0
-    fi
-  done < <(tmux list-sessions -F '#{session_id} #{session_name}' 2>/dev/null)
-
-  tmux rename-session -- "$session" 2>/dev/null || true
-  return 0
+  session=$(__tmux_session_name_for_dir "$1") || return 0
+  command tmux has-session -t "=$session" 2>/dev/null && return 0
+  command tmux rename-session -- "$session" 2>/dev/null || true
 }

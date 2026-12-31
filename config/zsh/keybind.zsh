@@ -16,3 +16,7 @@ edit_current_line() {
 }
 zle -N edit_current_line
 bindkey '^x^e' edit_current_line
+
+# Use fzf for history and file insertion. Ctrl-G handles directory changes.
+FZF_CTRL_R_OPTS='--exact --no-sort -i --height=~40%'
+FZF_ALT_C_COMMAND='' source "$(fzf-share)/key-bindings.zsh"

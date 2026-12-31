@@ -1,16 +1,15 @@
 #!/usr/bin/env zsh
 # shellcheck disable=all
 
-typeset -ga __snippet_names
-typeset -ga __snippet_keywords
-typeset -ga __snippet_bodies
-typeset -ga __snippet_contexts
+typeset -ga __snippet_rows=()
+typeset -gA __snippet_bodies=() __snippet_contexts=()
 
 __snippet_add() {
-  __snippet_names+=("$1")
-  __snippet_keywords+=("$2")
-  __snippet_bodies+=("$3")
-  __snippet_contexts+=("$4")
+  local row
+  printf -v row '%-12s %s\t%s' "$2" "$1" "$3"
+  __snippet_rows+=("$row")
+  __snippet_bodies[$2]=$3
+  __snippet_contexts[$2]=$4
 }
 
 if command ls --time-style=long-iso -d . >/dev/null 2>&1; then
@@ -21,21 +20,19 @@ fi
 __snippet_add "ll" "ll" "$__snippet_ll_body" ""
 unset __snippet_ll_body
 __snippet_add "(AWS) profile" "p" "--profile \$(aws configure list-profiles | fzf)" "^aws[[:space:]]"
-__snippet_add "(Git) graph --all" "la" "log --graph --format='%C(auto)%h%C(auto)%d %C(auto)%s%n%C(brightblack)[%ai] %C(green)<%an> %C(brightblack)<%ae>' --name-status --all" "^git[[:space:]]"
-__snippet_add "(Git) graph" "lo" "log --graph --format='%C(auto)%h%C(auto)%d %C(auto)%s%n%C(brightblack)[%ai] %C(green)<%an> %C(brightblack)<%ae>' --name-status" "^git[[:space:]]"
+__snippet_graph="log --graph --format='%C(auto)%h%C(auto)%d %C(auto)%s%n%C(brightblack)[%ai] %C(green)<%an> %C(brightblack)<%ae>' --name-status"
+__snippet_add "(Git) graph --all" "la" "$__snippet_graph --all" "^git[[:space:]]"
+__snippet_add "(Git) graph" "lo" "$__snippet_graph" "^git[[:space:]]"
+unset __snippet_graph
 __snippet_add "(ghq) update" "gup" "ghq list | ghq get --update --parallel && ghq-repo-status" ""
 __snippet_add "(macOS) caffeinate" "caffeinate" "sudo pmset disablesleep" ""
 __snippet_add "(vde-layout) main" "vm" "vde-layout main" ""
 
 __snippet_expand() {
-  local keyword="${LBUFFER##*[[:space:]]}" index context
-  # (ie) finds the first literal match, even for shell metacharacters.
-  index=${__snippet_keywords[(ie)$keyword]}
-  (( index <= $#__snippet_keywords )) || return 1
-  context="${__snippet_contexts[$index]}"
-  [[ -z "$context" || "$LBUFFER" =~ $context ]] || return 1
-
-  LBUFFER="${LBUFFER%"$keyword"}${__snippet_bodies[$index]}${1:-}"
+  local keyword="${LBUFFER##*[[:space:]]}"
+  [[ -n $keyword && -n ${__snippet_bodies[$keyword]} ]] || return 1
+  [[ $LBUFFER =~ ${__snippet_contexts[$keyword]} ]] || return 1
+  LBUFFER="${LBUFFER%"$keyword"}${__snippet_bodies[$keyword]}${1:-}"
 }
 
 __snippet_magic_space() {
@@ -52,45 +49,17 @@ __snippet_accept_line() {
 }
 
 __snippet_insert() {
-  local selected index exit_code
-
-  if ! command -v fzf &>/dev/null; then
+  local selected
+  {
+    selected=$(print -rl -- "${__snippet_rows[@]}" |
+      fzf --layout=reverse --height='~50%' --prompt='snippet> ' \
+        --delimiter=$'\t' --with-nth=1 --preview='printf "%s\n" {2}' \
+        --preview-window='down,3,wrap') || return
+    [[ -n $selected ]] || return 1
+    LBUFFER+="${selected#*$'\t'}"
+  } always {
     zle reset-prompt
-    return 1
-  fi
-
-  selected="$(
-    for index in {1..$#__snippet_names}; do
-      printf '%s\t%-12s %s\t%s\n' \
-        "$index" \
-        "${__snippet_keywords[$index]}" \
-        "${__snippet_names[$index]}" \
-        "${__snippet_bodies[$index]}"
-    done |
-      fzf \
-        --layout=reverse \
-        --height='~50%' \
-        --prompt='snippet> ' \
-        --delimiter=$'\t' \
-        --with-nth=2 \
-        --preview='printf "%s\n" {3}' \
-        --preview-window='down,3,wrap'
-  )" || {
-    # Capture fzf's status first: zle reset-prompt would replace it with its own
-    # (130 = cancelled, 1 = no match, 2 = error), as history-fzf.zsh does.
-    exit_code=$?
-    zle reset-prompt
-    return "$exit_code"
   }
-
-  index="${selected%%$'\t'*}"
-  [[ -n "$index" ]] || {
-    zle reset-prompt
-    return 1
-  }
-
-  LBUFFER+="${__snippet_bodies[$index]}"
-  zle reset-prompt
 }
 
 zle -N snippet-magic-space __snippet_magic_space
