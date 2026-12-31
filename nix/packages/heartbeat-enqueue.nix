@@ -44,6 +44,6 @@ writeShellApplication {
     fi
 
     printf '%s\n\n## System load\n\n%s\n\n## Backlog\n\n%s\n' "''${body%.}" "$load" "$backlog" |
-      pingpals-slack enqueue
+      panepals external
   '';
 }

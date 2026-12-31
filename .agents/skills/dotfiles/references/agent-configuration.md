@@ -103,10 +103,10 @@ on cached status. Detached clients do not trigger redraws. See
 
 ### 5.2. Optional top-level external channel
 
-Use the [PingPals Slack guide](../../../../tools/go/pingpals-slack/README.md)
-and `panepals help external`. Run one sync worker per binding. Preserve
-queues, receipts and checkpoints. Verify the original sender and exact
-scope before acting. Local acceptance cannot establish human receipt.
+Run `panepals adapter slack` in a separate pane of the interface session.
+See `panepals help external`. Preserve queues, receipts and checkpoints.
+Verify the original sender and exact scope before acting. Local acceptance
+cannot establish human receipt.
 
 ### 5.3. VDE layout
 
