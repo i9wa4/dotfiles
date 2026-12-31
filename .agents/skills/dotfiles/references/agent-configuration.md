@@ -18,7 +18,7 @@ impact on existing data. Removing support does not authorize deleting data.
 | System and user settings         | `nix/nix-darwin/` and `nix/home-manager/` respectively                                      |
 | Client settings                  | `nix/home-manager/agents/{claude,codex}/default.nix`                                        |
 | Both clients                     | `nix/home-manager/agents/shared/` for the AGENTS.md bootstrap, hooks, MCP and Skill sources |
-| Team roles, routing and approval | PanePals and the selected `panepals.md`                                                     |
+| Team roles, routing and approval | PanePals and the selected `PANEPALS.md`                                                     |
 | Terminal layout                  | `config/tmux/` for display and [VDE](#53-vde-layout) for the control window                 |
 
 ## 2. Operational boundaries
@@ -82,9 +82,16 @@ nix-overlay pins the PanePals binary and the matching Skills commit together.
 After its update PR merges, run `nix run '.#update'` and `nix run '.#switch'`,
 then check `panepals version`.
 
-A custom `panepals.md` replaces the built-in policy. Compare it with
+A custom `PANEPALS.md` replaces the built-in policy. Compare it with
 `panepals help config default` before adopting changes. Read the full POP
 result for role instructions. Titles and layout grant no authority.
+
+At the approved PanePals cutover, rename any custom `panepals.md` to
+`PANEPALS.md` in the existing XDG directory. Use a temporary name for the
+case-only rename on case-insensitive filesystems. For a declarative override,
+update both the Home Manager source and its `panepals/PANEPALS.md` target.
+Home Manager deploys the tracked `panepals/HEARTBEAT.md` at that same cutover,
+after the existing heartbeat launcher is stopped and its child has exited.
 
 `launch-agents` sets `@panepals_role` on each pane. The border shows the
 pane ID, role, command and live title. For a manual pane, set the role with

@@ -116,7 +116,6 @@ in
       overlayPackages.markdown-formatter
       overlayPackages.okf-validate
       (pkgs.callPackage ../packages/go-tools.nix { })
-      (pkgs.callPackage ../packages/heartbeat-enqueue.nix { })
       overlayPackages.panepals
       # Keep private node_modules out of the shared profile.
       (pkgs.buildEnv {
@@ -167,12 +166,12 @@ in
   xdg.configFile = {
     "tmux-plugins.conf".text = "run-shell ${inputs.tmux-resurrect}/resurrect.tmux\n";
     "kitty".source = ../../config/kitty;
-    "panepals/heartbeat.md".source = ../../config/panepals/heartbeat.md;
+    "panepals/HEARTBEAT.md".source = ../../config/panepals/HEARTBEAT.md;
 
     # Keep these directories linked to the live checkout.
     "nvim".source = symlink "${dotfilesDir}/config/nvim/nvim";
     "tmux".source = symlink "${dotfilesDir}/config/tmux";
-    # PanePals supplies the standard team; custom panepals.md is an explicit user override.
+    # PanePals supplies the standard team; custom PANEPALS.md is an explicit user override.
     "vde".source = symlink "${dotfilesDir}/config/vde";
     "vim".source = symlink "${dotfilesDir}/config/vim";
   };
