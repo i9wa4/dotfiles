@@ -9,6 +9,4 @@ exit is logged and retried. Only use this for commands safe to repeat.
 godaemon --every 15m -- heartbeat-enqueue
 ```
 
-Run the optional reminder in the bound interface session. The Slack adapter
-runs separately in its own pane with `panepals adapter slack` and handles
-reconnection and sync itself. See `panepals help external` for setup.
+Run the optional reminder in the bound interface session.
