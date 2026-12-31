@@ -39,5 +39,5 @@ Leave system activation, login and restarts to the operator.
   `panepals skill tmux-operations` for live panes
 
 Use PanePals for Git, records, coordination and review. Keep worktrees
-under the intended parent workspace. The installed `panepals.md` defines
+under the intended parent workspace. The installed `PANEPALS.md` defines
 roles, topology and authority.

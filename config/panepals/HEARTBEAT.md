@@ -1,3 +1,10 @@
+---
+interval: 15m
+commands:
+  - system-load
+  - backlog-status
+---
+
 # HEARTBEAT
 
 Report the available TEMP, CPU, RAM, DISK and BAT fields from the appended
