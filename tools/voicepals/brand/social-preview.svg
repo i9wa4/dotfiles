@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="VoicePals sends a spoken message to PanePals">
+  <rect width="1280" height="640" fill="#fff"/>
+  <g transform="translate(-68 20) scale(3)">
+  <g id="wordmark" fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+    <path id="voice" stroke="#15233d"
+      d="M108 29l14 38 14-38M166 54a13 13 0 1 1-26 0 13 13 0 1 1 26 0ZM178 42v25m0-38v.5M212 44a13 13 0 1 0 0 20M224 54h24c0-19-25-18-25 0 0 13 14 18 23 10"/>
+    <path id="pals" stroke="#00d9e8"
+      d="M261 67V29h14c17 0 17 23 0 23h-14M321 41v26m0-13a13 13 0 1 1-26 0 13 13 0 1 1 26 0ZM334 27v40M364 43c-6-5-18-3-18 3 0 9 19 4 19 14 0 8-13 10-21 4"/>
+  </g>
+  </g>
+  <g transform="translate(44 255) scale(3.4)">
+  <g id="radio" fill="#0b162f">
+    <rect x="11" y="37" width="18" height="22" rx="7" fill="#00d9e8"/>
+    <path d="M15 45h4m-4 6h4" stroke="#0b162f" stroke-width="3" stroke-linecap="round"/>
+    <rect x="29" y="10" width="11" height="12" rx="3"/>
+    <rect x="66" y="2" width="10" height="23" rx="5"/>
+    <rect x="22" y="18" width="60" height="76" rx="12"/>
+    <rect x="27" y="23" width="50" height="54" rx="6" fill="#00d9e8"/>
+    <rect x="45" y="25" width="14" height="4.5" rx="2.25"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M34 40l9 6-9 6m36-12-9 6 9 6M47 54c2 5 8 5 10 0" stroke="#0b162f" stroke-width="3.5"/>
+      <path d="M41 82h22m-22 6h22" stroke="#00d9e8" stroke-width="3"/>
+    </g>
+  </g>
+  </g>
+  <g transform="translate(888 266) scale(3.25)">
+  <g id="terminal">
+    <rect y="10" width="96" height="76" rx="14" fill="#0b162f"/>
+    <g fill="#00e51b">
+      <circle cx="14" cy="17.5" r="3.25"/>
+      <circle cx="25" cy="17.5" r="3.25"/>
+      <circle cx="36" cy="17.5" r="3.25"/>
+    </g>
+    <rect x="5" y="25" width="86" height="56" rx="8" fill="#00a10a"/>
+    <path fill="#12213e" d="M46 25H83Q91 25 91 33V54H46Z"/>
+    <g fill="none" stroke="#fff">
+      <path stroke-width="2.5" d="M46 25V81M46 54H91M46 59L66.5 69Q68.5 70 70.5 69L91 59"/>
+      <path stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
+        d="M12 41L19.5 46L12 51M26 54Q31.5 56.5 37 54M84 32L77 36.5L84 41M56 43Q61 45.5 66 43"/>
+    </g>
+  </g>
+  </g>
+  <g fill="none" stroke="#00d9e8" stroke-linecap="round">
+    <path stroke-width="19" d="M366 422v1m32-20v41m32-64v86m32-106v126m32-147v168m32-145v122m32-103v84m32-63v42m32-22v1"/>
+    <path stroke-width="10" d="M753 339l-15-16m44 8v-25m29 33 16-18"/>
+  </g>
+  <path d="M655 423h52" stroke="#0b162f" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 24"/>
+  <g transform="rotate(-8 791 423)" fill="none" stroke="#0b162f" stroke-width="10">
+    <rect x="729" y="381" width="124" height="84" rx="13"/>
+    <path d="M733 387l50 38q8 6 16 0l50-38"/>
+  </g>
+</svg>
