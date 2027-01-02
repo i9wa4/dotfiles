@@ -4,7 +4,7 @@ Press and hold the iPhone Action Button to dictate a message to PanePals.
 Shortcuts reads incoming Slack notifications aloud unless Do Not Disturb
 is on. Neither shortcut uses Apple Intelligence.
 
-This setup uses iOS 27 and a private Slack channel named `#ai-macos-p`.
+This setup uses iOS 27 and a private Slack channel named `#voicepals-demo`.
 If you use a different channel, change the webhook destination and the
 notification filter together.
 
@@ -34,10 +34,10 @@ oauth_config:
 3. Review the manifest and select **Create**. VoicePals only posts
    messages. Leave user scopes, event subscriptions and Socket Mode off.
 4. Open **OAuth & Permissions → Install to Workspace**. Select
-   `#ai-macos-p` and authorize access.
+   `#voicepals-demo` and authorize access.
 5. Open **Incoming Webhooks** and enable **Activate Incoming Webhooks**
    if needed. Under **Webhook URLs for Your Workspace**, copy the URL
-   for `#ai-macos-p`. If none exists, select **Add New Webhook to Workspace**
+   for `#voicepals-demo`. If missing, select **Add New Webhook to Workspace**
    and authorize the same channel.
 6. In Slack, open the **PanePals** bot profile and select
    **More → Copy member ID**. Use the receiving bot's ID here.
@@ -49,7 +49,7 @@ channel. Remove it before sharing the shortcut or a screenshot.
 
 ## 2. Post a voice command
 
-In **Shortcuts**, create `Post #ai-macos-p` and add these actions in order.
+In **Shortcuts**, create `Post #voicepals-demo` and add these actions in order.
 
 1. **Play Sound**. Leave the input empty for the start cue.
 2. **Dictate Text**. Choose your spoken language.
@@ -72,14 +72,14 @@ posts a clickable PanePals mention followed by the original transcription.
 ## 3. Assign the Action Button
 
 Open **Settings → Action Button**, swipe to **Shortcut**, tap
-**Choose a Shortcut** and select `Post #ai-macos-p`. If you renamed
+**Choose a Shortcut** and select `Post #voicepals-demo`. If you renamed
 the shortcuts, choose the one containing **Dictate Text**.
 
 ## 4. Read Slack notifications aloud
 
-Create `Dictate #ai-macos-p` in **Shortcuts**. Open **Edit → Automation**
+Create `Dictate #voicepals-demo` in **Shortcuts**. Open **Edit → Automation**
 and choose **Notification**. Set the app to **Slack**, add the filter
-**Subtitle → contains → ai-macos-p** and select **Run Immediately**.
+**Subtitle → contains → voicepals-demo** and select **Run Immediately**.
 
 Add these actions in order.
 
@@ -104,6 +104,6 @@ by iOS, so it can miss text omitted from the preview.
    A successful webhook post alone only confirms delivery to Slack.
 3. Confirm that the iPhone reads the reply aloud. If it stays silent,
    check that a Slack notification arrived and its subtitle includes
-   `ai-macos-p`.
+   `voicepals-demo`.
 4. Turn on Do Not Disturb and repeat. The request should still post,
    and the reply should stay silent.
