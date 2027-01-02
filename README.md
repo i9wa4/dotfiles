@@ -8,7 +8,7 @@ Personal Nix configuration for macOS (Apple Silicon) and Ubuntu 24.04 LTS.
 
 ## 1. Cache maintenance
 
-Run `nix run .#cleanup` to run uv's native cache prune with its normal cache
+Run `nix run '.#cleanup'` to run uv's native cache prune with its normal cache
 configuration. It reports the measured primary uv cache directory's allocated
 KiB before and after. uv can prune cached environments, so later runs may
 download dependencies or recreate environments.
