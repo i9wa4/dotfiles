@@ -552,8 +552,9 @@ func recent(window []string, snapshot snapshotReader) (*recentCounts, attributed
 }
 
 func run(args []string, directory string, now time.Time, stdout, stderr io.Writer) int {
-	if len(args) != 0 {
-		_, _ = fmt.Fprintln(stderr, "backlog-status: use BACKLOG_CWD and no arguments")
+	prompt := len(args) == 1 && args[0] == "--prompt"
+	if len(args) != 0 && !prompt {
+		_, _ = fmt.Fprintln(stderr, "backlog-status: use BACKLOG_CWD and optional --prompt")
 		return 2
 	}
 	if directory == "" {
@@ -583,7 +584,12 @@ func run(args []string, directory string, now time.Time, stdout, stderr io.Write
 		}
 		output.Teams = summarizeTeams(current, short, long)
 	}
-	if err := json.NewEncoder(stdout).Encode(output); err != nil {
+	if prompt {
+		err = writePrompt(stdout, output)
+	} else {
+		err = json.NewEncoder(stdout).Encode(output)
+	}
+	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "backlog-status: cannot write status")
 		return 1
 	}
