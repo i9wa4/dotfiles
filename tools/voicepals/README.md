@@ -1,5 +1,7 @@
 # VoicePals
 
+[![VoicePals sends a voice command to PanePals](brand/social-preview.png)](brand/)
+
 Press and hold the iPhone Action Button to dictate a message to PanePals.
 Shortcuts reads incoming Slack notifications aloud unless Do Not Disturb
 is on. Neither shortcut uses Apple Intelligence.
