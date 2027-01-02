@@ -10,7 +10,8 @@ notification filter together.
 
 ## 1. Set up Slack
 
-1. Complete the [PanePals Slack setup](https://github.com/i9wa4/tmux-panepals/blob/main/docs/setup/slack.md).
+1. Complete the
+   [PanePals Slack setup](https://github.com/i9wa4/tmux-panepals/blob/main/docs/setup/slack.md).
    Confirm that PanePals replies to a direct mention in the channel.
 2. [Create VoicePals in Slack](https://api.slack.com/apps?new_app=1&manifest_json=%7B%22display_information%22%3A%7B%22name%22%3A%22VoicePals%22%7D%2C%22features%22%3A%7B%22bot_user%22%3A%7B%22display_name%22%3A%22VoicePals%22%7D%7D%2C%22oauth_config%22%3A%7B%22scopes%22%3A%7B%22bot%22%3A%5B%22incoming-webhook%22%5D%7D%7D%7D)
    in the same workspace. For manual setup, open
