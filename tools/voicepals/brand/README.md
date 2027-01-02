@@ -5,7 +5,8 @@
 The Action Button turns a phone into a walkie-talkie. The preview shows
 a voice command becoming a message for PanePals.
 
-- Icon for Slack ([SVG](voicepals-icon.svg), [512 × 512 PNG](voicepals-icon.png))
+- Icon for Slack ([SVG](voicepals-icon.svg),
+  [512 × 512 PNG](voicepals-icon.png))
 - Logo ([SVG](voicepals-logo.svg), [2005 × 512 PNG](voicepals-logo.png))
 - Preview ([SVG](social-preview.svg), [1280 × 640 PNG](social-preview.png))
 
